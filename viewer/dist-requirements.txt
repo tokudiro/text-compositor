@@ -6,8 +6,8 @@
 # 版は、リポジトリ直下のpyproject.tomlの`dependencies`と、そろえる（tests/test_viewer_dist_requirements.pyが確認する）。
 markdown-it-py==4.3.0
 mdit-py-plugins==0.7.0
-PyYAML==6.0.3
-platformdirs==4.14.5
+PyYAML==6.0.4
+platformdirs==4.14.8
 typst==0.15.2
 # シンタックスハイライト（#218）。pyproject.tomlの`highlight`エクストラと、そろえる。純粋なPythonで、約8.5 MB（展開後）。
 Pygments==2.21.0
