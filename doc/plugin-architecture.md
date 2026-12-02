@@ -1,6 +1,11 @@
 # 図表プラグインの設計（親Issue [#474](https://github.com/tokudiro/text-compositor/issues/474)、検討 [#448](https://github.com/tokudiro/text-compositor/issues/448)）
 
-> **状態：設計案（未実装）。** 本書は、図表レンダラーをプラグインとして切り出すための設計である。実装は、本書の合意後に、別issueで段階的に行う。実装済みの部分は、合意後に[spec.md](spec.md)の11章へ反映する。
+> **状態：一部実装済み。** 本書は、図表レンダラーをプラグインとして切り出すための設計である。実装は、別issueで段階的に行う。実装済みの部分は、[spec.md](spec.md)の11章へ反映する。
+>
+> - **実装済み：** 4章の手順1（基盤の導入。[#533](https://github.com/tokudiro/text-compositor/issues/533)）と、手順2（Pikchrの移行。PR [#535](https://github.com/tokudiro/text-compositor/pull/535)）。新しい図として、`flowchart`も登録簿に載せた（[#536](https://github.com/tokudiro/text-compositor/issues/536)）。登録簿にある図は、`pikchr`と`flowchart`の2つである。
+> - **未完了：** 手順3〜6。ほかの図は、従来の振り分けで動く。急がず、新しい図を足すときや、その図種に手を入れるときに進める（[#474](https://github.com/tokudiro/text-compositor/issues/474)）。
+>
+> 2章の「現状の問題」は、設計時点（実装前）の記述である。
 
 ## 1. 目的と、#448との関係
 
