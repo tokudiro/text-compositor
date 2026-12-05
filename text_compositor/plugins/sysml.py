@@ -19,17 +19,20 @@ class OpenSysmlBackend(Backend):
 
     def context_version(self, ctx, code):
         version = f"{sysml_render.binary_version(ctx._ensure_sysml_bin())}:{ctx._d2_version()}:pad{ctx._D2_PAD}"
-        if sysml_render.selected_view(code) is not None:   # 外部のモデルを直したら、描き直す
+        view, direction = sysml_render.fence_options(code)
+        version += f":view={view}:direction={direction}"   # 属性は、コードの文字列に含まれないため、ここで足す
+        if view is not None:   # 外部のモデルを直したら、描き直す
             version += ":" + sysml_render.files_digest(ctx._sysml_model_files())
         return version
 
     def render(self, code, ctx, output):
-        view = sysml_render.selected_view(code)
+        view, direction = sysml_render.fence_options(code)
         if view is None:
-            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": code})
+            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": str(code)}, direction=direction)
         else:
             try:
-                diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), ctx._sysml_model_files(), view=view)
+                diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), ctx._sysml_model_files(),
+                                                   view=view, direction=direction)
             except sysml_render.SysmlError as e:
                 raise sysml_render.SysmlError(str(e)) from e   # 行は、外部ファイルの行のため、原稿の行にしない
         try:

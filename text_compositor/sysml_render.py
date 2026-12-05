@@ -17,9 +17,9 @@ _TIMEOUT = 60
 # 構文・意味の診断。`sysml`は、`error[...]`を出しても、終了コード0で続けることがある（#657）
 _ERROR_RE = re.compile(r"\berror(\[[^\]]*\])?:|\berror\[")
 _LINE_RE = re.compile(r"model\.sysml:(\d+):\d+")
-# 外部のモデル（`inputs.sysml_model`）のビューを選ぶフェンス。中身は、この1行だけ（`%`は、SysMLの文にならない）
-_VIEW_RE = re.compile(r"\A\s*%view[ \t]+(\S[^\r\n]*?)\s*\Z")
-
+# フェンスの属性（text-compositorの記法。SysMLの文には、足さない）: `{view="Pkg::name" direction=LR}`
+_ATTR_RE = re.compile(r"""(?<![\w-])(view|direction|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s{}"']+))""")
+DIRECTIONS = ("TB", "LR", "RL", "BT")
 
 class SysmlError(Exception):
     """図にできない。code_line: フェンスの中の行（分かる場合）。"""
@@ -47,14 +47,41 @@ def binary_version(sysml_bin):
     return _run(sysml_bin, ["-version"], None).strip()
 
 
-def selected_view(code):
-    """`%view 名前`のフェンスなら、その名前。モデルを書いたフェンスなら、None。"""
-    found = _VIEW_RE.match(code)
-    if found:
-        return found.group(1)
-    if code.lstrip().startswith("%"):
-        raise SysmlError("To draw a view of the external model, write exactly one line: %view <Package::view>")
-    return None
+class FenceCode(str):
+    """フェンスの中身に、属性の`view`・`direction`を持たせたもの。
+
+    図のコードは、PDF・HTML・layersの各経路を、文字列として渡る。経路ごとに引数を足さないための型。
+    """
+    view = None
+    direction = None
+
+
+def fence_code(lang, code, attrs):
+    """`sysml`フェンスなら、属性を持たせた中身を返す。ほかの言語は、そのまま。"""
+    if lang != "sysml" or not attrs:
+        return code
+    found = {}
+    for name, double, single, bare in _ATTR_RE.findall(attrs):
+        found.setdefault(name, double or single or bare)   # altの値の中は、先にaltが取るので、拾わない
+    result = FenceCode(code)
+    result.view = found.get("view")
+    result.direction = found.get("direction")
+    return result
+
+
+def fence_options(code):
+    """フェンスの(ビュー名, 向き)。viewがあれば外部のモデルを描くので、中身は空でなければならない。"""
+    view = getattr(code, "view", None)
+    direction = getattr(code, "direction", None)
+    if direction is not None:
+        if direction.upper() not in DIRECTIONS:
+            raise SysmlError(f"Unknown direction={direction}; use one of {', '.join(DIRECTIONS)}.")
+        direction = direction.upper()
+    if view is not None and code.strip():
+        raise SysmlError("A sysml fence with view= draws the external model, so it must be empty.")
+    if view is None and not code.strip():
+        raise SysmlError('Empty sysml fence: write a model, or select a view with {view="Package::view"}.')
+    return view, direction
 
 
 def model_files(setting, project_dir):
@@ -126,7 +153,7 @@ def _choose_view(listing, wanted=None):
     return views[0]
 
 
-def render_text(sysml_bin, files, form=FORM_D2, view=None):
+def render_text(sysml_bin, files, form=FORM_D2, view=None, direction=None):
     """モデル（{相対パス: 中身}）の、1つのビューを、`form`の図のテキストにする。viewがNoneなら、ただ1つのビュー。
 
     モデルは「ファイルの集まり」として受け取る（外部ファイルを読む段階への備え）。一時フォルダへ書いて読ませる。
@@ -140,4 +167,5 @@ def render_text(sysml_bin, files, form=FORM_D2, view=None):
                 f.write(text)
         names = [f"./{name}" if name.startswith("-") else name for name in sorted(files)]
         chosen = _choose_view(_run(sysml_bin, [*names, "-list", "views", "-list-form", "json"], folder), view)
-        return _run(sysml_bin, [*names, "-render", chosen, "-render-form", form], folder)
+        options = ["-render-direction", direction] if direction else []
+        return _run(sysml_bin, [*names, "-render", chosen, "-render-form", form, *options], folder)

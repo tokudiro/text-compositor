@@ -58,11 +58,32 @@ def test_registered_and_disabled_by_default():
     assert plugin is not None and plugin.default_enabled is False
 
 
-def test_view_fence():
-    assert sysml_render.selected_view("%view Views::overview\n") == "Views::overview"
-    assert sysml_render.selected_view("package P {}") is None
-    with pytest.raises(sysml_render.SysmlError, match="exactly one line"):
-        sysml_render.selected_view("%view a\npackage P {}")
+def test_fence_attributes():
+    def options(code, attrs):
+        return sysml_render.fence_options(sysml_render.fence_code("sysml", code, attrs))
+
+    assert options("", '{view="Views::overview"}') == ("Views::overview", None)
+    assert options("", "{view=\"P::'my view'\" direction=lr width=50%}") == ("P::'my view'", "LR")
+    assert options("package P {}", '{direction=TB alt="view=x"}') == (None, "TB")
+    assert options("package P {}", "") == (None, None)
+    assert type(sysml_render.fence_code("d2", "a", "{view=x}")) is str
+    for code, attrs, message in (("package P {}", "{view=a}", "must be empty"), ("p", "{direction=UP}", "Unknown"),
+                                 ("", "", "Empty sysml fence")):
+        with pytest.raises(sysml_render.SysmlError, match=message):
+            options(code, attrs)
+
+
+def test_empty_fence_is_found_in_layout_blocks():
+    from text_compositor.renderer_layout import LayoutMixin
+    text = '```sysml {view="a"}\n```\n\ntext\n\n```d2\nx -> y\n```\n'
+    found = [(m.group("lang"), m.group("code")) for m in LayoutMixin.DIAGRAM_OR_IMAGE_RE.finditer(text)]
+    assert found == [("sysml", ""), ("d2", "x -> y")]
+
+
+def test_direction_is_passed_to_sysml(monkeypatch):
+    calls = _fake(monkeypatch)
+    sysml_render.render_text("sysml", {"model.sysml": ""}, direction="LR")
+    assert calls[1][-2:] == ["-render-direction", "LR"]
 
 
 def test_selects_a_view_by_name(monkeypatch):

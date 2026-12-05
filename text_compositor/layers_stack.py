@@ -7,6 +7,7 @@ import os
 from dataclasses import dataclass
 from typing import List, Optional
 
+from text_compositor import sysml_render
 from text_compositor.image_size import natural_size
 from text_compositor.layers import LayerPart, parse_layers_block
 
@@ -61,7 +62,7 @@ class LayersStackMixin:
 
     def _place_layer(self, part: LayerPart) -> Optional[PlacedLayer]:
         if part.kind == 'fence':
-            path = self._diagram_svg_path(part.lang, part.code, self._parse_trim_attr(part.attrs or None),
+            path = self._diagram_svg_path(part.lang, sysml_render.fence_code(part.lang, part.code, part.attrs), self._parse_trim_attr(part.attrs or None),
                                           self._block_line)
             if path is None:
                 self._warn_here(f"A {part.lang} fence in a layers block is not available (plugin disabled); skipped.",

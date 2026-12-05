@@ -5,6 +5,7 @@
 import re
 import sys
 
+from text_compositor import sysml_render
 from text_compositor.layout_blocks import LayersMatch
 
 
@@ -42,7 +43,7 @@ class LayoutMixin:
     # svgはmermaid/plantumlと異なりレンダリング不要（コードそのものが既に完成した画像）だが、
     # 「図/画像を1つ含む」という抽出対象としては同列に扱える（#91）。
     DIAGRAM_OR_IMAGE_RE = re.compile(
-        r'```(?P<lang>mermaid|plantuml|dot|graphviz|svg|d2|structurizr|pikchr|flowchart|cetz|fletcher|timeliney|finite|vega-lite|vega|wavedrom|bytefield|bizmodel|sysml)(?P<attrs>[ \t]+\{[^}\r\n]*\})?[ \t]*\r?\n(?P<code>.*?)\r?\n```'
+        r'```(?P<lang>mermaid|plantuml|dot|graphviz|svg|d2|structurizr|pikchr|flowchart|cetz|fletcher|timeliney|finite|vega-lite|vega|wavedrom|bytefield|bizmodel|sysml)(?P<attrs>[ \t]+\{[^}\r\n]*\})?[ \t]*\r?\n(?P<code>.*?)(?:\r?\n|(?<=\n))```'
         r'|^[ \t]*(?P<image>!\[[^\]]*\]\([^)\n]+\))[ \t]*\r?$',
         re.MULTILINE | re.DOTALL)
 
@@ -137,7 +138,8 @@ class LayoutMixin:
         if match.group('lang'):
             width, height = self._parse_size_attrs(match.group('attrs'))
             trim = self._parse_trim_attr(match.group('attrs'))
-            return self._render_diagram_fence(match.group('lang'), match.group('code'), width, height, trim,
+            code = sysml_render.fence_code(match.group('lang'), match.group('code'), match.group('attrs'))
+            return self._render_diagram_fence(match.group('lang'), code, width, height, trim,
                                               self._parse_alt_attr(match.group('attrs'))).strip()
         src_match = re.match(r'!\[[^\]]*\]\(([^)]+)\)', match.group('image'))
         return f'#image("{self._resolve_asset(src_match.group(1))}", width: 100%, height: 100%, fit: "cover")'

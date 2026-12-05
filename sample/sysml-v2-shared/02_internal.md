@@ -2,6 +2,5 @@
 
 同じモデルの、別のビュー。
 
-```sysml
-%view DroneViews::internal
+```sysml {view="DroneViews::internal"}
 ```
