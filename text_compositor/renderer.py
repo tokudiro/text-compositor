@@ -137,7 +137,7 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
 
     def __init__(self, base_dir=None, typst_root=None, *, glossary_enabled=False, line_mapping="block",
                  marp_compat=False, variables=None, mermaid_browser=None, csv_header=True, cache_dir=None, lint=None,
-                 **plugin_flags):
+                 sysml_model=None, **plugin_flags):
         # 図のSVGのキャッシュの置き場所。既定は、原稿の隣の.text-compositor/cache/（PDFもHTMLも、共有する）。
         # ViewerのHTML出力は、原稿のフォルダを汚さないため、アプリの領域を渡す（#258）。
         self.cache_dir = os.path.abspath(cache_dir) if cache_dir else None
@@ -206,6 +206,8 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
         # d2実行ファイルのパスは初回の```d2描画時に遅延解決する（plantumlのjava/jarと同様）。
         self._d2_bin = None
         self._sysml_bin = None
+        self.sysml_model = sysml_model   # `inputs.sysml_model`（#670）
+        self._sysml_model = None
         self._structurizr_java_bin = None
         self._structurizr_lib_dir = None
         self._structurizr_plantuml_jar_path = None
