@@ -1,0 +1,19 @@
+# 1つのSysML v2のモデルを、章をまたいで共有する例（#670）。
+# 実行: text-compositor --config sample/sysml-v2-shared/text-compositor.config.yaml
+document:
+  title: "SysML v2のモデルを共有する例"
+
+plugins:
+  sysml: true
+
+output:
+  filename: "SysmlSharedSample.pdf"
+  dir: "."
+
+inputs:
+  dir: "."
+  sysml_model: "model"
+
+chapters:
+  - "01_overview.md"
+  - "02_internal.md"

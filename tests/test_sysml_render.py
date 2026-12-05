@@ -56,3 +56,36 @@ def test_notes_do_not_stop(monkeypatch):
 def test_registered_and_disabled_by_default():
     plugin = registry.by_lang("sysml")
     assert plugin is not None and plugin.default_enabled is False
+
+
+def test_view_fence():
+    assert sysml_render.selected_view("%view Views::overview\n") == "Views::overview"
+    assert sysml_render.selected_view("package P {}") is None
+    with pytest.raises(sysml_render.SysmlError, match="exactly one line"):
+        sysml_render.selected_view("%view a\npackage P {}")
+
+
+def test_selects_a_view_by_name(monkeypatch):
+    listing = '[{"category":"view","name":"a"},{"category":"view","name":"b"}]'
+    calls = _fake(monkeypatch, listing=listing)
+    sysml_render.render_text("sysml", {"core.sysml": "", "sub/v.sysml": ""}, view="b")
+    assert calls[1][1:] == ["core.sysml", "sub/v.sysml", "-render", "b", "-render-form", "d2"]
+    with pytest.raises(sysml_render.SysmlError, match="no view named c"):
+        sysml_render.render_text("sysml", {"core.sysml": ""}, view="c")
+
+
+def test_model_files_are_sorted_and_confined_to_the_project(tmp_path):
+    project = tmp_path / "project"
+    (project / "model" / "sub").mkdir(parents=True)
+    (project / "model" / "b.sysml").write_text("b", encoding="utf-8")
+    (project / "model" / "sub" / "a.sysml").write_text("a", encoding="utf-8")
+    (project / "model" / "note.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "out.sysml").write_text("secret", encoding="utf-8")
+    files = sysml_render.model_files("model", str(project))
+    assert list(files) == ["model/b.sysml", "model/sub/a.sysml"]
+    for bad in ("../out.sysml", str(tmp_path / "out.sysml")):
+        with pytest.raises(sysml_render.SysmlError, match="outside"):
+            sysml_render.model_files([bad], str(project))
+    with pytest.raises(sysml_render.SysmlError, match="not a .sysml"):
+        sysml_render.model_files("missing.sysml", str(project))
+    assert sysml_render.files_digest(files) != sysml_render.files_digest({**files, "model/b.sysml": "c"})

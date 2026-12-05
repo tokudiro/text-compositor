@@ -688,7 +688,7 @@ class DiagramMixin:
             version = backend.version()
             context_version = getattr(backend, 'context_version', None)   # 実行ファイルの版など、レンダラーが要るもの
             if context_version:
-                version += ':' + context_version(self)
+                version += ':' + context_version(self, code)
         except BackendSelectionError as e:
             self._diagram_error(plugin.label, str(e), line)
             sys.exit(1)
@@ -1198,6 +1198,14 @@ class DiagramMixin:
                     sys.exit(1)
             self._d2_bin = d2_bin
         return self._d2_bin
+
+    def _sysml_model_files(self):
+        """`inputs.sysml_model`のファイル群を、初回だけ読む（#670）。"""
+        if self._sysml_model is None:
+            if self.sysml_model is None:
+                raise sysml_render.SysmlError("%view needs an external model: set inputs.sysml_model in the config.")
+            self._sysml_model = sysml_render.model_files(self.sysml_model, self.base_dir)
+        return self._sysml_model
 
     def _ensure_sysml_bin(self):
         """`sysml`の実行ファイルを、初回だけ解決する（#665）。PATHのものを使い、無ければ取得する。"""

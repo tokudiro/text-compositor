@@ -27,7 +27,7 @@ _ALLOWED_DOCUMENT_KEYS = {
 }
 _ALLOWED_OUTPUT_KEYS = {"filename", "dir"}
 _ALLOWED_TEMPLATE_KEYS = {"path"}
-_ALLOWED_INPUTS_KEYS = {"dir", "files"}
+_ALLOWED_INPUTS_KEYS = {"dir", "files", "sysml_model"}
 _ALLOWED_FONTS_KEYS = {"dir"}   # 追加のフォントのフォルダ（#376）
 # project.py/api.py/env_check.pyが読む、plugins:配下の許可キー一覧（issue #309本題）。
 _ALLOWED_PLUGINS_KEYS = {

@@ -17,11 +17,21 @@ class OpenSysmlBackend(Backend):
         # 実行ファイルの版は、ctxが要るため、context_versionで足す
         return f"{self.name}:{sysml_render.FORM_D2}"
 
-    def context_version(self, ctx):
-        return f"{sysml_render.binary_version(ctx._ensure_sysml_bin())}:{ctx._d2_version()}:pad{ctx._D2_PAD}"
+    def context_version(self, ctx, code):
+        version = f"{sysml_render.binary_version(ctx._ensure_sysml_bin())}:{ctx._d2_version()}:pad{ctx._D2_PAD}"
+        if sysml_render.selected_view(code) is not None:   # 外部のモデルを直したら、描き直す
+            version += ":" + sysml_render.files_digest(ctx._sysml_model_files())
+        return version
 
     def render(self, code, ctx, output):
-        diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": code})
+        view = sysml_render.selected_view(code)
+        if view is None:
+            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": code})
+        else:
+            try:
+                diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), ctx._sysml_model_files(), view=view)
+            except sysml_render.SysmlError as e:
+                raise sysml_render.SysmlError(str(e)) from e   # 行は、外部ファイルの行のため、原稿の行にしない
         try:
             result = subprocess.run([ctx._ensure_d2_bin(), "--pad", ctx._D2_PAD, "-", "-"], input=diagram,
                                     capture_output=True, text=True, encoding="utf-8", timeout=60)
