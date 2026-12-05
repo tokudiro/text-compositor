@@ -1,5 +1,7 @@
 """SysML v2の図（#665）。`sysml`の呼び出しは偽物に差し替え、引数と診断の扱いを確かめる。"""
+import re
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -110,3 +112,13 @@ def test_model_files_are_sorted_and_confined_to_the_project(tmp_path):
     with pytest.raises(sysml_render.SysmlError, match="not a .sysml"):
         sysml_render.model_files("missing.sysml", str(project))
     assert sysml_render.files_digest(files) != sysml_render.files_digest({**files, "model/b.sysml": "c"})
+
+
+def test_sample_fences_name_views_that_the_sample_models_declare():
+    """CIは実物の`sysml`を動かさないため、サンプルのフェンスとモデルの、ビュー名の食い違いだけでも調べる。"""
+    root = Path(__file__).resolve().parents[1] / "sample"
+    for sample in ("sysml-v2-shared", "arc42-pot-sysml"):
+        text = "".join(p.read_text(encoding="utf-8") for p in sorted((root / sample / "model").glob("*.sysml")))
+        names = re.findall(r"\bview (\w+)", text)
+        used = [v for md in (root / sample).glob("*.md") for v in re.findall(r'view="\w+::(\w+)"', md.read_text(encoding="utf-8"))]
+        assert used and set(used) <= set(names), (sample, used, names)

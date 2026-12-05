@@ -2,7 +2,7 @@
 
 ポットは、利用者、コンセント、容器の3つと接する。
 
-```sysml {view="PotViews::context" width=70%}
+```sysml {view="PotViews::context"}
 ```
 
 | 相手 | 入力 | 出力 | 失敗・異常時 |
