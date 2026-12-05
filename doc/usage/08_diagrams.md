@@ -415,6 +415,40 @@ Mermaid・Vega-LiteはChrome/Edge、PlantUML・StructurizrはJava（11以上）�
 - D2公式CLIバイナリ（Go製の単一実行ファイル）は初回ビルド時のみ取得し、PlantUML/Mermaidと同じOS標準のユーザーキャッシュ領域にキャッシュします。システムに`d2`コマンドが既にあればそちらを再利用し、ダウンロードは発生しません。
 - D2 CLI自体の余白（`--pad`）の既定値は100px（上下左右）で、小さな図には過大なため、8pxに縮めて呼び出しています（`A -> B`だけの図で実測258×434→74×250、#315）。余白はD2側でバウンディングボックス計算後に付け足す値のため、縮めても図の内容が見切れることはありません。
 
+## SysML v2固有の注意点
+
+`sysml`フェンスに、SysML v2のモデルと、描くビューを書くと、図になります（[#665](https://github.com/tokudiro/text-compositor/issues/665)。第1段階）。使うには、`plugins: { sysml: true }`を指定します。例は`sample/sysml-v2/`にあります。
+
+````markdown
+```sysml
+package P {
+    private import Views::*;
+    port def Power;
+    part def Battery { port outp : Power; }
+    part def Motor { port inp : Power; }
+    part drone {
+        part battery : Battery;
+        part motor : Motor;
+        connect battery.outp to motor.inp;
+    }
+    view internal {
+        expose P::drone::**;
+        render asInterconnectionDiagram;
+    }
+}
+```
+````
+
+- **モデルは、フェンスの中にすべて書きます。** 外部の`.sysml`ファイルは、まだ読めません。
+- **ビューは、ちょうど1つ書きます。** 無い場合と、2つ以上の場合は、エラーで終了します。
+- **動作を確認しているのは、内部接続図（`asInterconnectionDiagram`）だけです。** ほかの種類は、保証しません。
+- 構文エラーや解決できない名前は、エラーになります。表示される`model.sysml:行:列`は、フェンスの中の行（1行目が、フェンスのすぐ次の行）です。
+- **制限:** 名前に`^`が付くことがあります。多重度（`[4]`など）は、図に出ません。
+- OpenSysMLの`sysml`コマンドがD2のテキストを出し、D2 CLIがSVGにします。`sysml`がPATHに無ければ、版を固定して初回に取得します。HTML出力・PDFの両方で使えます。
+- OpenSysMLのライセンスは、Apache-2.0です。実行ファイルには、SysML v2の標準ライブラリ（EPL-2.0）と、libavoid（LGPL-2.1以降）が含まれます。このツールは、再配布せず、公式のReleasesから取得します。
+- Windowsで動作を確認しています。LinuxとmacOSは、未確認です。
+- Obunzuは、`sysml`を同梱していません。
+
 ## Structurizr固有の注意点
 
 - **PDF出力では、既定で無効です。** 使うには`plugins: { structurizr: true }`を明示してください（内部で使う`structurizr-cli`一式が約99MBあるため）。Obunzuは、`structurizr-cli`を同梱しているため、常に有効です。

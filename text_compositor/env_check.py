@@ -5,7 +5,7 @@ import sys
 import importlib.metadata
 from collections import namedtuple
 from text_compositor.config import _load_project_config, yaml
-from text_compositor.deps import D2_ASSETS, font_file_names, TEMURIN_JRE_ASSETS, temurin_jre_release, _d2_bin_path, _d2_cache_root, _jre_cache_root, _structurizr_cli_cache_root, _structurizr_cli_lib_dir, _temurin_platform_key, _user_cache_dir, find_system_browser, find_system_d2, find_system_java
+from text_compositor.deps import D2_ASSETS, font_file_names, TEMURIN_JRE_ASSETS, temurin_jre_release, _d2_bin_path, _d2_cache_root, _jre_cache_root, _structurizr_cli_cache_root, _structurizr_cli_lib_dir, _temurin_platform_key, _user_cache_dir, find_system_browser, find_system_d2, find_system_java, find_system_sysml, SYSML_ASSETS, SYSML_RELEASE
 from text_compositor.log import _warn
 
 def _typst_version_info(repo_root):
@@ -196,6 +196,25 @@ def _check_d2(d2_enabled, d2_auto_download):
                         "no local D2 found and plugins.d2_auto_download is false. "
                         "Install D2 (https://d2lang.com), or set plugins.d2_auto_download: true")
 
+def _check_sysml(sysml_enabled, sysml_auto_download):
+    if not sysml_enabled:
+        return CheckResult("sysml", "OK", "disabled (plugins.sysml: false)")
+    sysml_path = find_system_sysml()
+    if sysml_path:
+        return CheckResult("sysml", "OK", f"system sysml found: {sysml_path}")
+    key = _temurin_platform_key()
+    if key not in SYSML_ASSETS:
+        return CheckResult("sysml", "NG", "no local sysml found, and there is no build to download for this platform")
+    exe = "sysml.exe" if key[0] == "win32" else "sysml"
+    cached = os.path.join(_user_cache_dir(), "sysml", SYSML_RELEASE, exe)
+    if os.path.exists(cached):
+        return CheckResult("sysml", "OK", f"sysml already cached: {cached}")
+    if sysml_auto_download:
+        return CheckResult("sysml", "WARN", "no local sysml found; OpenSysML will be downloaded "
+                                            "(one-time; approx. 24MB) on first SysML render")
+    return CheckResult("sysml", "NG", "no local sysml found and plugins.sysml_auto_download is false. "
+                                      "Install OpenSysML, or set plugins.sysml_auto_download: true")
+
 def _check_diagram_trim(diagram_trim_enabled):
     """plugins.diagram_trim: trueは、resvg_py・Pillowという追加のpipパッケージを要る（#315）。
     どちらもopt-inの依存で、requirements.txtには含めていない（プラグインを使わないプロジェクトに
@@ -228,6 +247,8 @@ def run_env_check(repo_root, config_path):
     d2_auto_download = bool(plugins_config.get("d2_auto_download", True))
     structurizr_enabled = bool(plugins_config.get("structurizr", False))
     structurizr_auto_download = bool(plugins_config.get("structurizr_auto_download", True))
+    sysml_enabled = bool(plugins_config.get("sysml", False))
+    sysml_auto_download = bool(plugins_config.get("sysml_auto_download", True))
     diagram_trim_enabled = bool(plugins_config.get("diagram_trim", False))
 
     results = [
@@ -239,6 +260,7 @@ def run_env_check(repo_root, config_path):
         _check_plantuml(plantuml_enabled, plantuml_auto_download),
         _check_d2(d2_enabled, d2_auto_download),
         _check_structurizr(structurizr_enabled, structurizr_auto_download),
+        _check_sysml(sysml_enabled, sysml_auto_download),
         _check_diagram_trim(diagram_trim_enabled),
     ]
     _print_check_results(results)

@@ -44,7 +44,7 @@ PAGE_ONLY_KEYS = ('paper_size', 'landscape', 'header', 'footer', 'paginate', 'fo
 ALERT_TITLES = {'note': 'Note', 'tip': 'Tip', 'important': 'Important', 'warning': 'Warning', 'caution': 'Caution'}
 
 # 図として表示するフェンスの言語。dot・graphvizは、Typstのdiagraphで描く（#264。PDFと同じ経路）。
-_DIAGRAM_LANGS = ('mermaid', 'plantuml', 'd2', 'structurizr', 'svg', 'dot', 'graphviz', 'pikchr', 'flowchart', 'cetz', 'fletcher', 'timeliney', 'finite', 'vega-lite', 'vega', 'wavedrom', 'bytefield', 'bizmodel')
+_DIAGRAM_LANGS = ('mermaid', 'plantuml', 'd2', 'structurizr', 'svg', 'dot', 'graphviz', 'pikchr', 'flowchart', 'cetz', 'fletcher', 'timeliney', 'finite', 'vega-lite', 'vega', 'wavedrom', 'bytefield', 'bizmodel', 'sysml')
 _UNSUPPORTED_FENCES = {
     'typst-exec': "'typst-exec' is not supported in HTML output yet (#182)",
 }
@@ -965,7 +965,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         match = next(iter(self._diagram_matches(body)), None)
         if not match:
             self._error_here(f"'{name}' block in {self.current_file} must contain exactly one "
-                             "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```svg fence or a standalone image.")
+                             "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fence or a standalone image.")
             sys.exit(1)
         return match
 
@@ -988,7 +988,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         matches = self._diagram_matches(body)
         if len(matches) != 2:
             self._error_here(f"'layout-compare' block in {self.current_file} must contain exactly two "
-                             f"```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```svg fences or images (found {len(matches)}).")
+                             f"```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fences or images (found {len(matches)}).")
             sys.exit(1)
         cells = []
         prev_end = 0

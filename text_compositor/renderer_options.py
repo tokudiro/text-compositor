@@ -36,6 +36,8 @@ PLUGIN_FLAGS = (
     PluginFlag("d2_auto_download", "d2_auto_download", True),
     PluginFlag("structurizr", "structurizr_enabled", False),
     PluginFlag("structurizr_auto_download", "structurizr_auto_download", True),
+    PluginFlag("sysml", "sysml_enabled", False),                        # #665
+    PluginFlag("sysml_auto_download", "sysml_auto_download", True),
     PluginFlag("diagram_trim", "diagram_trim_enabled", False),
 )
 

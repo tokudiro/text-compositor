@@ -1,0 +1,18 @@
+# SysML v2の図の例（#665）。
+# 実行: text-compositor --config sample/sysml-v2/text-compositor.config.yaml
+# 初回は、OpenSysML（約24MB）とD2（約13MB）を取得する（`plugins.sysml`は、既定でオフ）。
+document:
+  title: "SysML v2の図の例"
+
+plugins:
+  sysml: true
+
+output:
+  filename: "SysmlSample.pdf"
+  dir: "."
+
+inputs:
+  dir: "."
+
+chapters:
+  - "01_internal.md"

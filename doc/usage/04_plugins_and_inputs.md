@@ -22,12 +22,16 @@ plugins:
   d2_auto_download: true        # 既定 true
   structurizr: false                    # 既定 false
   structurizr_auto_download: true       # 既定 true
+  sysml: false                          # 既定 false（sysmlフェンス。8章）
+  sysml_auto_download: true             # 既定 true
   diagram_trim: false                   # 既定 false
 ```
 
 `graphviz`/`pikchr`/`flowchart`/`cetz`/`fletcher`/`timeliney`/`finite`/`vega`/`wavedrom`/`bytefield`/`mermaid`/`plantuml`/`d2`/`structurizr`を`false`にすると、該当する図表フェンス（`dot`/`graphviz`/`pikchr`/`flowchart`/`cetz`/`fletcher`/`timeliney`/`finite`/`vega-lite`・`vega`/`wavedrom`/`bytefield`/`mermaid`/`plantuml`/`d2`/`structurizr`言語のコードブロック）は描画せず、素のコード表示にフォールバックします。`mermaid: true`の場合は`playwright`パッケージが、`plantuml: true`/`structurizr: true`の場合はローカルのJava（11以上）が、`d2: true`の場合はD2 CLI本体が必要です。
 
 **`structurizr`だけ既定`false`です。** 内部で使う`structurizr-cli`一式（公式配布物）が約99MBあり、他のプラグイン（PlantUML約17.6MB・D2約13MB）と一桁違うため、使う場合は明示的に`true`にする必要があります。
+
+**`sysml`（SysML v2）も既定`false`です。** これまで`sysml`フェンスをコードとして載せていた原稿の見た目を、変えないためです。`true`にすると、OpenSysMLの`sysml`コマンドと、D2 CLIの両方が必要です。
 
 `*_auto_download`は、これらの実行に必要なツール（ブラウザ／Java／D2／structurizr-cli）がシステムに見つからない場合の振る舞いを別軸で制御します。
 
@@ -37,6 +41,7 @@ plugins:
 | `plantuml_auto_download` | Eclipse Temurin JREをダウンロード（約50MB） | エラーで終了（Java 11以上を自分でインストールする） |
 | `d2_auto_download` | D2公式CLIバイナリをダウンロード（約13MB） | エラーで終了（D2を自分でインストールする） |
 | `structurizr_auto_download` | Java（未検出時、約50MB）とstructurizr-cli一式（約99MB）をダウンロード | エラーで終了（Java 11以上を自分でインストールする） |
+| `sysml_auto_download` | OpenSysMLの`sysml`をダウンロード（約24MB） | エラーで終了（OpenSysMLを自分でインストールする） |
 
 既定値が非対称（mermaidはfalse、plantuml・d2はtrue）なのは、ダウンロードされる実体のサイズが一桁以上違うためです。Mermaidの描画に失敗して`mermaid_auto_download: true`にしたくなった場合は、約700MBのダウンロードが実行されることを理解した上で設定してください（詳細は「図表（Mermaid / Graphviz / PlantUML / D2 / Structurizr / Pikchr / CeTZ / Fletcher / SVG）」の章、README）。
 

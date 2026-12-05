@@ -32,7 +32,7 @@ _ALLOWED_FONTS_KEYS = {"dir"}   # 追加のフォントのフォルダ（#376）
 # project.py/api.py/env_check.pyが読む、plugins:配下の許可キー一覧（issue #309本題）。
 _ALLOWED_PLUGINS_KEYS = {
     "graphviz", "mermaid", "mermaid_auto_download", "plantuml", "plantuml_auto_download",
-    "d2", "d2_auto_download", "structurizr", "structurizr_auto_download",
+    "d2", "d2_auto_download", "sysml", "sysml_auto_download", "structurizr", "structurizr_auto_download",
     "pikchr", "flowchart", "cetz", "fletcher", "timeliney", "finite", "vega", "wavedrom", "bytefield", "chordpro", "bizmodel", "diagram_trim",
 }
 

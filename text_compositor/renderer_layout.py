@@ -42,7 +42,7 @@ class LayoutMixin:
     # svgはmermaid/plantumlと異なりレンダリング不要（コードそのものが既に完成した画像）だが、
     # 「図/画像を1つ含む」という抽出対象としては同列に扱える（#91）。
     DIAGRAM_OR_IMAGE_RE = re.compile(
-        r'```(?P<lang>mermaid|plantuml|dot|graphviz|svg|d2|structurizr|pikchr|flowchart|cetz|fletcher|timeliney|finite|vega-lite|vega|wavedrom|bytefield|bizmodel)(?P<attrs>[ \t]+\{[^}\r\n]*\})?[ \t]*\r?\n(?P<code>.*?)\r?\n```'
+        r'```(?P<lang>mermaid|plantuml|dot|graphviz|svg|d2|structurizr|pikchr|flowchart|cetz|fletcher|timeliney|finite|vega-lite|vega|wavedrom|bytefield|bizmodel|sysml)(?P<attrs>[ \t]+\{[^}\r\n]*\})?[ \t]*\r?\n(?P<code>.*?)\r?\n```'
         r'|^[ \t]*(?P<image>!\[[^\]]*\]\([^)\n]+\))[ \t]*\r?$',
         re.MULTILINE | re.DOTALL)
 
@@ -74,7 +74,7 @@ class LayoutMixin:
         match = next(iter(self._diagram_matches(inner_text)), None)
         if not match:
             self._error_here(f"'{block_name}' block in {self.current_file} must contain exactly one "
-                  "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```svg fence or a standalone image.")
+                  "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fence or a standalone image.")
             sys.exit(1)
         surrounding_md = (inner_text[:match.start()] + inner_text[match.end():]).strip()
         text_typst = self._render_markdown_segment(surrounding_md, False).strip()
@@ -99,7 +99,7 @@ class LayoutMixin:
         matches = self._diagram_matches(inner_text)
         if len(matches) != 2:
             self._error_here(f"'layout-compare' block in {self.current_file} must contain exactly two "
-                  f"```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```svg fences or images (found {len(matches)}).")
+                  f"```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fences or images (found {len(matches)}).")
             sys.exit(1)
         cells = []
         prev_end = 0
@@ -149,7 +149,7 @@ class LayoutMixin:
         match = next(iter(self._diagram_matches(inner_text)), None)
         if not match:
             self._error_here(f"'layout-feature' block in {self.current_file} must contain exactly one "
-                  "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```svg fence or a standalone image.")
+                  "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fence or a standalone image.")
             sys.exit(1)
         catchcopy_md = (inner_text[:match.start()] + inner_text[match.end():]).strip()
         catchcopy_typst = self._render_markdown_segment(catchcopy_md, False).strip()

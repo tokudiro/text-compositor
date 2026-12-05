@@ -1,0 +1,42 @@
+"""SysML v2のプラグイン（#665）。`sysml`でD2にして、D2でSVGにする。
+
+ほかの登録簿の図種と違い、外部の実行ファイルを2つ使う。有効・無効や自動ダウンロードの設定、D2の解決は、
+レンダラー（ctx）が持つものを使う。
+"""
+import subprocess
+
+from text_compositor import sysml_render
+from text_compositor.plugins.registry import OUTPUT_SVG, Backend, DiagramPlugin, RenderResult
+
+
+class OpenSysmlBackend(Backend):
+    name = "opensysml"
+    outputs = (OUTPUT_SVG,)
+
+    def version(self):
+        # 実行ファイルの版は、ctxが要るため、context_versionで足す
+        return f"{self.name}:{sysml_render.FORM_D2}"
+
+    def context_version(self, ctx):
+        return f"{sysml_render.binary_version(ctx._ensure_sysml_bin())}:{ctx._d2_version()}:pad{ctx._D2_PAD}"
+
+    def render(self, code, ctx, output):
+        diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": code})
+        try:
+            result = subprocess.run([ctx._ensure_d2_bin(), "--pad", ctx._D2_PAD, "-", "-"], input=diagram,
+                                    capture_output=True, text=True, encoding="utf-8", timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise sysml_render.SysmlError(f"Failed to run D2: {e}") from e
+        if result.returncode != 0:
+            raise sysml_render.SysmlError(f"D2 failed to render the diagram from sysml:\n{result.stderr.strip()}")
+        return RenderResult(output, svg=result.stdout)
+
+
+PLUGIN = DiagramPlugin(
+    name="sysml",
+    langs=("sysml",),
+    file_exts=(),               # `.sysml`の章ファイルは、第2段階
+    label="SysML",
+    backends={OpenSysmlBackend.name: OpenSysmlBackend()},
+    default_enabled=False,      # これまで、`sysml`フェンスをコードとして載せていた原稿の、見た目を変えない
+)

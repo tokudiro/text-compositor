@@ -11,8 +11,8 @@ import subprocess
 from text_compositor.layout_blocks import LayersMatch
 import hashlib
 import tempfile
-from text_compositor import bizmodel_render, cetz_render, flowchart_render, graphviz_render, host_renderers, pikchr_render, plantuml_include, structurizr_include, svg_trim, vega_render, wavedrom_render, bytefield_render
-from text_compositor.deps import D2_RELEASE, MERMAID_JS_SHA256, VEGA_JS_SHA256, VEGA_LITE_JS_SHA256, WAVEDROM_JS_SHA256, WAVEDROM_SKIN_SHA256, BYTEFIELD_JS_SHA256, PLANTUML_JAR_SHA256, STRUCTURIZR_CLI_SHA256, _system_d2_version, bundled_d2_bin, bundled_java_bin, bundled_plantuml_jar, bundled_structurizr_cli_lib, ensure_d2_binary, ensure_mermaid_js, ensure_vega_js, ensure_wavedrom_js, ensure_bytefield_js, ensure_plantuml_jar, ensure_structurizr_cli, ensure_temurin_jre, find_system_d2, find_system_java
+from text_compositor import bizmodel_render, cetz_render, flowchart_render, graphviz_render, host_renderers, pikchr_render, plantuml_include, structurizr_include, sysml_render, svg_trim, vega_render, wavedrom_render, bytefield_render
+from text_compositor.deps import D2_RELEASE, MERMAID_JS_SHA256, VEGA_JS_SHA256, VEGA_LITE_JS_SHA256, WAVEDROM_JS_SHA256, WAVEDROM_SKIN_SHA256, BYTEFIELD_JS_SHA256, PLANTUML_JAR_SHA256, STRUCTURIZR_CLI_SHA256, _system_d2_version, bundled_d2_bin, bundled_java_bin, bundled_plantuml_jar, bundled_structurizr_cli_lib, ensure_d2_binary, ensure_sysml_binary, find_system_sysml, ensure_mermaid_js, ensure_vega_js, ensure_wavedrom_js, ensure_bytefield_js, ensure_plantuml_jar, ensure_structurizr_cli, ensure_temurin_jre, find_system_d2, find_system_java
 from text_compositor.env_check import _check_d2, _check_isolated_env, _check_plantuml, _check_structurizr
 from text_compositor.log import _error, _hint, _log_info, _log_verbose
 from text_compositor.plugins import registry as plugin_registry
@@ -686,7 +686,13 @@ class DiagramMixin:
         try:
             backend = plugin_registry.resolve_backend(plugin, code, OUTPUT_SVG, {})
             version = backend.version()
+            context_version = getattr(backend, 'context_version', None)   # 実行ファイルの版など、レンダラーが要るもの
+            if context_version:
+                version += ':' + context_version(self)
         except BackendSelectionError as e:
+            self._diagram_error(plugin.label, str(e), line)
+            sys.exit(1)
+        except sysml_render.SysmlError as e:
             self._diagram_error(plugin.label, str(e), line)
             sys.exit(1)
         except ImportError as e:   # typstが入っていない（Pikchrは、Typstを通す）
@@ -695,13 +701,13 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path(plugin.name, version, code)
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering {plugin.label} diagram via {backend.name} (Typst) -> {os.path.basename(svg_path)}")
+            _log_info(f"Rendering {plugin.label} diagram via {backend.name} -> {os.path.basename(svg_path)}")
             try:
-                svg = backend.render(code, None, OUTPUT_SVG).svg
+                svg = backend.render(code, self, OUTPUT_SVG).svg
             except Exception as e:
                 # 仕様9章のFail-fast方針: 描画失敗時はテキストへフォールバックせず即エラー。バックエンドが返す行を、原稿の行にする
-                if isinstance(e, (pikchr_render.PikchrRenderError, flowchart_render.FlowchartError)):
-                    inner_line = e.code_line if isinstance(e, pikchr_render.PikchrRenderError) else e.line
+                if isinstance(e, (pikchr_render.PikchrRenderError, flowchart_render.FlowchartError, sysml_render.SysmlError)):
+                    inner_line = e.code_line if isinstance(e, (pikchr_render.PikchrRenderError, sysml_render.SysmlError)) else e.line
                     at = code_line + inner_line - 1 if (code_line and inner_line) else line
                     self._diagram_error(plugin.label, str(e), at)
                 else:   # typstの読み込みの失敗など
@@ -1192,6 +1198,22 @@ class DiagramMixin:
                     sys.exit(1)
             self._d2_bin = d2_bin
         return self._d2_bin
+
+    def _ensure_sysml_bin(self):
+        """`sysml`の実行ファイルを、初回だけ解決する（#665）。PATHのものを使い、無ければ取得する。"""
+        if self._sysml_bin is None:
+            sysml_bin = find_system_sysml()
+            if sysml_bin:
+                _log_info(f"Reusing system sysml for SysML rendering: {sysml_bin}")
+            elif self.sysml_auto_download:
+                sysml_bin = ensure_sysml_binary()
+            else:
+                _error("No local sysml found; required to render SysML diagrams. Install OpenSysML "
+                       "(https://github.com/Open-MBEE/OpenSysML), or set plugins.sysml_auto_download: true, "
+                       "or set plugins.sysml: false.")
+                sys.exit(1)
+            self._sysml_bin = sysml_bin
+        return self._sysml_bin
 
     def _render_d2(self, code, width=None, height=None, trim=None):
         """```d2```ブロックをローカルのD2公式CLIバイナリでSVG化し、Typstのimage呼び出しに変換する。
