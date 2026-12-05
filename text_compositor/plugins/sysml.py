@@ -18,7 +18,7 @@ class OpenSysmlBackend(Backend):
         return f"{self.name}:{sysml_render.FORM_D2}"
 
     def context_version(self, ctx, code):
-        version = f"{sysml_render.binary_version(ctx._ensure_sysml_bin())}:{ctx._d2_version()}:pad{ctx._D2_PAD}"
+        version = f"{sysml_render.binary_version(ctx._ensure_sysml_bin())}:{ctx._d2_version()}:pad{ctx._D2_PAD}:{sysml_render.D2_FONT_SIZES}:{sysml_render.D2_LAYOUT_ARGS}"
         view, direction = sysml_render.fence_options(code)
         version += f":view={view}:direction={direction}"   # 属性は、コードの文字列に含まれないため、ここで足す
         if view is not None:   # 外部のモデルを直したら、描き直す
@@ -36,7 +36,8 @@ class OpenSysmlBackend(Backend):
             except sysml_render.SysmlError as e:
                 raise sysml_render.SysmlError(str(e)) from e   # 行は、外部ファイルの行のため、原稿の行にしない
         try:
-            result = subprocess.run([ctx._ensure_d2_bin(), "--pad", ctx._D2_PAD, "-", "-"], input=diagram,
+            result = subprocess.run([ctx._ensure_d2_bin(), "--pad", ctx._D2_PAD, *sysml_render.D2_LAYOUT_ARGS, "-", "-"],
+                                    input=sysml_render.enlarge_fonts(diagram),
                                     capture_output=True, text=True, encoding="utf-8", timeout=60)
         except (OSError, subprocess.TimeoutExpired) as e:
             raise sysml_render.SysmlError(f"Failed to run D2: {e}") from e
