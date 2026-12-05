@@ -1,0 +1,35 @@
+# 話題沸騰ポットを題材にした、arc42の文書（SysML v2版。#658）。題材の出典と利用の条件は、README.mdにある。
+# 実行: text-compositor --config sample/arc42-pot-sysml/text-compositor.config.yaml
+document:
+  title: "電子ポット アーキテクチャ設計書"
+  subtitle: "SysML v2とarc42"
+  author: "text-compositor"
+  date: "2026-12-05"
+  cover: template
+  toc: true
+  landscape: true
+
+plugins:
+  sysml: true
+
+output:
+  filename: "PotSysmlSample.pdf"
+  dir: "."
+
+inputs:
+  dir: "."
+  sysml_model: "model"
+
+chapters:
+  - "01_introduction.md"
+  - "02_constraints.md"
+  - "03_context.md"
+  - "04_strategy.md"
+  - "05_building_blocks.md"
+  - "06_runtime.md"
+  - "07_deployment.md"
+  - "08_concepts.md"
+  - "09_decisions.md"
+  - "10_quality.md"
+  - "11_risks.md"
+  - "12_glossary.md"
