@@ -21,6 +21,12 @@ _LINE_RE = re.compile(r"model\.sysml:(\d+):\d+")
 _ATTR_RE = re.compile(r"""(?<![\w-])(view|direction|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s{}"']+))""")
 DIRECTIONS = ("TB", "LR", "RL", "BT")
 
+# 図を本文の幅に縮めても読めるように、`sysml`の出すD2（部品名14pt・ポート名10pt）を整える（#674）。
+# 文字を大きくし、部品の間隔を詰める。配置エンジンは既定（dagre）のまま（ELKは、状態遷移図の順が崩れた）。
+D2_LAYOUT_ARGS = ("--dagre-nodesep", "20", "--dagre-edgesep", "10")
+D2_FONT_SIZES = {"usage": 22, "definition": 22, "pin": 20, "connection": 18, "edge": 18}
+_CLASS_FONT_RE = re.compile(r"^(  (\w+): \{.*?font-size: )\d+", re.MULTILINE)
+
 class SysmlError(Exception):
     """図にできない。code_line: フェンスの中の行（分かる場合）。"""
 
@@ -40,6 +46,12 @@ def _run(sysml_bin, args, cwd):
         found = _LINE_RE.search(output)
         raise SysmlError(output, int(found.group(1)) if found else None)
     return result.stdout
+
+
+def enlarge_fonts(diagram):
+    """D2の`classes`の文字の大きさを、読める大きさにする。知らないクラスは、そのままにする。"""
+    return _CLASS_FONT_RE.sub(
+        lambda m: m.group(1) + str(D2_FONT_SIZES[m.group(2)]) if m.group(2) in D2_FONT_SIZES else m.group(0), diagram)
 
 
 def binary_version(sysml_bin):

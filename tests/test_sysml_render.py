@@ -122,3 +122,12 @@ def test_sample_fences_name_views_that_the_sample_models_declare():
         names = re.findall(r"\bview (\w+)", text)
         used = [v for md in (root / sample).glob("*.md") for v in re.findall(r'view="\w+::(\w+)"', md.read_text(encoding="utf-8"))]
         assert used and set(used) <= set(names), (sample, used, names)
+
+
+def test_fonts_are_enlarged_only_in_known_classes():
+    diagram = ('classes: {\n  usage: { style: { fill: white; font-size: 14; border-radius: 8 } }\n'
+               '  pin: { style: { font-size: 10 } }\n  other: { style: { font-size: 9 } }\n}\n'
+               'n0: "font-size: 14" { class: usage }\n')
+    result = sysml_render.enlarge_fonts(diagram)
+    assert "font-size: 22; border-radius" in result and "pin: { style: { font-size: 20 }" in result
+    assert "other: { style: { font-size: 9 }" in result and 'n0: "font-size: 14"' in result
