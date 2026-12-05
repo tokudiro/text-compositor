@@ -4,7 +4,7 @@
 
 操作パネル・センサ群・駆動部は、制御部だけと接続する。部品どうしは直接つながない（ADR-1）。
 
-```sysml {view="PotViews::overview" direction=LR width=55%}
+```sysml {view="PotViews::overview" direction=LR}
 ```
 
 | 要素 | 責務 |

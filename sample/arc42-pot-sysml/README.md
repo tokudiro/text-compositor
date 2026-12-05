@@ -1,6 +1,6 @@
 # 電子ポットのarc42文書（SysML v2版）
 
-1つのSysML v2のモデル（`model/`）を、arc42の3章と5章で共有する例である。
+1つのSysML v2のモデル（`model/`）を、arc42の3章・5章・6章で共有する例である。
 
 ```
 text-compositor --config sample/arc42-pot-sysml/text-compositor.config.yaml

@@ -7,7 +7,6 @@ document:
   date: "2026-12-05"
   cover: template
   toc: true
-  landscape: true
 
 plugins:
   sysml: true

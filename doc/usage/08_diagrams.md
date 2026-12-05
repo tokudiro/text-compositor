@@ -444,7 +444,8 @@ package P {
 - **図の向き:** 属性`direction`で指定できます（`TB`・`LR`・`RL`・`BT`。例: `sysml {view="DroneViews::overview" direction=LR}`）。モデルを書くフェンスでも使えます。書かなければ、`sysml`の既定の向きです。`view`と`direction`は、SysMLの構文ではなく、このツールの記法です。
 - 指定したファイルだけを読みます。モデルのファイルを直すと、図は描き直されます。`expose`の`*`は直下の要素だけで、その下のポートを結ぶ接続線は出ません。
 - 単体のMarkdownを直接開く場合（Obunzuなど）は、設定が無いため、`view`属性は使えません。
-- **動作を確認しているのは、内部接続図（`asInterconnectionDiagram`）だけです。** ほかの種類は、保証しません。
+- **動作を確認しているのは、内部接続図と状態遷移図です。** ほかの種類は、保証しません。内部接続図は、ビューに`render asInterconnectionDiagram;`を書きます。
+- **状態遷移図**（[#676](https://github.com/tokudiro/text-compositor/issues/676)）は、`private import StandardViewDefinitions::*;`のうえで、`view v : StateTransitionView { expose パッケージ名::状態の定義::**; }`と書きます（`render`は書きません）。状態の定義（`state def`）を`expose`すると、状態の名前に`^`が付きません。例は`sample/arc42-pot-sysml/`の6章にあります。
 - 構文エラーや解決できない名前は、エラーになります。表示される`model.sysml:行:列`は、フェンスの中の行（1行目が、フェンスのすぐ次の行）です。外部のモデルの場合は、そのファイルの行です。
 - **制限:** 名前に`^`が付くことがあります。多重度（`[4]`など）は、図に出ません。
 - OpenSysMLの`sysml`コマンドがD2のテキストを出し、D2 CLIがSVGにします。`sysml`がPATHに無ければ、版を固定して初回に取得します。HTML出力・PDFの両方で使えます。
