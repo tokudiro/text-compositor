@@ -8,7 +8,7 @@ version = "0.4.7"
 description = "A tool for composing multiple text files into a PDF document."
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "typst==0.15.2",
     "markdown-it-py==4.3.0",

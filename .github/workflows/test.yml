@@ -20,6 +20,7 @@ on:
       - "tests/**"
       - ".github/scripts/**"
       - "requirements*.txt"
+      - "pyproject.toml"
       - "viewer/package.json"
       - "viewer/dist-requirements.txt"
       - ".github/workflows/test.yml"
@@ -33,6 +34,7 @@ on:
       - "viewer/package.json"
       - "viewer/dist-requirements.txt"
       - ".github/workflows/test.yml"
+      - "pyproject.toml"
 
 jobs:
   pytest:
@@ -69,6 +71,28 @@ jobs:
       # （release.ymlのbuild-usage-guide）と同じ、ブラウザによる描画が、通常のCIでも、確かめられる（#359）。
       - name: Install playwright (for the real-browser tests)
         run: pip install "playwright==$(grep -oP 'playwright==\K[0-9.]+' pyproject.toml)"
+
+      - name: Run tests
+        run: pytest tests/
+
+  # 対応する最も古いPython（pyproject.tomlのrequires-python）でも、依存が入り、テストが通ることを確かめる。
+  # 上のジョブは最新のPythonだけなので、固定した版が古いPythonで入らなくなっても、気づけないため。
+  # requires-pythonを変えるときは、ここの版も合わせる。
+  pytest-oldest-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies (including the package metadata)
+        run: |
+          pip install -r requirements-dev.txt
+          pip install --no-deps --dry-run .
 
       - name: Run tests
         run: pytest tests/

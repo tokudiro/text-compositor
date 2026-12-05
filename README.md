@@ -97,7 +97,7 @@ See the [usage guide](doc/usage/) for details.
 
 ## Installation
 
-- Python 3.10+
+- Python 3.12+
 
 > **Windows note — Microsoft Store Python is not supported, even inside `pipx`/`venv`:** If Python was installed from the Microsoft Store, this tool cannot be used with it, full stop — `pipx` or a `venv` does **not** work around this.
 >
