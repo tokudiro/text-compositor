@@ -162,7 +162,8 @@ class DiagramMixin:
         if m.group('lang'):
             width, height = self._parse_size_attrs(m.group('attrs'))
             trim = self._parse_trim_attr(m.group('attrs'))
-            return self._render_diagram_fence(m.group('lang'), m.group('code'), width, height, trim,
+            code = sysml_render.fence_code(m.group('lang'), m.group('code'), m.group('attrs'))
+            return self._render_diagram_fence(m.group('lang'), code, width, height, trim,
                                               self._parse_alt_attr(m.group('attrs')))
         return self._render_markdown_segment(m.group('image'), False).strip()
 
@@ -1203,7 +1204,7 @@ class DiagramMixin:
         """`inputs.sysml_model`のファイル群を、初回だけ読む（#670）。"""
         if self._sysml_model is None:
             if self.sysml_model is None:
-                raise sysml_render.SysmlError("%view needs an external model: set inputs.sysml_model in the config.")
+                raise sysml_render.SysmlError('view="..." needs an external model: set inputs.sysml_model in the config.')
             self._sysml_model = sysml_render.model_files(self.sysml_model, self.base_dir)
         return self._sysml_model
 

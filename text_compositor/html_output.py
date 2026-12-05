@@ -25,6 +25,7 @@ from markdown_it.renderer import RendererHTML
 from markdown_it.token import Token
 from markdown_it.utils import OptionsDict
 
+from text_compositor import sysml_render
 from text_compositor import diagnostics
 from text_compositor import highlight
 from text_compositor import chordpro_render
@@ -620,7 +621,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
             return self._table_fence_html(t.content, attrs, line)
         width, height = self._parse_size_attrs(attrs)
         trim = self._parse_trim_attr(attrs)
-        return self._fenced_html(lang, t.content, width, height, trim, line=line, code_line=line + 1 if line else None,
+        return self._fenced_html(lang, sysml_render.fence_code(lang, t.content, attrs), width, height, trim, line=line, code_line=line + 1 if line else None,
                                  alt=self._parse_alt_attr(attrs))
 
     def _table_fence_html(self, content: str, attrs: str, line: Optional[int]) -> str:
@@ -734,7 +735,8 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         if match.group('lang'):
             width, height = self._parse_size_attrs(match.group('attrs'))
             trim = self._parse_trim_attr(match.group('attrs'))
-            return self._fenced_html(match.group('lang'), match.group('code'), width, height, trim,
+            code = sysml_render.fence_code(match.group('lang'), match.group('code'), match.group('attrs'))
+            return self._fenced_html(match.group('lang'), code, width, height, trim,
                                      alt=self._parse_alt_attr(match.group('attrs')))
         return self._segment_html(match.group('image')).strip() + "\n"
 

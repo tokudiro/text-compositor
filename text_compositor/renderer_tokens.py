@@ -4,6 +4,7 @@
 """
 import re
 import sys
+from text_compositor import sysml_render
 from text_compositor import chordpro_render
 from text_compositor.emphasis_lint import find_unapplied_bold, unapplied_bold_message
 from text_compositor.log import _error, _log_info, _warn
@@ -229,7 +230,7 @@ class TokenMixin:
                         attrs_str = parts[1] if len(parts) > 1 else ''
                         width, height = self._parse_size_attrs(attrs_str)
                         trim = self._parse_trim_attr(attrs_str)
-                        result.append(self._render_diagram_fence(lang, t.content, width, height, trim,
+                        result.append(self._render_diagram_fence(lang, sysml_render.fence_code(lang, t.content, attrs_str), width, height, trim,
                                                                  self._parse_alt_attr(attrs_str)))
                     elif lang == 'table':
                         result.append(self._render_table_fence(t.content, parts[1] if len(parts) > 1 else '',
