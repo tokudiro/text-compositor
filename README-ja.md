@@ -97,7 +97,7 @@ digraph {
 
 ## インストール
 
-- Python 3.10以上
+- Python 3.12以上
 
 > **Windowsをお使いの方へ（重要）**: Microsoft Store版Pythonでは、このツールを使えません。`pipx`や`venv`を経由しても回避できません。
 >
