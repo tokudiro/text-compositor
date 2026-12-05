@@ -666,3 +666,76 @@ def ensure_d2_binary():
         os.chmod(d2_bin_path, 0o755)
 
     return d2_bin_path
+
+
+# OpenSysMLの`sysml`コマンド（Apache-2.0。標準ライブラリはEPL-2.0、libavoidはLGPL。#656）。こちらからは再配布せず、
+# 実行時に公式のGitHub Releasesから取得する。SHA256は、リリースの各アセットのdigestの値（#665）。
+SYSML_RELEASE = "v0.13.0"
+SYSML_BASE_URL = f"https://github.com/Open-MBEE/OpenSysML/releases/download/{SYSML_RELEASE}/"
+SYSML_ASSETS = {
+    ("win32", "x86_64"): ("sysml-windows-amd64.zip",
+                           "f2b4f37dd47bd112d949ebb6aa57dacabc1e23d6aab3d73d6446e7792723ba00"),
+    ("linux", "x86_64"): ("sysml-linux-amd64.tar.gz",
+                          "d62166d9d2757c5a0e7e0ce589d44e922f96b0ad71e211a7d56aa4fdce161740"),
+    ("linux", "aarch64"): ("sysml-linux-arm64.tar.gz",
+                           "dd483572474b4b7f7429b6e9e0f4ade5bbaf2d603873f141a4932b343b7fb9f3"),
+    ("darwin", "x86_64"): ("sysml-darwin-amd64.tar.gz",
+                           "71578e47c24b8f3e3d44e0f9000ad312efbcefd67ce2cbbaa6d800a81ad87a87"),
+    ("darwin", "aarch64"): ("sysml-darwin-arm64.tar.gz",
+                            "6396c8a76f4dc6fb6844573b17db931855b4e5fa13f615f132096209269a1f3a"),
+}
+
+
+def find_system_sysml():
+    return shutil.which("sysml")
+
+
+def _extract_sysml(archive_path, dest):
+    """アーカイブの中の実行ファイル1つだけを、destへ書き出す（全体は展開しない）。"""
+    if archive_path.endswith(".zip"):
+        with zipfile.ZipFile(archive_path) as archive:
+            names = [n for n in archive.namelist() if os.path.basename(n).startswith("sysml")]
+            data = archive.read(names[0]) if len(names) == 1 else None
+    else:
+        with tarfile.open(archive_path, "r:gz") as archive:
+            members = [m for m in archive.getmembers() if m.isfile() and os.path.basename(m.name).startswith("sysml")]
+            data = archive.extractfile(members[0]).read() if len(members) == 1 else None
+    if data is None:
+        _error(f"The sysml archive does not contain exactly one sysml executable: {archive_path}")
+        sys.exit(1)
+    with open(dest + ".part", "wb") as f:
+        f.write(data)
+    os.chmod(dest + ".part", 0o755)
+    os.replace(dest + ".part", dest)
+
+
+def ensure_sysml_binary():
+    """ユーザーキャッシュの sysml/ に無ければ、取得してSHA256を検証し、実行ファイルのパスを返す。"""
+    key = _temurin_platform_key()
+    asset = SYSML_ASSETS.get(key)
+    if asset is None:
+        _error(f"No sysml build available for this platform ({key[0]}/{key[1]}). "
+               "Install OpenSysML manually and ensure sysml is on PATH, or set plugins.sysml: false.")
+        sys.exit(1)
+    filename, sha256 = asset
+    folder = os.path.join(_user_cache_dir(), "sysml", SYSML_RELEASE)
+    bin_path = os.path.join(folder, "sysml.exe" if key[0] == "win32" else "sysml")
+    if os.path.exists(bin_path):
+        return bin_path
+    os.makedirs(folder, exist_ok=True)
+    archive_path = os.path.join(folder, filename)
+    _log_info(f"No local sysml found; downloading OpenSysML {SYSML_RELEASE} (one-time; cached under {folder})...")
+    try:
+        _download(SYSML_BASE_URL + filename, archive_path)
+    except OSError as e:
+        _error(f"Failed to download sysml: {e}")
+        sys.exit(1)
+    with open(archive_path, "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    if digest != sha256:
+        os.remove(archive_path)
+        _error(f"Checksum mismatch for {filename}: expected {sha256}, got {digest}")
+        sys.exit(1)
+    _extract_sysml(archive_path, bin_path)
+    os.remove(archive_path)
+    return bin_path

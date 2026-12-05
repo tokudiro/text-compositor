@@ -205,6 +205,7 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
         self._plantuml_jar_path = None
         # d2実行ファイルのパスは初回の```d2描画時に遅延解決する（plantumlのjava/jarと同様）。
         self._d2_bin = None
+        self._sysml_bin = None
         self._structurizr_java_bin = None
         self._structurizr_lib_dir = None
         self._structurizr_plantuml_jar_path = None
