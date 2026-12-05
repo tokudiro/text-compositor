@@ -448,7 +448,8 @@ package P {
 - **状態遷移図**（[#676](https://github.com/tokudiro/text-compositor/issues/676)）は、`private import StandardViewDefinitions::*;`のうえで、`view v : StateTransitionView { expose パッケージ名::状態の定義::**; }`と書きます（`render`は書きません）。状態の定義（`state def`）を`expose`すると、状態の名前に`^`が付きません。例は`sample/arc42-pot-sysml/`の6章にあります。
 - 構文エラーや解決できない名前は、エラーになります。表示される`model.sysml:行:列`は、フェンスの中の行（1行目が、フェンスのすぐ次の行）です。外部のモデルの場合は、そのファイルの行です。
 - 図を本文の幅に縮めても読めるように、文字を大きくし（部品名22pt・ポート名20pt）、部品の間隔を詰めて描きます（[#674](https://github.com/tokudiro/text-compositor/issues/674)）。
-- **制限:** 名前に`^`が付くことがあります。多重度（`[4]`など）は、図に出ません。
+- **名前の`^`の意味:** `^operate`のような`^`は、その要素を、図の上の持ち主が直接は宣言しておらず、型などから引き継いでいることを示します（SysML v2の表記。[#675](https://github.com/tokudiro/text-compositor/issues/675)）。たとえば、`part def`に書いたポートを、その型の`part`の図に出すと付きます。持ち主の中で直接宣言した要素には、付きません。このツールは、`^`を消しません。
+- **制限:** 多重度（`[4]`など）は、図に出ません。
 - OpenSysMLの`sysml`コマンドがD2のテキストを出し、D2 CLIがSVGにします。`sysml`がPATHに無ければ、版を固定して初回に取得します。HTML出力・PDFの両方で使えます。
 - OpenSysMLのライセンスは、Apache-2.0です。実行ファイルには、SysML v2の標準ライブラリ（EPL-2.0）と、libavoid（LGPL-2.1以降）が含まれます。このツールは、再配布せず、公式のReleasesから取得します。
 - WindowsとLinux（WSLのUbuntu 22.04）で動作を確認しています。macOSは、未確認です。
