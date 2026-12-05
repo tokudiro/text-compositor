@@ -446,7 +446,7 @@ package P {
 - **制限:** 名前に`^`が付くことがあります。多重度（`[4]`など）は、図に出ません。
 - OpenSysMLの`sysml`コマンドがD2のテキストを出し、D2 CLIがSVGにします。`sysml`がPATHに無ければ、版を固定して初回に取得します。HTML出力・PDFの両方で使えます。
 - OpenSysMLのライセンスは、Apache-2.0です。実行ファイルには、SysML v2の標準ライブラリ（EPL-2.0）と、libavoid（LGPL-2.1以降）が含まれます。このツールは、再配布せず、公式のReleasesから取得します。
-- Windowsで動作を確認しています。LinuxとmacOSは、未確認です。
+- WindowsとLinux（WSLのUbuntu 22.04）で動作を確認しています。macOSは、未確認です。
 - Obunzuは、`sysml`を同梱していません。
 
 ## Structurizr固有の注意点
