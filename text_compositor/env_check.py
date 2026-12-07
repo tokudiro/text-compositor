@@ -5,7 +5,7 @@ import sys
 import importlib.metadata
 from collections import namedtuple
 from text_compositor.config import _load_project_config, yaml
-from text_compositor.deps import D2_ASSETS, font_file_names, TEMURIN_JRE_ASSETS, temurin_jre_release, _d2_bin_path, _d2_cache_root, _jre_cache_root, _structurizr_cli_cache_root, _structurizr_cli_lib_dir, _temurin_platform_key, _user_cache_dir, find_system_browser, find_system_d2, find_system_java, find_system_sysml, SYSML_ASSETS, SYSML_RELEASE
+from text_compositor.deps import D2_ASSETS, font_file_names, TEMURIN_JRE_ASSETS, temurin_jre_release, _d2_bin_path, _d2_cache_root, _jre_cache_root, _structurizr_cli_cache_root, _structurizr_cli_lib_dir, _temurin_platform_key, _user_cache_dir, find_system_browser, find_system_d2, find_system_java, find_system_sysml, bundled_sysml_bin, SYSML_ASSETS, SYSML_RELEASE
 from text_compositor.log import _warn
 
 def _typst_version_info(repo_root):
@@ -199,6 +199,8 @@ def _check_d2(d2_enabled, d2_auto_download):
 def _check_sysml(sysml_enabled, sysml_auto_download):
     if not sysml_enabled:
         return CheckResult("sysml", "OK", "disabled (plugins.sysml: false)")
+    if bundled_sysml_bin():
+        return CheckResult("sysml", "OK", f"bundled sysml: {bundled_sysml_bin()}")
     sysml_path = find_system_sysml()
     if sysml_path:
         return CheckResult("sysml", "OK", f"system sysml found: {sysml_path}")

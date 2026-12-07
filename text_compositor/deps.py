@@ -686,6 +686,15 @@ SYSML_ASSETS = {
 }
 
 
+# Obunzu（Viewer）が、配布物に同梱した`sysml`の場所を教える環境変数（#687）
+BUNDLED_SYSML_BIN_ENV = "TEXT_COMPOSITOR_SYSML_BIN"
+
+
+def bundled_sysml_bin():
+    path = os.environ.get(BUNDLED_SYSML_BIN_ENV)
+    return path if path and os.path.isfile(path) else None
+
+
 def find_system_sysml():
     return shutil.which("sysml")
 

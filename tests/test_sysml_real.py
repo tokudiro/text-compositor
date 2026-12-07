@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from text_compositor import deps, sysml_render
+from text_compositor import api, deps, sysml_render
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = os.environ.get("TEXT_COMPOSITOR_REQUIRE_SYSML") == "1"
@@ -84,3 +84,15 @@ def test_errors_stop_with_the_line(tools):
     with pytest.raises(sysml_render.SysmlError) as caught:
         sysml_render.render_text(tools[0], {"model.sysml": "package P {\n    part x : Nothing;\n}\n"})
     assert caught.value.code_line == 2
+
+
+def test_a_single_markdown_uses_the_model_of_the_neighbor_config(tools, tmp_path, monkeypatch):
+    work = tmp_path / "shared"
+    shutil.copytree(ROOT / "sample" / "sysml-v2-shared", work, ignore=shutil.ignore_patterns(".text-compositor", "*.pdf"))
+    monkeypatch.setenv(deps.BUNDLED_SYSML_BIN_ENV, tools[0])
+    result = api.render_html(str(work / "02_internal.md"), str(tmp_path / "out.html"), plugins={"sysml": True},
+                             cache_dir=str(tmp_path / "cache"))
+    assert result.ok, [d.message for d in result.diagnostics]
+    assert "diagram-sysml" in (tmp_path / "out.html").read_text(encoding="utf-8")
+    names = {Path(p).name for p in result.dependencies}
+    assert {"drone.sysml", "views.sysml", "text-compositor.config.yaml"} <= names, names
