@@ -442,8 +442,8 @@ package P {
 - **モデルをフェンスに書く場合は、ビューをちょうど1つ書きます。** 無い場合と、2つ以上の場合は、エラーで終了します。
 - **複数の図でモデルを共有する場合は、外部の`.sysml`ファイルに書きます**（[#670](https://github.com/tokudiro/text-compositor/issues/670)。第2段階）。設定の`inputs.sysml_model`に、ファイルかフォルダ（中の`.sysml`をすべて読みます）を、パス1つか一覧で指定します。パスは、configのあるフォルダからの相対パスで、その外は読めません。中身が空のフェンスに、属性`{view="パッケージ名::ビュー名"}`を付けます（`sysml {view="DroneViews::overview"}`）。モデルには、ビューをいくつ書いてもかまいません。例は`sample/sysml-v2-shared/`にあります。
 - **図の向き:** 属性`direction`で指定できます（`TB`・`LR`・`RL`・`BT`。例: `sysml {view="DroneViews::overview" direction=LR}`）。モデルを書くフェンスでも使えます。書かなければ、`sysml`の既定の向きです。`view`と`direction`は、SysMLの構文ではなく、このツールの記法です。
+- 単体のMarkdownを開く場合（Python APIやワーカー）は、同じフォルダの`text-compositor.config.yaml`（または`.json`）から、`inputs.sysml_model`だけを読みます（[#687](https://github.com/tokudiro/text-compositor/issues/687)）。
 - 指定したファイルだけを読みます。モデルのファイルを直すと、図は描き直されます。`expose`の`*`は直下の要素だけで、その下のポートを結ぶ接続線は出ません。
-- 単体のMarkdownを直接開く場合（Obunzuなど）は、設定が無いため、`view`属性は使えません。
 - **動作を確認しているのは、内部接続図と状態遷移図です。** ほかの種類は、保証しません。内部接続図は、ビューに`render asInterconnectionDiagram;`を書きます。
 - **状態遷移図**（[#676](https://github.com/tokudiro/text-compositor/issues/676)）は、`private import StandardViewDefinitions::*;`のうえで、`view v : StateTransitionView { expose パッケージ名::状態の定義::**; }`と書きます（`render`は書きません）。状態の定義（`state def`）を`expose`すると、状態の名前に`^`が付きません。例は`sample/arc42-pot-sysml/`の6章にあります。
 - 構文エラーや解決できない名前は、エラーになります。表示される`model.sysml:行:列`は、フェンスの中の行（1行目が、フェンスのすぐ次の行）です。外部のモデルの場合は、そのファイルの行です。

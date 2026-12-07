@@ -102,6 +102,35 @@ class HtmlResult:
         }
 
 
+def _neighbor_config_path(markdown_path: str) -> Optional[str]:
+    folder = os.path.dirname(os.path.abspath(markdown_path))
+    for name in ("text-compositor.config.yaml", "text-compositor.config.json"):
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def _neighbor_sysml_model(markdown_path: str):
+    """隣の設定ファイルの`inputs.sysml_model`（#687）。ほかの設定は、読まない。
+
+    単体のMarkdownを開くときも、`sysml {view="…"}`が、プロジェクトと同じモデルを指せるようにする。
+    読めない設定ファイルは、警告にして、無いものとして扱う（図を使わない原稿の表示を、止めないため）。
+    """
+    path = _neighbor_config_path(markdown_path)
+    if path is None:
+        return None
+    try:
+        import yaml
+        with open(path, encoding="utf-8-sig") as f:
+            loaded = yaml.safe_load(f)   # JSONも、YAMLとして読める
+        inputs = loaded.get("inputs") if isinstance(loaded, dict) else None
+        return inputs.get("sysml_model") if isinstance(inputs, dict) else None
+    except Exception as e:
+        diagnostics.warning(f"Could not read inputs.sysml_model from {path}: {e}", file=path)
+        return None
+
+
 # Sessionのbuild()が受け取れる、文書の設定の上書き。config全体（deep_updateで重ねる）も渡せる。
 def _single_markdown_config(markdown_path: str, template: str, plugins: Optional[Mapping[str, Any]],
                             document: Optional[Mapping[str, Any]], variables: Optional[Mapping[str, Any]],
@@ -120,6 +149,9 @@ def _single_markdown_config(markdown_path: str, template: str, plugins: Optional
     })
     config["output"] = {"filename": "preview.pdf", "dir": "."}
     config["inputs"] = {"dir": ".", "files": None}
+    sysml_model = _neighbor_sysml_model(markdown_path)
+    if sysml_model is not None:
+        config["inputs"]["sysml_model"] = sysml_model
     config["template"] = {"path": template}
     config["chapters"] = [os.path.basename(markdown_path)]
     if plugins:
@@ -318,10 +350,14 @@ class Session:
                     variables=_resolve_variables(config),
                     mermaid_browser=self._mermaid, csv_header=csv_header,
                     allow_external_images=allow_external_images, cache_dir=cache_dir,
-                    lint=resolve_lints(config.get("lint")))
+                    lint=resolve_lints(config.get("lint")),
+                    sysml_model=(config.get("inputs") or {}).get("sysml_model"))
                 document = renderer.render_file(md_path, out_html)
             _write_text_atomically(out_html, document)
             timings["render"] = (time.perf_counter() - started) * 1000.0
+            neighbor = _neighbor_config_path(md_path)
+            if neighbor and renderer.sysml_model is not None:
+                renderer.dependencies.add(neighbor)
             return True, out_html, sorted(renderer.dependencies)
         except SystemExit as e:
             if not diagnostics_has_error():
