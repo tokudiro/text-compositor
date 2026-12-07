@@ -110,7 +110,7 @@
 
 **検討した代替案**: インストーラー（アンインストール対応）。署名と、配布の基盤が要る。wingetでの配布も、準備中（[#334](https://github.com/tokudiro/text-compositor/issues/334)）。
 
-**決定**: ポータブルなZIPで配る。展開して、`obunzu-markdown-viewer.exe`を起動する。レジストリには書かない。Python・Java・PlantUML・D2・Mermaidなどを、すべて[[同梱]]する。大きさ（約297.8 MB、展開後約698.3 MB）は、許容する（削減は、行わない）。
+**決定**: ポータブルなZIPで配る。展開して、`obunzu-markdown-viewer.exe`を起動する。レジストリには書かない。Python・Java・PlantUML・D2・Mermaidなどを、すべて[[同梱]]する。大きさ（約349 MB、展開後約787 MB）は、許容する（削減は、行わない）。
 
 **結果**
 - 良い点: 初回起動時の、追加のダウンロードが、ゼロになった。削除は、フォルダごと消すだけ。

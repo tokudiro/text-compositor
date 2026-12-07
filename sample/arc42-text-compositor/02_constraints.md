@@ -6,7 +6,7 @@
 
 | ID | 制約 | 根拠と、設計への影響 |
 | --- | --- | --- |
-| TC1 | 実装は、Python 3.10以上で動く | `pyproject.toml`の`requires-python`。コアは、Pythonだけで完結し、常駐サーバーやコンテナを要求しない（`doc/spec.md`2章）。→ 5章の変換エンジンは、Pythonのパッケージ |
+| TC1 | 実装は、Python 3.12以上で動く | `pyproject.toml`の`requires-python`。コアは、Pythonだけで完結し、常駐サーバーやコンテナを要求しない（`doc/spec.md`2章）。→ 5章の変換エンジンは、Pythonのパッケージ |
 | TC2 | Typstコンパイラのバイナリは、同梱しない。PyPIの`typst`パッケージ（`requirements.txt`で、`typst==0.15.2`に固定）から得る | OSごとのwheelにコンパイラ本体が入るため、`pip install`だけで済む（`doc/spec.md`3章）。→ 5章のTypstコンパイラは、プロセス内で動く。版は、ADR-1・8.1で固定する |
 | TC3 | 重い実行環境を要る図表ツールは、コアとは別のプラグインに分け、実行環境の取得・固定・キャッシュまで、ツール自身が引き受ける | Asciidoctor Diagramのように、利用者が事前に環境を入れる前提を採らない（`doc/spec.md`11章、[#308](https://github.com/tokudiro/text-compositor/issues/308)）。→ ADR-2 |
 | TC4 | ObunzuのZIPは、Windows（x64）向け。Electron（Chromium）を同梱する | Viewerの表示エンジンは、実測の体感で、Electronに決めた（[#180](https://github.com/tokudiro/text-compositor/issues/180)）。Windowsを優先し、他は後続（`doc/gui-viewer-design.md`）。→ ADR-4・7章 |
