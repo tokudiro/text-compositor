@@ -148,12 +148,13 @@ class TestRealBrowser:
 
     def test_a_drawing_error_is_reported_with_the_position(self, tmp_path):
         md = tmp_path / "doc.md"
-        md.write_text("# T\n\n```bytefield\n(draw-box \"A\" {:span 99})\n```\n", encoding="utf-8")
+        md.write_text("# T\n\n```bytefield\n(draw-box \"A\")\n(draw-box \"B\" {:span 99})\n```\n", encoding="utf-8")
         result = render_html(str(md), plugins={"mermaid": False, "plantuml": False, "d2": False})
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        # 1.12.0から、メッセージの末尾の「[at line N, column M]」は、付かなくなった。位置は、診断の`line`（原稿の行）で示す
-        assert "span larger than remaining columns" in error.detail and error.line == 3
+        # 診断の`line`は、原稿でのフェンスの行。記述の中の行と桁は、説明の末尾に付ける（1.12.0は、`message`に含めない）
+        assert error.line == 3
+        assert "span larger than remaining columns in row [at line 2, column 1]" in error.detail, error.detail
 
     def test_javascript_interop_is_not_available_to_the_source(self, tmp_path):
         """記述から、ブラウザの機能（通信など）には触れない。インタプリタが、`js/`の記号を解決しない。"""

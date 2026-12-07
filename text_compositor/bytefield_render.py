@@ -25,14 +25,19 @@ def parse_spec(code):
 
 
 # ブラウザで実行する描画。引数は[source]。SVGの文字列を返す。
-# Bytefield-svgは、失敗したとき、Clojureのエラーを投げる。`message`に、行・桁つきの説明が入っているため、取り出して、通常の例外にする。
+# Bytefield-svgは、失敗したとき、Clojureのエラーを投げる。`message`の説明を取り出して、通常の例外にする。
+# 記述の中の行と桁は、1.12.0から、`message`ではなく`data`（Clojureのマップ。文字にすると`:line 2, :column 1`）に入るため、
+# ここで`message`の末尾に足す（診断の行は、フェンスの行までしか示せないので、これが無いと、どの行の誤りか分からない）。
 # async関数にするのは、ElectronのexecuteJavaScriptが、同期の例外のメッセージを捨てて、汎用の文言にするため（Promiseの拒否は、メッセージが残る）。
 RENDER_SCRIPT = """async ([source]) => {
   let svg;
   try {
     svg = window.returnExports(source);
   } catch (e) {
-    throw new Error((e && e.message) || String(e));
+    let message = (e && e.message) || String(e);
+    const at = e && e.data ? /:line (\\d+), :column (\\d+)/.exec(String(e.data)) : null;
+    if (at && !message.includes('[at line ')) message += ' [at line ' + at[1] + ', column ' + at[2] + ']';
+    throw new Error(message);
   }
   if (typeof svg !== 'string' || !svg.includes('<svg')) throw new Error('Bytefield could not draw this source.');
   return svg;
