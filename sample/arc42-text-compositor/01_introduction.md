@@ -8,7 +8,7 @@ arc42は、アーキテクチャ設計書の章立てのテンプレートで、
 
 **根拠の置き方**: 制約・品質目標・決定は、リポジトリの記録（`README.md`、`doc/`の文書、issue番号、コード）に書かれた事実と判断だけを根拠にする。根拠は、`#625`のようなissue番号か、`doc/spec.md`2章のような文書の章で示す。リポジトリに記録がなく、確認できなかったことは、「未確認」「推測」と書く。作り話の数値や理由は、書かない（[#627](https://github.com/tokudiro/text-compositor/issues/627)）。
 
-**対象の版**: text-compositor v0.4.7（`pyproject.toml`）。Obunzu Markdown Viewer（以下、Obunzu）も含む。Obunzuは、同じ版のtext-compositorを同梱し、同時にリリースする（ADR-9）。
+**対象の版**: text-compositor v0.4.8（`pyproject.toml`）。Obunzu Markdown Viewer（以下、Obunzu）も含む。Obunzuは、同じ版のtext-compositorを同梱し、同時にリリースする（ADR-9）。
 
 | 章 | arc42の章名 | 内容 | C4の図 | 主な読み手 |
 | --- | --- | --- | --- | --- |

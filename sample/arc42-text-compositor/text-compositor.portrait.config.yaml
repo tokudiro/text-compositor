@@ -6,7 +6,7 @@
 # 数値と理由は、リポジトリの記録（README・doc/・issue・コード）にあるものだけを書く。確認できないことは「未確認」「推測」と書く。
 document:
   title: "text-compositor アーキテクチャ設計書"
-  subtitle: "arc42とC4モデルで、text-compositor自身を書く（v0.4.7）"
+  subtitle: "arc42とC4モデルで、text-compositor自身を書く（v0.4.8）"
   author: "text-compositor"
   date: "2026-11-18"
   cover: template   # タイトル・副題・著者・日付の表紙を出す（既定のnoneでは、表紙が出ず、最初の章のH1も落ちる）
