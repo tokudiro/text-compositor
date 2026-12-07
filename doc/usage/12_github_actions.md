@@ -75,13 +75,13 @@ jobs:
 
 `vega-lite`・`vega`・`wavedrom`・`bytefield`のフェンスも、Mermaidと同じブラウザ（playwright）で描くため、必要なもの（`pip install`・ブラウザ）は、Mermaidと共通です。以下の説明は、両方に当てはまります。
 
-`plugins.mermaid: true`のプロジェクトでは、クローン方式なら`pip install playwright==1.63.0`を追加で実行する（`requirements.txt`には含まれない。任意依存のため）。pipインストール方式なら`pip install "text-compositor[mermaid]"`でまとめて入る。ブラウザは前述のとおりランナー標準搭載のChromeを再利用するため、Node.jsのインストールは不要。
+`plugins.mermaid: true`のプロジェクトでは、クローン方式なら`pip install "./text-compositor[mermaid]"`を追加で実行する（`requirements.txt`には含まれない。任意依存のため）。pipインストール方式なら`pip install "text-compositor[mermaid]"`でまとめて入る。ブラウザは前述のとおりランナー標準搭載のChromeを再利用するため、Node.jsのインストールは不要。
 
 ```yaml
       - name: Install dependencies
         run: |
           pip install -r text-compositor/requirements.txt
-          pip install playwright==1.63.0
+          pip install "./text-compositor[mermaid]"
 ```
 
 Mermaid公式配布の単一バンドルJS（`mermaid.min.js`、約5.5MB）は初回ビルド時にOS標準のユーザーキャッシュディレクトリ（Linuxランナーでは`~/.cache/text-compositor/`）へダウンロードされる。`actions/checkout`は毎回新規チェックアウトのため、このキャッシュは引き継がれない。ただし、サイズが小さいため実用上は都度取得でも問題にならない。

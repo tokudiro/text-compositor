@@ -5,7 +5,7 @@ PyYAML==6.0.4
 platformdirs==4.14.8
 
 # plugins.mermaid: true（既定）を使う場合のみ必要（11章）。Mermaidを使わないプロジェクトは
-# 不要なので requirements.txt には含めない: pip install playwright==1.64.0
+# 不要なので requirements.txt には含めない: pip install -e ".[mermaid]"
 
 # plugins.diagram_trim: true（既定false、#315）を使う場合のみ必要。使わないプロジェクトは
 # 不要なので requirements.txt には含めない: pip install resvg_py Pillow

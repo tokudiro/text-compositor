@@ -7,7 +7,7 @@
 | `Chapter file not found` | `chapters` に書いたファイル名が `inputs.dir` 配下に存在しない |
 | `Image not found` | Markdown内で参照している画像がそのMarkdownファイルからの相対パスで見つからない |
 | `'typst-exec' is allowed only under a 'reviewed/' directory` | `typst-exec`ブロックを `reviewed/` 配下以外のファイルで使った |
-| `The 'playwright' package is required for mermaid rendering` | Mermaid図があるのに`playwright`パッケージが未インストール（`pip install playwright==1.63.0`） |
+| `The 'playwright' package is required for mermaid rendering` | Mermaid図があるのに`playwright`パッケージが未インストール（`pip install "text-compositor[mermaid]"`。クローンして使う場合は`pip install -e ".[mermaid]"`） |
 | `No system Chrome/Edge found` | Mermaid図があるのにChrome/Edgeが未インストール |
 | `N Hangul character(s) are not in any font, so the PDF shows an empty box`（ハングル・漢字・絵文字） | その文字を持つフォントが無く、PDFでは空の四角（□）になる。その文字を持つフォントを、`fonts.dir`で指定したフォルダに置く（[plugins: 図表プラグインの有効・無効](04_plugins_and_inputs.md)の「fonts」） |
 
