@@ -85,6 +85,10 @@
 !$comp_tech = "compiler.py"
 !$comp_desc = "Typstをコンパイルし、エラーの位置を、元のMarkdownの行へ直す"
 
+!$log_name = "ログ・診断の出し口"
+!$log_tech = "log.py"
+!$log_desc = "警告・エラー・ヒントの出し口。依存の最下層で、診断（diagnostics.py）へ渡す"
+
 !$diagn_name = "診断"
 !$diagn_tech = "diagnostics.py"
 !$diagn_desc = "警告・エラーを、CLIでは標準出力へ、Python APIでは構造化して返す"

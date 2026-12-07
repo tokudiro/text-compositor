@@ -45,7 +45,7 @@ Rel(typst, net, "パッケージを取得する", "HTTPS")
 | Obunzu | 文書を開き、HTMLで表示する。タブ・フォルダの木・検索・設定・自動更新。ワーカーを子プロセスとして起動する | Electron 45・Node.js（`viewer/`）。画面は、HTML・CSS・JS（`viewer/src/chrome/`） |
 | Typstコンパイラ | Typstのコードを、PDFまたはSVGにする。Typstのパッケージ（`diagraph`など）を使う | PyPIの`typst==0.15.2`。プロセス内で動く。`typst.Compiler`は、常駐中、使い回す |
 | 図表ツール | 図のソースをSVGにする。PlantUML・Structurizr（Java）、D2、Mermaid（ブラウザ） | Eclipse Temurin JRE 21、`plantuml-mit-1.2026.10.jar`、D2 v0.9.0、Structurizr CLI、`mermaid.min.js` 12.3.0 |
-| キャッシュ | 図のSVGと、取得した部品を保存する | ファイル。SVGは、原稿の隣の`.text-compositor/cache/`（Viewerは、アプリの領域の`cache/`。[#258](https://github.com/tokudiro/text-compositor/issues/258)）。部品は、ユーザーのキャッシュ領域（Linuxは`~/.cache/text-compositor`、Windowsは`%LOCALAPPDATA%\text-compositor\Cache`） |
+| キャッシュ | 図のSVGと、取得した部品を保存する | ファイル。SVGは、原稿の隣の`.text-compositor/cache/`（Viewerは、アプリの領域の`Cache\viewer\cache\`。[#258](https://github.com/tokudiro/text-compositor/issues/258)）。部品は、ユーザーのキャッシュ領域（Linuxは`~/.cache/text-compositor`、Windowsは`%LOCALAPPDATA%\text-compositor\Cache`） |
 
 - Graphviz・Pikchr・CeTZ・Fletcher・timeliney・finiteは、図表ツールを使わない。Typstのパッケージ（`diagraph`・`kip`・`cetz`・`fletcher`・`timeliney`・`finite`）が、Typstコンパイラの中で描く（[#264](https://github.com/tokudiro/text-compositor/issues/264)・[#213](https://github.com/tokudiro/text-compositor/issues/213)・[#236](https://github.com/tokudiro/text-compositor/issues/236)・[#294](https://github.com/tokudiro/text-compositor/issues/294)）。
 - Vega-Lite・Vega・WaveDrom・Bytefieldは、ブラウザ（pip版）またはElectron（Obunzu）で、JSを動かして描く。
@@ -69,6 +69,7 @@ Container_Boundary(engine, $engine_name) {
     Component(diag, $diag_name, $diag_tech, $diag_desc)
     Component(deps, $deps_name, $deps_tech, $deps_desc)
     Component(comp, $comp_name, $comp_tech, $comp_desc)
+    Component(log, $log_name, $log_tech, $log_desc)
     Component(diagn, $diagn_name, $diagn_tech, $diagn_desc)
     Component(tmpl, $tmpl_name, $tmpl_tech, $tmpl_desc)
 }
@@ -88,8 +89,9 @@ Rel(diag, cache, "SVGを読み書きする")
 Rel(deps, cache, "部品を保存する")
 Rel(comp, typst, "コンパイルする")
 Rel(cfg, tmpl, "テンプレートを選ぶ")
-Rel(rend, diagn, "警告を出す")
-Rel(comp, diagn, "エラーを出す")
+Rel(rend, log, "警告を出す")
+Rel(comp, log, "エラーを出す")
+Rel(log, diagn, "診断として渡す")
 @enduml
 ```
 
@@ -107,6 +109,7 @@ Rel(comp, diagn, "エラーを出す")
 | 図の描画（`renderer_diagrams.py`・`*_render.py`） | 図のフェンスの言語から、描き方を振り分ける。結果のSVGを、`(図の種類, ツールの版, 入力)`のハッシュでキャッシュする。外部ツールの出力を、診断にする | 描画に失敗したら、テキストへ静かに戻さず、診断つきで終了する（ADR-7）。図の中の行を、原稿の行へ直して報告する |
 | 外部部品の取得・検出（`deps.py`・`env_check.py`） | Noto・JRE・jar・D2・JSの、URLとSHA256を固定して持つ。システムのJava（11以上）・ブラウザ・D2を検出して再利用する。`--check-env`の項目を持つ | 取得物は、SHA256を確かめてから使う。ネットワーク取得の再試行は、合計3回まで |
 | コンパイル・位置の対応づけ（`compiler.py`） | Typstをコンパイルし、エラーの位置を、中間ファイル（`temp_build.typ`）から、元のMarkdownの行へ直す（srcmap） | 成功したら、中間ファイルを削除する。失敗したビルドは、既存のPDFを壊さない |
+| ログ（`log.py`） | 警告・エラー・ヒントの出し口（`_warn`・`_error`・`_hint`）と、`-q`・`-v`の詳細度。診断へ渡す。変換の各モジュールは、ここを経由する（`api.py`・`html_output.py`・`fonts.py`は、診断を直接使う） | 依存の最下層（`diagnostics`だけを読み込む）。詳細度は、プロセスグローバルな状態を、ここに閉じ込める |
 | 診断（`diagnostics.py`） | `error`・`warning`・`hint`・`info`の4段階。CLIでは、標準出力に`[Error]`などの形式で出す。Python APIの中では、構造化して集める | `contextvars`で持ち、スレッドをまたぐ |
 | テンプレート（`templates/`） | `template.typ`・`slide.typ`・`paper.typ`と、共通部（`_common.typ`）。フォントは`Noto Sans JP`だけを指定し、OSのフォント名は書かない | 受け取った`paper_size`・`landscape`を、表紙と本文の`set page`の両方に反映する（[#636](https://github.com/tokudiro/text-compositor/issues/636)） |
 

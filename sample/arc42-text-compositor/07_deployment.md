@@ -22,7 +22,7 @@ Deployment_Node(win, "Windows PC（ObunzuのZIP）", "Windows 10以降。Python�
         Container(worker2, $worker_name, "python-embed（組込版Python 3.14.10）", "")
         Container(tools2, "同梱の図表ツール", "jre/・plantuml/・d2/・structurizr-cli/・mermaid/", "")
     }
-    ContainerDb(cache2, $cache_name, "%LOCALAPPDATA%\\text-compositor", "")
+    ContainerDb(cache2, $cache_name, "%LOCALAPPDATA%\\text-compositor\\Cache\\viewer\\cache", "")
 }
 Deployment_Node(ci, "GitHub Actions", "ubuntu-latest・windows-latest") {
     Container(wf, "ワークフロー", "test.yml・viewer.yml・release.yml・check-pins.yml", "テスト・ビルド・公開・週次の確認")
@@ -89,7 +89,7 @@ ZIP（`Obunzu-Markdown-Viewer-<バージョン>-win-x64.zip`）は、約297.8 MB
 | データ | 場所 | 更新で消えるか |
 | --- | --- | --- |
 | 設定・ウィンドウの状態 | `%APPDATA%\Obunzu\settings.json` | 消えない（アプリのフォルダの外） |
-| 図のキャッシュ | `%LOCALAPPDATA%\text-compositor\` | 消えない |
+| 図のキャッシュ | `%LOCALAPPDATA%\text-compositor\Cache\viewer\cache\`（取得した部品は、同じ`Cache\`の下） | 消えない |
 | アプリ本体 | 展開したフォルダ | 新しいZIPで、フォルダごと置き換える |
 
 更新は、新しいZIPを取得して、展開し直す。自動更新は、行わない（8.6）。
