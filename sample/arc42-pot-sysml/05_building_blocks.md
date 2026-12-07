@@ -16,21 +16,21 @@
 
 ## レベル2: センサ群
 
-```sysml {view="PotViews::sensing"}
+```sysml {view="PotViews::sensing" direction=LR}
 ```
 
 水位センサは4個あるが、図では1つにまとめる。蓋センサがonになって3秒たつまで、水位は判定しない。水面の揺れを避けるためである。
 
 ## レベル2: 駆動部
 
-```sysml {view="PotViews::actuation"}
+```sysml {view="PotViews::actuation" direction=LR}
 ```
 
 ヒータ用電源は、ヒータのon/offとは別に持つ。異常を検知したら、電源の側を切る。
 
 ## レベル2: 操作パネル
 
-```sysml {view="PotViews::operating"}
+```sysml {view="PotViews::operating" direction=LR}
 ```
 
 ボタンは、沸騰・保温設定・解除・給湯・タイマの5つである。保温設定は、押すたびに高温、節約、ミルクの順に切り替わる。
