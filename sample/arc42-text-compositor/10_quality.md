@@ -55,4 +55,4 @@
 | --- | --- | --- |
 | Obunzuのアクセシビリティ | axe-coreで、serious以上の違反なし。NVDAでの手動確認（`check-a11y.js`・`doc/viewer-accessibility.md`） | 2026-10-02の調査で、serious 3件（`lang`・コントラスト比のライトとダーク）が挙がった。対応後の再測定は、未確認 |
 | PDFのアクセシビリティ | PDF/UAタグ・読み上げ順序・alt | 未着手（[#319](https://github.com/tokudiro/text-compositor/issues/319)） |
-| 配布物の大きさ | ZIP 約297.8 MB、展開後 約698.3 MB | 許容する。削減は、行わない（ADR-6） |
+| 配布物の大きさ | ZIP 約349 MB、展開後 約787 MB | 許容する。削減は、行わない（ADR-6） |

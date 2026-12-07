@@ -34,7 +34,7 @@ arc42は、アーキテクチャ設計書の章立てのテンプレートで、
 
 **対象（スコープ内）**
 - Markdown（とYAML・JSON・CSV・図表ソース）の複数ファイルを、1つのPDFに組む（変換エンジン、CLI）
-- 図の[[フェンス]]（Mermaid・PlantUML・D2・Graphviz・Structurizr・Pikchr・CeTZ・Fletcher・Vega-Lite・Vega・WaveDrom・Bytefield・SVGなど）を、同じ原稿の中で混ぜて描く
+- 図の[[フェンス]]（Mermaid・PlantUML・D2・Graphviz・Structurizr・Pikchr・CeTZ・Fletcher・Vega-Lite・Vega・WaveDrom・Bytefield・SysML v2・SVGなど）を、同じ原稿の中で混ぜて描く
 - 同じ変換を、HTMLにも出す（実験的。[#161](https://github.com/tokudiro/text-compositor/issues/161)）
 - Python APIと、常駐ワーカー（Viewerなどの呼び出し元向け）
 - Obunzu: Markdownを開いて、保存のたびに更新して表示する、閲覧専用のViewer（Windows向けのポータブルなZIP）
@@ -50,7 +50,7 @@ arc42は、アーキテクチャ設計書の章立てのテンプレートで、
 
 | 項目 | 前提 | 根拠 |
 | --- | --- | --- |
-| 動かす場所 | pip版は、Python 3.10以上があるPC・CI。ObunzuのZIPは、Windows（x64）で、Pythonが無くてもよい | `pyproject.toml`、`doc/viewer-distribution.md` |
+| 動かす場所 | pip版は、Python 3.12以上があるPC・CI。ObunzuのZIPは、Windows（x64）で、Pythonが無くてもよい | `pyproject.toml`、`doc/viewer-distribution.md` |
 | 利用の条件 | 商用を含めて無償。登録・回数・地域の制限なし。本体のライセンスはMIT | `doc/spec.md`2章 |
 | 通信 | 原稿・出力は外へ送らない。ツールとフォントの取得のためだけに通信する | `doc/spec.md`2章 |
 | 作り方の決まり | issueを先に作る。コミットとPRは英語、issueとコードのコメントは日本語。人もAIも同じ決まりに従う | `doc/development.md` |

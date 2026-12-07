@@ -30,7 +30,7 @@
 !$browser_desc = "pip版のMermaid描画に使う。PCにあるものを再利用する"
 
 !$engine_name = "変換エンジン"
-!$engine_tech = "Python 3.10以上（text_compositor）"
+!$engine_tech = "Python 3.12以上（text_compositor）"
 !$engine_desc = "Markdown・図表ソースを、PDF・HTMLにする。CLI・Python APIの入口を持つ"
 
 !$worker_name = "常駐ワーカー"
@@ -46,7 +46,7 @@
 !$typst_desc = "Typstのコードを、PDF（またはSVG）にする。Typstのパッケージを使う"
 
 !$tools_name = "図表ツール"
-!$tools_tech = "Java 21＋PlantUML、D2、Structurizr CLI、Mermaid（ブラウザ）"
+!$tools_tech = "Java 21＋PlantUML、D2、Structurizr CLI、Mermaid（ブラウザ）、sysml"
 !$tools_desc = "図のソースをSVGにする。子プロセス、またはブラウザとして呼ぶ"
 
 !$cache_name = "キャッシュ"
