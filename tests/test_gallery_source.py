@@ -9,7 +9,7 @@ USAGE = Path(__file__).resolve().parent.parent / "doc" / "usage"
 GALLERIES = sorted(USAGE.glob("*_gallery_*.md"))
 
 # 図のフェンス（3本）と、その直前の書き写し（4本の`text`）を、順に拾う
-BLOCK = re.compile(r"^(`{3,4})(\S+)\n(.*?)^\1\n", re.S | re.M)
+BLOCK = re.compile(r"^(`{3,4})(\S+)(?: \{[^}\n]*\})?\n(.*?)^\1\n", re.S | re.M)
 
 
 def _blocks(text):
@@ -17,7 +17,7 @@ def _blocks(text):
 
 
 def test_the_gallery_chapters_exist():
-    assert len(GALLERIES) == 13
+    assert len(GALLERIES) == 14
 
 
 def test_every_figure_is_preceded_by_a_copy_of_its_code():

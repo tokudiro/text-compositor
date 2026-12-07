@@ -17,6 +17,7 @@ template:
 
 plugins:
   structurizr: true
+  sysml: true         # SysML v2のギャラリー（31章）。既定はオフ
 
 inputs:
   dir: "."
@@ -62,6 +63,8 @@ chapters:
   - file: "25_gallery_wavedrom.md"
     landscape: true   # 左に図、右にコードを並べるため、A4横にする
   - file: "26_gallery_bytefield.md"
+    landscape: true   # 左に図、右にコードを並べるため、A4横にする
+  - file: "31_gallery_sysml.md"
     landscape: true   # 左に図、右にコードを並べるため、A4横にする
   - "27_chordpro.md"
   - "28_bizmodel.md"
