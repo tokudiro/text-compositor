@@ -206,13 +206,13 @@ Mermaidは、ブラウザが要ります。PlantUMLとD2は、追加の設定な
 
 ```bash
 pipx install "text-compositor[mermaid]"
-# 既にインストール済みの場合: pipx inject text-compositor playwright==1.63.0
+# 既にインストール済みの場合: pipx install --force "text-compositor[mermaid]"
 ```
 
 方法B（クローンして直接実行）の場合:
 
 ```bash
-pip install playwright==1.63.0
+pip install -e ".[mermaid]"
 ```
 
 - **システムにインストール済みのGoogle ChromeまたはMicrosoft Edge**（既定では新規ダウンロードしない。ビルド時に自動検出して再利用する）
