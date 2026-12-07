@@ -112,6 +112,11 @@ function checkWorkerVersion() {
   const infos = fs.readdirSync(sitePackages).filter((name) => /^text_compositor-.+\.dist-info$/.test(name));
   check('site-packages/ に、text_compositor-<版>.dist-info/METADATA がある', infos.length === 1 && fs.existsSync(path.join(sitePackages, infos[0], 'METADATA')), infos.join(', '));
   const notices = fs.readFileSync(path.join(appDir, 'licenses', 'THIRD-PARTY-NOTICES.md'), 'utf8');
+  for (const name of ['OpenSysML-LICENSE.txt', 'OpenSysML-stdlib-LICENSE-EPL-2.0.txt', 'OpenSysML-libavoid-LICENSE.txt', 'go-LICENSE.txt']) {
+    check(`licenses/sysml/${name} が、同梱されている`, fs.existsSync(path.join(appDir, 'licenses', 'sysml', name)));
+  }
+  check('THIRD-PARTY-NOTICES.md に、sysmlのEPL-2.0とLGPLの表記と、差し替え方がある',
+    ['Eclipse', 'GNU LGPL 2.1', 'OPENSYSML_LIBAVOID_WASM'].every((word) => notices.includes(word)));
   check('THIRD-PARTY-NOTICES.md に、text-compositorの行が、1つだけある（dist-infoで二重にならない）',
     notices.split(/\r?\n/).filter((line) => /^\| (Obunzu Markdown Viewer \/ )?text-compositor \|/i.test(line)).length === 1);
 }
@@ -265,6 +270,19 @@ async function main() {
     const images = content ? JSON.parse(await content("JSON.stringify([...document.querySelectorAll('.diagram img')].map((i) => i.complete && i.naturalWidth > 0))")) : [];
     check('D2の図が、画像として読み込まれている', images.length === 1 && images.every(Boolean), JSON.stringify(images));
   }, 12000);
+  // SysML v2（#687）。同梱のsysml・D2だけで、内部接続図と状態遷移図が表示される。
+  const sysmlDoc = '# SysML\n\n```sysml\npackage P {\n private import Views::*;\n port def S;\n part def A { port o : S; }\n'
+    + ' part def B { port i : S; }\n part x { part a : A; part b : B; connect a.o to b.i; }\n'
+    + ' view v { expose P::x::**; render asInterconnectionDiagram; }\n}\n```\n\n```sysml\npackage Q {\n'
+    + ' private import StandardViewDefinitions::*;\n attribute def Go;\n state def M {\n  entry; then off;\n  state off;\n  state on;\n'
+    + '  transition first off accept Go then on;\n }\n view m : StateTransitionView { expose Q::M::**; }\n}\n```\n';
+  await runCase('SysML v2の図', sysmlDoc, path.join(work, 'sysml.md'), async (state, _pythons, { content }) => {
+    check('SysML v2を含む文書が、表示される（エラーの帯がない。plugins指定なしでも有効。同梱のsysml・D2だけで、追加の取得なし）',
+      /更新/.test(state.status) && state.banner === '', JSON.stringify(state));
+    const images = content ? JSON.parse(await content("JSON.stringify([...document.querySelectorAll('.diagram img')].map((i) => i.complete && i.naturalWidth > 0))")) : [];
+    check('SysML v2の図が、2つとも画像として読み込まれている', images.length === 2 && images.every(Boolean), JSON.stringify(images));
+  }, 15000);
+
   const structurizrDoc = '# Structurizr\n\n```structurizr\nworkspace "Test" "desc" {\n    model {\n        user = person "User"\n'
     + '        softwareSystem = softwareSystem "Software System"\n        user -> softwareSystem "Uses"\n    }\n'
     + '    views {\n        systemContext softwareSystem "SystemContext" {\n            include *\n            autoLayout\n        }\n    }\n}\n```\n';

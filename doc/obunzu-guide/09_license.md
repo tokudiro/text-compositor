@@ -16,7 +16,9 @@ Obunzuの配布物（ZIP）には、Electron（Chromiumを含む）・Python・T
 
 PlantUML・Structurizrの図を描くために、Java（Eclipse Temurin JRE）・`plantuml.jar`・`structurizr-cli`一式（`structurizr-cli\lib\`。使わない部分は除いた、絞り込み版）も、同梱しています。`structurizr-cli`が使う`trove4j`は、LGPL-2.1以降のライセンスです。改造せずに、別のjarファイル（`structurizr-cli\lib\trove4j-1.0.20200330.jar`）のまま入れているため、同じ名前の別の版に、差し替えられます。ソースは、[GitHub](https://github.com/JetBrains/intellij-deps-trove4j)にあります。こちらも、Obunzuで作る図や、あなたの文書には、LGPLは、及びません。
 
-Mermaid・PlantUML・D2・Structurizr・Javaも、Obunzuに、同梱しています。初回に取得するものは、ありません。
+SysML v2の図を描くために、OpenSysMLの`sysml`（`sysml\sysml.exe`。Apache-2.0）も、公式の実行ファイルのまま、同梱しています。この実行ファイルには、SysML v2の標準ライブラリ（EPL-2.0）と、線の経路を決めるlibavoid（LGPL-2.1以降）が含まれます。libavoidは、環境変数`OPENSYSML_LIBAVOID_WASM`で、別のモジュールに差し替えられます。ライセンスの全文は`licenses\sysml\`に、ソースの入手先は`licenses\THIRD-PARTY-NOTICES.md`にあります。Obunzuで作る図や、あなたの文書には、これらのライセンスは、及びません。
+
+Mermaid・PlantUML・D2・Structurizr・Java・`sysml`も、Obunzuに、同梱しています。初回に取得するものは、ありません。
 
 ## 関連する文書
 

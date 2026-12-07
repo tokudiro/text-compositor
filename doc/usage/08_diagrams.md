@@ -454,7 +454,7 @@ package P {
 - OpenSysMLの`sysml`コマンドがD2のテキストを出し、D2 CLIがSVGにします。`sysml`がPATHに無ければ、版を固定して初回に取得します。HTML出力・PDFの両方で使えます。
 - OpenSysMLのライセンスは、Apache-2.0です。実行ファイルには、SysML v2の標準ライブラリ（EPL-2.0）と、libavoid（LGPL-2.1以降）が含まれます。このツールは、再配布せず、公式のReleasesから取得します。
 - Windows・Linux・macOSで、図が描けることを確認しています。LinuxとmacOSは、CIで確かめています。macOSでの図の見た目は、目では確認していません。
-- Obunzuは、`sysml`を同梱していません。
+- **Obunzuは、`sysml`を同梱しているため、常に有効です**（[#687](https://github.com/tokudiro/text-compositor/issues/687)）。追加の取得は要りません。外部のモデルは、開いたMarkdownと同じフォルダの設定ファイルで指します。
 
 ## Structurizr固有の注意点
 
