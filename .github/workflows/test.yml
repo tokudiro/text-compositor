@@ -19,6 +19,9 @@ on:
       - "build.py"
       - "tests/**"
       - ".github/scripts/**"
+      - "sample/sysml-v2/**"
+      - "sample/sysml-v2-shared/**"
+      - "sample/arc42-pot-sysml/**"
       - "requirements*.txt"
       - "pyproject.toml"
       - "viewer/package.json"
@@ -30,6 +33,9 @@ on:
       - "build.py"
       - "tests/**"
       - ".github/scripts/**"
+      - "sample/sysml-v2/**"
+      - "sample/sysml-v2-shared/**"
+      - "sample/arc42-pot-sysml/**"
       - "requirements*.txt"
       - "viewer/package.json"
       - "viewer/dist-requirements.txt"
@@ -72,7 +78,14 @@ jobs:
       - name: Install playwright (for the real-browser tests)
         run: pip install "playwright==$(grep -oP 'playwright==\K[0-9.]+' pyproject.toml)"
 
+      # SysML v2の図は、固定したバージョンの実物の`sysml`とD2で確かめる（tests/test_sysml_real.py）。
+      # テストの中では取得しないため、先に取得する。取得物は、上のキャッシュに残る。
+      - name: Fetch sysml and D2 (for the SysML tests)
+        run: python -c "from text_compositor.deps import ensure_sysml_binary, ensure_d2_binary; ensure_sysml_binary(); ensure_d2_binary()"
+
       - name: Run tests
+        env:
+          TEXT_COMPOSITOR_REQUIRE_SYSML: "1"
         run: pytest tests/
 
   # 対応する最も古いPython（pyproject.tomlのrequires-python）でも、依存が入り、テストが通ることを確かめる。
@@ -96,3 +109,26 @@ jobs:
 
       - name: Run tests
         run: pytest tests/
+
+  # macOSの実機が手元にないため、SysML v2の図が描けることを、CIで確かめる（実物の`sysml`とD2を動かすテストだけ）。
+  sysml-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Fetch sysml and D2
+        run: python -c "from text_compositor.deps import ensure_sysml_binary, ensure_d2_binary; ensure_sysml_binary(); ensure_d2_binary()"
+
+      - name: Run the SysML tests
+        env:
+          TEXT_COMPOSITOR_REQUIRE_SYSML: "1"
+        run: pytest tests/test_sysml_real.py tests/test_sysml_render.py
