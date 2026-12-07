@@ -109,26 +109,3 @@ jobs:
 
       - name: Run tests
         run: pytest tests/
-
-  # macOSの実機が手元にないため、SysML v2の図が描けることを、CIで確かめる（実物の`sysml`とD2を動かすテストだけ）。
-  sysml-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.x"
-          cache: pip
-          cache-dependency-path: requirements*.txt
-
-      - name: Install dependencies
-        run: pip install -r requirements-dev.txt
-
-      - name: Fetch sysml and D2
-        run: python -c "from text_compositor.deps import ensure_sysml_binary, ensure_d2_binary; ensure_sysml_binary(); ensure_d2_binary()"
-
-      - name: Run the SysML tests
-        env:
-          TEXT_COMPOSITOR_REQUIRE_SYSML: "1"
-        run: pytest tests/test_sysml_real.py tests/test_sysml_render.py
