@@ -876,11 +876,12 @@ async function renderOpened(target, file, targetScrollY, historyNav, fragment, n
     // plugins.structurizrは、text-compositor本体では既定false（内部で使うstructurizr-cliが重いため、#212）。
     // Obunzuは、Mermaid/PlantUML/D2と同じく常に有効にする（#290。同梱すれば追加取得なし、無くてもPlantUML/D2と同じ
     // ライブ取得にフォールバックするだけで、CLIのconfig.yamlのような「意図しない重い取得」への配慮は要らない）。
+    // plugins.sysmlも、同じ理由で常に有効にする（本体の既定はfalse。#687）。
     // ワーカーは、全タブで1つ。変換は、1件ずつ順に処理される（#332）。
     result = await client.open({
       doc: docId(target), path: file, csv_header: state.settings.csvHeader, allow_external_images: state.settings.allowExternalImages,
       lint: state.settings.lint,   // 原稿の警告のON/OFF（{名前: 真偽値}。#271）。変換のたびに渡すので、変えたら、次の変換から効く
-      plugins: { structurizr: true }, ...location.params,
+      plugins: { structurizr: true, sysml: true }, ...location.params,
     });
   } catch (error) {
     if (error.code === 'superseded') return;   // 同じタブへの、より新しい依頼に置き換えられた。結果は、そちらが持ってくる

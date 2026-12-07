@@ -219,6 +219,90 @@ const D2 = {
   topDir: 'd2-v0.9.0',
 };
 
+// OpenSysMLの`sysml`（deps.pyのSYSML_ASSETSと同じ、win32/x86_64の1件。#687）。公式zipは実行ファイルだけで、
+// ライセンス文が入らないため、同じバージョンのリポジトリと、Goの依存の各リポジトリから、固定して取得する。
+// バージョンを上げるときは、部品表（リリースの.spdx.json）で、依存の増減とバージョンを確かめる。
+const SYSML = {
+  version: 'v0.13.0',
+  file: 'sysml-windows-amd64.zip',
+  url: 'https://github.com/Open-MBEE/OpenSysML/releases/download/v0.13.0/sysml-windows-amd64.zip',
+  sha256: 'f2b4f37dd47bd112d949ebb6aa57dacabc1e23d6aab3d73d6446e7792723ba00',
+};
+const SYSML_LICENSES = [
+  { file: 'OpenSysML-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/Open-MBEE/OpenSysML/v0.13.0/LICENSE',
+    sha256: '88bb6635d016ec5c3fd1e00f55930f5b710cc092e7503e7f356188ecd2526bd6' },
+  { file: 'OpenSysML-stdlib-LICENSE-EPL-2.0.txt',
+    url: 'https://raw.githubusercontent.com/Open-MBEE/OpenSysML/v0.13.0/internal/workspace/libs/stdlib/LICENSE-EPL-2.0',
+    sha256: '0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303' },
+  { file: 'OpenSysML-stdlib-NOTICE.txt',
+    url: 'https://raw.githubusercontent.com/Open-MBEE/OpenSysML/v0.13.0/internal/workspace/libs/stdlib/NOTICE',
+    sha256: '4105b930097b40014bc90a1d2781db0f582cd335ea7ae919c9bae462815e37ff' },
+  { file: 'OpenSysML-libavoid-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/Open-MBEE/OpenSysML/v0.13.0/internal/ir/view/route/LICENSE.libavoid',
+    sha256: '6da7ddf40cfea6f568961825b14478e879875f6ad033fad57889ae5bd52103f4' },
+  { file: 'OpenSysML-third-party-notices.md',
+    url: 'https://raw.githubusercontent.com/Open-MBEE/OpenSysML/v0.13.0/docs/project/third-party-notices.md',
+    sha256: 'bc57f46146eec993b48f16785ebaabad1ad3738b11125ce956a82b898f3af619' },
+  { file: 'readline-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/chzyer/readline/v1.5.1/LICENSE',
+    sha256: '3e07c02046bf3c2a73f060636997e0323dbe92a2d4ba43ef9e6b05a1031ae4c4' },
+  { file: 'wazero-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/tetratelabs/wazero/v1.12.0/LICENSE',
+    sha256: 'c46f033d017a5af71a1de0105ec56c41bd47f81a0bbdf779fffe316336dc7c1f' },
+  { file: 'wazero-NOTICE.txt',
+    url: 'https://raw.githubusercontent.com/tetratelabs/wazero/v1.12.0/NOTICE',
+    sha256: 'e6f0c5c151a3ff1eba8f5930a31ec084ca6d7adda43c8675ab81f7d36af50b4f' },
+  { file: 'goldmark-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/yuin/goldmark/v1.8.7/LICENSE',
+    sha256: 'c1d6f653c38c80294dc7994647ba0dcc508ce64a86996303c804efa2f7982bff' },
+  { file: 'golang-x-net-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/golang/net/v0.62.0/LICENSE',
+    sha256: '911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad' },
+  { file: 'golang-x-sys-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/golang/sys/v0.49.0/LICENSE',
+    sha256: '911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad' },
+  { file: 'golang-x-text-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/golang/text/v0.44.0/LICENSE',
+    sha256: '911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad' },
+  { file: 'go-genproto-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/googleapis/go-genproto/ac3dfec99bb1/LICENSE',
+    sha256: 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30' },
+  { file: 'grpc-go-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/grpc/grpc-go/v1.85.0/LICENSE',
+    sha256: 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30' },
+  { file: 'grpc-go-NOTICE.txt',
+    url: 'https://raw.githubusercontent.com/grpc/grpc-go/v1.85.0/NOTICE.txt',
+    sha256: '693ff28ec216d5112ac1bbfe64ef539005867d1c7bd427b57d579683293b947f' },
+  { file: 'protobuf-go-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/protocolbuffers/protobuf-go/v1.36.12/LICENSE',
+    sha256: '4835612df0098ca95f8e7d9e3bffcb02358d435dbb38057c844c99d7f725eb20' },
+  { file: 'go-LICENSE.txt',
+    url: 'https://raw.githubusercontent.com/golang/go/go1.27.4/LICENSE',
+    sha256: '911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad' },
+];
+
+// `sysml`に含まれる、コピーレフトの部分（EPL-2.0の標準ライブラリ、LGPL-2.1以降のlibavoid）の表記。
+const SYSML_NOTICE = [
+  '## OpenSysML `sysml` (sysml/sysml.exe)',
+  '',
+  'OpenSysML v0.13.0 is licensed under the Apache License 2.0 (`sysml/OpenSysML-LICENSE.txt`). It is the official binary,',
+  'unmodified. Source: https://github.com/Open-MBEE/OpenSysML (tag v0.13.0).',
+  '',
+  'The binary embeds the SysML v2 standard library from the OMG SysML v2 Pilot Implementation, licensed under the Eclipse',
+  'Public License 2.0 (`sysml/OpenSysML-stdlib-LICENSE-EPL-2.0.txt`, `sysml/OpenSysML-stdlib-NOTICE.txt`).',
+  'Source: https://github.com/Systems-Modeling/SysML-v2-Pilot-Implementation and the OpenSysML tag above',
+  '(`internal/workspace/libs/stdlib/`).',
+  '',
+  'The binary also embeds libavoid, licensed under the GNU LGPL 2.1 or later (`sysml/OpenSysML-libavoid-LICENSE.txt`),',
+  'Copyright (C) 2004-2015 Monash University. `sysml/OpenSysML-third-party-notices.md` gives the sources, the build script',
+  'and how to use a modified libavoid: set the environment variable `OPENSYSML_LIBAVOID_WASM` to your module.',
+  '',
+  'The Go libraries compiled into the binary and their license texts are also in `sysml/`.',
+  'The generated SVG/PDF/HTML files and your documents are not covered by these licenses.',
+  '',
+];
+
 // Structurizr CLI（deps.pyのSTRUCTURIZR_CLI_URL/SHA256と同じ、公式zipそのまま）。
 const STRUCTURIZR_CLI = {
   release: 'v2025.11.09',
@@ -481,6 +565,26 @@ async function bundleDiagramTools(appDir) {
   rows.push({ name: `D2 (${D2.version}; d2/d2.exe)`, version: D2.version, license: 'MPL-2.0',
     url: 'https://github.com/d2lang/d2', file: 'D2-LICENSE.txt' });
 
+  // sysml（sysml/sysml.exe。固定名にする。#687）と、そのライセンス文（licenses/sysml/）
+  const sysmlZip = await fetchVerified(SYSML, 'OpenSysMLのsysml');
+  const sysmlTmp = path.join(appDir, '_sysml-tmp');
+  fs.rmSync(sysmlTmp, { recursive: true, force: true });
+  fs.mkdirSync(sysmlTmp, { recursive: true });
+  run(TAR, ['-xf', sysmlZip, '-C', sysmlTmp]);
+  const executables = fs.readdirSync(sysmlTmp).filter((name) => name.startsWith('sysml') && name.endsWith('.exe'));
+  if (executables.length !== 1) throw new Error(`sysmlのzipに、実行ファイルが1つだけある想定でした: ${executables.join(', ')}`);
+  fs.mkdirSync(path.join(appDir, 'sysml'), { recursive: true });
+  fs.copyFileSync(path.join(sysmlTmp, executables[0]), path.join(appDir, 'sysml', 'sysml.exe'));
+  fs.rmSync(sysmlTmp, { recursive: true, force: true });
+  const sysmlLicenseDir = path.join(appDir, 'licenses', 'sysml');
+  fs.mkdirSync(sysmlLicenseDir, { recursive: true });
+  for (const item of SYSML_LICENSES) {
+    fs.copyFileSync(await fetchVerified(item, item.file), path.join(sysmlLicenseDir, item.file));
+  }
+  rows.push({ name: `OpenSysML sysml (${SYSML.version}; sysml/sysml.exe)`, version: SYSML.version,
+    license: 'Apache-2.0 (embeds EPL-2.0 and LGPL-2.1-or-later parts; see below)',
+    url: 'https://github.com/Open-MBEE/OpenSysML', file: 'sysml/' });
+
   // structurizr-cli（structurizr-cli/lib/）。公式zipを一時フォルダへ全展開し、STRUCTURIZR_CLI_KEEP_JARSの
   // jarだけをstructurizr-cli/lib/へ写す（一時フォルダごと、後で消す）
   const structurizrZip = await fetchVerified(STRUCTURIZR_CLI, 'structurizr-cli');
@@ -616,6 +720,7 @@ function writeLicenses(appDir, embed, sitePackages, apacheText, extraRows = []) 
     ...LGPL_NOTICE,
     ...EPL_NOTICE,
     ...TROVE4J_NOTICE,
+    ...SYSML_NOTICE,
   ];
   fs.writeFileSync(path.join(dir, 'THIRD-PARTY-NOTICES.md'), lines.join('\n'));
   return rows;
@@ -631,12 +736,13 @@ function report(appDir, embed, sitePackages, zip) {
   const jre = sizeOf(path.join(appDir, 'jre'));
   const plantuml = sizeOf(path.join(appDir, 'plantuml'));
   const d2 = sizeOf(path.join(appDir, 'd2'));
+  const sysml = sizeOf(path.join(appDir, 'sysml'));
   const structurizrCli = sizeOf(path.join(appDir, 'structurizr-cli'));
   const mermaid = sizeOf(path.join(appDir, 'mermaid'));
   const vega = sizeOf(path.join(appDir, 'vega'));
   const wavedrom = sizeOf(path.join(appDir, 'wavedrom'));
   const bytefield = sizeOf(path.join(appDir, 'bytefield'));
-  rows.push(['Electron本体（exe・DLL・言語パックなど）', total - python - fonts - typstPackages - jre - plantuml - d2 - structurizrCli - mermaid - vega - wavedrom - bytefield
+  rows.push(['Electron本体（exe・DLL・言語パックなど）', total - python - fonts - typstPackages - jre - plantuml - d2 - sysml - structurizrCli - mermaid - vega - wavedrom - bytefield
     - sizeOf(path.join(appDir, 'resources')) - sizeOf(path.join(appDir, 'licenses'))]);
   rows.push(['アプリ（resources/）', sizeOf(path.join(appDir, 'resources'))]);
   rows.push(['組込版Python本体', python - packages]);
@@ -646,6 +752,7 @@ function report(appDir, embed, sitePackages, zip) {
   rows.push(['Java（jre/）', jre]);
   rows.push(['PlantUML（plantuml/）', plantuml]);
   rows.push(['D2（d2/）', d2]);
+  rows.push(['SysML（sysml/）', sysml]);
   rows.push(['Structurizr CLI（structurizr-cli/、絞り込み版）', structurizrCli]);
   rows.push(['Mermaid（mermaid/）', mermaid]);
   rows.push(['Vega・Vega-Lite（vega/）', vega]);

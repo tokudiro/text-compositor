@@ -19,6 +19,7 @@ Obunzu-Markdown-Viewer-0.4.7-win-x64/
   jre/                       Eclipse Temurin JRE（PlantUML・Structurizrが使うJava。#290）
   plantuml/plantuml.jar      PlantUML本体（MIT版。#290）
   d2/d2.exe                  D2公式CLIバイナリ（#290）
+  sysml/sysml.exe            OpenSysMLの公式の実行ファイル（SysML v2の図。#687）
   structurizr-cli/lib/       Structurizr CLI（絞り込み版。#290）
   mermaid/mermaid.min.js     Mermaid公式配布の単一バンドルJS（#310）
   vega/vega.min.js, vega-lite.min.js   Vega・Vega-Lite公式配布の単一バンドルJS（#351）
@@ -47,6 +48,7 @@ Obunzu-Markdown-Viewer-0.4.7-win-x64/
 | PlantUMLの`plantuml-mit-1.2026.10.jar`（`plantuml/`） | **同梱**（#290） | 約17.4 MB |
 | D2のCLI v0.9.0（`d2/`） | **同梱**（#290） | 約40.8 MB |
 | Structurizr CLI（絞り込み版。`structurizr-cli/`） | **同梱**（#290） | 約13.5 MB |
+| OpenSysMLの`sysml` v0.13.0（`sysml/`。SysML v2の図） | **同梱**（[#687](https://github.com/tokudiro/text-compositor/issues/687)）。公式の実行ファイルを、改変せずに入れる。本体はApache-2.0で、EPL-2.0の標準ライブラリと、LGPL-2.1以降のlibavoidを含む。各ライセンス全文（`licenses/sysml/`。Goの依存の分を含む）と、ソースの入手先・差し替え方（`THIRD-PARTY-NOTICES.md`）を添える | 約62.2 MB |
 | `mermaid.min.js`（`mermaid/`） | **同梱**（[#310](https://github.com/tokudiro/text-compositor/issues/310)） | 約5.5 MB |
 | `vega.min.js`・`vega-lite.min.js`（`vega/`。BSD-3-Clause） | **同梱**（[#351](https://github.com/tokudiro/text-compositor/issues/351)）。Vega・Vega-Liteは、Mermaidと同じく、Electronで描画する | 約0.7 MB |
 | `wavedrom.min.js`・`default.js`（`wavedrom/`。MIT） | **同梱**（[#392](https://github.com/tokudiro/text-compositor/issues/392)）。WaveDromは、Vegaと同じく、Electronで描画する | 約0.1 MB |
