@@ -13,6 +13,8 @@ const {
   parseSvgDimensions,
   calculateRasterDimensions,
   fetchImageData,
+  rasterScript,
+  decodePngDataUrl,
   rasterizeSvg,
   buildImageContextMenuTemplate,
   executeSaveImage,
@@ -267,46 +269,89 @@ describe('fetchImageData', () => {
 });
 
 describe('rasterizeSvg', () => {
-  test('creates hidden window with CSP and captures page', async () => {
-    let capturedOptions = null;
-    let windowCreated = false;
+  const PNG_URL = `data:image/png;base64,${Buffer.from('FAKE_PNG').toString('base64')}`;
+
+  test('draws the SVG on a canvas in a hidden window with CSP', async () => {
+    let windowOptions = null;
     let destroyed = false;
     let loadedUrl = null;
+    let script = null;
 
     const fakeWindow = {
-      destroyed: false,
       async loadURL(u) { loadedUrl = u; },
       isDestroyed() { return destroyed; },
       destroy() { destroyed = true; },
       webContents: {
-        async executeJavaScript() {},
-        async capturePage(opts) {
-          capturedOptions = opts;
-          return { toPNG: () => Buffer.from('FAKE_PNG') };
-        },
+        async executeJavaScript(code) { script = code; return PNG_URL; },
       },
     };
 
-    const createWindow = (opts) => {
-      windowCreated = true;
-      assert.equal(opts.show, false);
-      assert.equal(opts.transparent, true);
-      return fakeWindow;
-    };
-
     const png = await rasterizeSvg('<svg viewBox="0 0 400 300"></svg>', {
-      createWindow,
+      createWindow: (opts) => { windowOptions = opts; return fakeWindow; },
       scale: 2,
     });
 
-    assert.equal(windowCreated, true);
+    assert.equal(windowOptions.show, false);
+    assert.equal(windowOptions.transparent, true);
     assert.equal(destroyed, true);
     assert.match(loadedUrl, /^data:text\/html/);
     const decodedHtml = decodeURIComponent(loadedUrl.replace('data:text/html;charset=utf-8,', ''));
     assert.match(decodedHtml, /Content-Security-Policy/);
     assert.match(decodedHtml, /<img src="data:image\/svg\+xml;base64,/);
-    assert.deepEqual(capturedOptions, { x: 0, y: 0, width: 800, height: 600 });
+    assert.equal(script, rasterScript(800, 600));
     assert.equal(png.toString(), 'FAKE_PNG');
+  });
+
+  // 以前は、ウィンドウを出力の大きさにして写していた。OSがウィンドウを画面の大きさに縮めるため、大きな図は、小さく切れていた
+  test('does not size the window to the output, so a large picture is not cut to the screen', async () => {
+    let windowOptions = null;
+    let script = null;
+    await rasterizeSvg('<svg viewBox="0 0 1100 500"></svg>', {
+      createWindow: (opts) => {
+        windowOptions = opts;
+        return {
+          async loadURL() {},
+          isDestroyed() { return false; },
+          destroy() {},
+          webContents: { async executeJavaScript(code) { script = code; return PNG_URL; } },
+        };
+      },
+      scale: 2,
+    });
+    assert.ok(windowOptions.width <= 200 && windowOptions.height <= 200);
+    assert.match(script, /canvas\.width = 2200;/);
+    assert.match(script, /canvas\.height = 1000;/);
+    assert.match(script, /drawImage\(img, 0, 0, 2200, 1000\)/);
+  });
+
+  test('fails instead of saving an empty file when the page returns no PNG', async () => {
+    let destroyed = false;
+    await assert.rejects(rasterizeSvg('<svg viewBox="0 0 10 10"></svg>', {
+      createWindow: () => ({
+        async loadURL() {},
+        isDestroyed() { return destroyed; },
+        destroy() { destroyed = true; },
+        webContents: { async executeJavaScript() { return 'data:,'; } },
+      }),
+    }), /PNGへの変換に失敗しました/);
+    assert.equal(destroyed, true);
+  });
+});
+
+describe('decodePngDataUrl', () => {
+  test('decodes a PNG data URL', () => {
+    assert.equal(decodePngDataUrl(`data:image/png;base64,${Buffer.from('abc').toString('base64')}`).toString(), 'abc');
+  });
+
+  test('rejects anything else', () => {
+    assert.throws(() => decodePngDataUrl('data:,'), /PNGへの変換に失敗しました/);
+    assert.throws(() => decodePngDataUrl(undefined), /PNGへの変換に失敗しました/);
+  });
+});
+
+describe('rasterScript', () => {
+  test('rounds the canvas size to whole pixels of at least 1', () => {
+    assert.match(rasterScript(10.6, 0), /canvas\.width = 11;[\s\S]*canvas\.height = 1;/);
   });
 });
 
@@ -376,8 +421,8 @@ describe('executeSaveImage', () => {
       isDestroyed() { return false; },
       destroy() {},
       webContents: {
-        async capturePage() {
-          return { toPNG: () => Buffer.from('RASTERIZED_PNG_DATA') };
+        async executeJavaScript() {
+          return `data:image/png;base64,${Buffer.from('RASTERIZED_PNG_DATA').toString('base64')}`;
         },
       },
     };
@@ -454,7 +499,12 @@ describe('layers (#560)', () => {
       async loadURL() {},
       isDestroyed() { return false; },
       destroy() {},
-      webContents: { async capturePage(rect) { capture.rect = rect; return { toPNG: () => Buffer.from('PNG_DATA') }; } },
+      webContents: {
+        async executeJavaScript(code) {
+          capture.script = code;
+          return `data:image/png;base64,${Buffer.from('PNG_DATA').toString('base64')}`;
+        },
+      },
     });
 
     test('writes the rasterized composed picture at twice the size', async () => {
@@ -467,7 +517,7 @@ describe('layers (#560)', () => {
         netFetch: fetcher({ 'file:///C:/doc/dir/a%20b.png?x=1&y=2': PNG, 'file:///C:/doc/dir/cache/p.svg': SVG }),
       });
       assert.deepEqual(written, ['PNG_DATA']);
-      assert.deepEqual([capture.rect.width, capture.rect.height], [20, 20]);
+      assert.match(capture.script, /canvas\.width = 20;[\s\S]*canvas\.height = 20;/);
     });
 
     test('writes nothing when a part cannot be read', async () => {

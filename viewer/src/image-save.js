@@ -5,7 +5,7 @@
 // 右クリックのコンテキストメニューから、ベクターのままのSVG、または高解像度（2倍スケール・最大4096px）に
 // ラスタライズしたPNGとして保存できる。
 //
-// PNG変換には、Electronに同梱のChromiumオフスクリーン描画（BrowserWindow + capturePage）を利用し、
+// PNG変換には、Electronに同梱のChromium（隠しBrowserWindowの中のcanvas）を利用し、
 // 新たな依存ライブラリを追加しない。
 // セキュリティ対策として、ラスタライズ時はSVGを<img>タグ経由で読み込み、
 // かつ厳格なCSP（script-src 'none'; default-src 'none'）を適用することで、
@@ -269,7 +269,52 @@ async function fetchImageData(url, { readFile = fs.promises.readFile, netFetch =
 }
 
 /**
- * SVGのテキストを、ElectronのChromiumオフスクリーン描画を用いてPNG画像（Buffer）へ変換する。
+ * 隠しウィンドウの中で、`<img>`のSVGを、ちょうど`width`×`height`ピクセルのcanvasへ描き、PNGの`data:`のURLを返すスクリプト。
+ * 以前は、ウィンドウを出力の大きさにして`capturePage`で写していた。ところが、OSは、ウィンドウを画面より大きくできない
+ * （例えば、1280×720の画面で、2200×1000のウィンドウは、1280×720に縮められる）。そのため、大きな図ほど、PNGが小さくなり、
+ * 右や下が切れていた。canvasは、画面の大きさ・ディスプレイの拡大率に左右されない。
+ *
+ * @param {number} width
+ * @param {number} height
+ * @returns {string}
+ */
+function rasterScript(width, height) {
+  const w = Math.max(1, Math.round(Number(width) || 1));
+  const h = Math.max(1, Math.round(Number(height) || 1));
+  return `new Promise((resolve, reject) => {
+  const img = document.querySelector('img');
+  if (!img) { reject(new Error('画像がありません')); return; }
+  const draw = () => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = ${w};
+      canvas.height = ${h};
+      canvas.getContext('2d').drawImage(img, 0, 0, ${w}, ${h});
+      resolve(canvas.toDataURL('image/png'));
+    } catch (error) {
+      reject(error);
+    }
+  };
+  img.decode().then(draw, () => reject(new Error('SVGを画像として読み込めません')));
+})`;
+}
+
+/**
+ * `canvas.toDataURL('image/png')`の結果を、PNGのBufferにする。PNGでなければ、エラーにする。
+ * @param {string} dataUrl
+ * @returns {Buffer}
+ */
+function decodePngDataUrl(dataUrl) {
+  const prefix = 'data:image/png;base64,';
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith(prefix)) {
+    throw new Error('PNGへの変換に失敗しました');
+  }
+  return Buffer.from(dataUrl.slice(prefix.length), 'base64');
+}
+
+/**
+ * SVGのテキストを、ElectronのChromium（隠しウィンドウのcanvas）を用いてPNG画像（Buffer）へ変換する。
+ * 出力の大きさは、SVGの大きさ×scale（最大4096px）で、画面の大きさには左右されない。
  * セキュリティ: <img>タグ参照 + CSPにより、SVG内のスクリプト実行や外部通信を完全に防ぐ。
  *
  * @param {string} svgText
@@ -279,10 +324,11 @@ async function fetchImageData(url, { readFile = fs.promises.readFile, netFetch =
 async function rasterizeSvg(svgText, { dimensions, scale = 2, createWindow } = {}) {
   const dims = dimensions || parseSvgDimensions(svgText);
   const { width, height } = calculateRasterDimensions(dims, { scale });
+  // ウィンドウの大きさは、出力に関係しない（canvasへ描くため）。画面より小さい大きさにしておく
   const win = createWindow({
     show: false,
-    width,
-    height,
+    width: 200,
+    height: 200,
     useContentSize: true,
     frame: false,
     transparent: true,
@@ -306,26 +352,8 @@ async function rasterizeSvg(svgText, { dimensions, scale = 2, createWindow } = {
 </head><body><img src="data:image/svg+xml;base64,${base64Svg}"></body></html>`;
 
     await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-
-    // 画像のデコード完了を待機（固定タイマーに依存せず、準備完了を検知）
-    if (win.webContents?.executeJavaScript) {
-      await win.webContents.executeJavaScript(`
-        new Promise((resolve) => {
-          const img = document.querySelector('img');
-          if (!img) return resolve();
-          const finish = () => requestAnimationFrame(() => resolve());
-          if (img.complete) {
-            img.decode().then(finish, finish);
-          } else {
-            img.onload = () => img.decode().then(finish, finish);
-            img.onerror = finish;
-          }
-        })
-      `).catch(() => {});
-    }
-
-    const image = await win.webContents.capturePage({ x: 0, y: 0, width, height });
-    return image.toPNG();
+    const dataUrl = await win.webContents.executeJavaScript(rasterScript(width, height));
+    return decodePngDataUrl(dataUrl);
   } finally {
     if (win && !(typeof win.isDestroyed === 'function' && win.isDestroyed())) {
       win.destroy();
@@ -543,6 +571,8 @@ module.exports = {
   parseSvgDimensions,
   calculateRasterDimensions,
   fetchImageData,
+  rasterScript,
+  decodePngDataUrl,
   rasterizeSvg,
   layersAtPointScript,
   sniffImageMime,
