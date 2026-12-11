@@ -42,4 +42,7 @@ chapters:
     landscape: true
 ```
 
+> [!NOTE]
+> `cover`を書かないと、既定の`none`になります。このとき、表紙は出ず、**先頭の章の最初の`#`見出しが、本文から外れます**（Marpのタイトルスライドを、二重に出さないため）。設計書のように、先頭の章の見出しを本文に残したいときは、`cover: markdown`（表紙なし）か、`cover: template`（表紙あり）を指定します。外したときは、ビルドの出力の`[Info] Cover: ...`で知らせます（「document: 文書全体の設定」の章の「cover の4つのモード」を参照）。
+
 すべての相対パス（`chapters` のファイル、`inputs.dir`、`output.dir`、`aggregate`）は、**`config.yaml` が置かれたディレクトリ**が基準になります。`config.yaml` の置き場所はどこでもよく、ツール本体のディレクトリに合わせる必要はありません。

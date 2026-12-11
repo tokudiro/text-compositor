@@ -333,10 +333,12 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
         output = []
         pos = 0
         first_segment = True
+        # 下の`first_segment and drop_leading_title`は、この順で書く。drop_leading_titleがcover_modeの文字列の
+        # とき、逆順だと、文字列ではなくTrueが渡り、知らせの文面を分けられなくなる（#631）
         for m in self._finditer_layout_blocks(text):
             md_before = text[pos:m.start()]
             if md_before.strip() or first_segment:
-                output.append(self._render_markdown_segment(md_before, drop_leading_title and first_segment))
+                output.append(self._render_markdown_segment(md_before, first_segment and drop_leading_title))
                 first_segment = False
             block_kind, attrs_str, block_body = m.group(1), m.group(2), m.group(3)
             if block_kind == 'layout-right':
@@ -360,7 +362,7 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
             pos = m.end()
         md_after = text[pos:]
         if md_after.strip() or first_segment:
-            output.append(self._render_markdown_segment(md_after, drop_leading_title and first_segment))
+            output.append(self._render_markdown_segment(md_after, first_segment and drop_leading_title))
         return "".join(output)
 
     _LAYERS_LINE_RE = re.compile(r'^::: *layers', re.MULTILINE)
@@ -388,7 +390,9 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
             return ''.join(output)
         self.list_stack = []
         tokens = self.md.parse(text)
-        start = self._skip_leading_title(tokens) if drop_leading_title else 0
+        # drop_leading_titleは、真偽値か、cover_mode（'replace'/'none'）。文字列のときは、知らせの文面に使う（#631）
+        cover_mode = drop_leading_title if isinstance(drop_leading_title, str) else None
+        start = self._skip_leading_title(tokens, cover_mode) if drop_leading_title else 0
         return self.render_tokens(tokens, start)
 
     def _parse_size_attrs(self, attrs_str):
