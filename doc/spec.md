@@ -195,7 +195,7 @@ python build.py --config <path/to/text-compositor.config.yaml>
   * **`cover`の意味**: このテンプレートでは、`cover`は表紙ページではなく、1ページ目上部のタイトルブロック（タイトル・副題・著者・日付・概要）の有無を指す。論文には独立した表紙ページを設けないため。`document.cover`の既定が`none`である点は他のテンプレートと同じで、タイトルブロックを出すには`cover: template`を明示する必要がある。副題は、`subtitle`が空でなければ出す。未指定時は設定の既定値（`自動生成ドキュメント`）が入るため、消すには`subtitle: ""`と書く。
   * **`document.abstract`**（文字列、既定は未指定）: タイトルブロックの下に「概要」として全幅で出す。`conf()`の任意引数`abstract`として、指定されたときだけ渡す（`toc`・`revision_history`と同じ方針で、この引数を持たない既存の独自テンプレートとの互換を保つ）。値は生成するTypstコードにデータとして埋め込み、改行は`\n`で渡す（`revision_history`と共通の`_typst_multiline_literal`）。文字列以外はエラー終了する。`template.typ`・`slide.typ`は、引数を受け取るだけで何も出力しない（no-op）。
   * **章をまたいで連続して流す**: 論文は章ごとに改ページしない。`build.py`は、章の末尾ごとに弱い改ページ（`#pagebreak(weak: true)`）を出す。`paper.typ`は`show pagebreak: none`で、これを無効にする。`<!-- pagebreak -->`（#92）も同じコードを生成するため、区別できず、明示の改ページも効かなくなる。この代償を、章単位で改ページしないことの引き換えとして受け入れた。区別が要るようになれば、`build.py`側で章末の改ページを別の記法にする変更が要る。
-  * **範囲外**: (1)参考文献・引用（Typstの`bibliography()`との連携。Markdown側の引用記法が未定義のため）。(2)段幅より広い表・コードを、段をまたいで全幅に置く機能（折り返されるか、はみ出す）。(3)章や図表の全幅配置。`toc`・`cover_page_number`・`revision_history`は、論文に無い要素のため受け取って何も出力しない。
+  * **範囲外**: (1)参考文献・引用（Typstの`bibliography()`との連携。Markdown側の引用記法が未定義のため）。(2)段幅より広い表・コードを、段をまたいで全幅に置く機能（折り返されるか、はみ出す）。(3)章や図表の全幅配置。`toc`・`toc_depth`・`cover_page_number`・`revision_history`は、論文に無い要素のため受け取って何も出力しない。
   * **サンプル**: `sample/paper/`。
 
 ## 7. Markdown 方言と Marp/Pandoc 互換
@@ -236,6 +236,7 @@ python build.py --config <path/to/text-compositor.config.yaml>
   * `markdown`: テンプレートの表紙を出さず、Markdown 先頭のスライドをそのまま表紙にする。
   * `none`（既定）: どちらも出さない。
   * `replace` / `none` で取り除いた見出しは、サイレントな脱落を避けるため必ずログに出力する。テンプレートには `cover` 引数を追加する。ただし、既定値のときは引数自体を渡さず、`cover` を持たない既存テンプレートとの互換を保つ。
+* **目次に載せる見出しの深さ**（[#633](https://github.com/tokudiro/text-compositor/issues/633)）: `document.toc_depth`（1以上の整数）で、目次に載せる見出しの深さを限る。深さはTypstの見出しレベル（`section`・`heading_offset`で下げた後の値）で数え、同梱の`templates/template.typ`は`outline(depth: toc_depth)`に渡す。未指定なら、すべての深さを載せる（従来どおり）。`toc`等と同じく、未指定時は引数自体を渡さず、この引数を持たない既存の独自テンプレートとの互換を保つ。真偽値・文字列・0以下は、エラー終了する。`paper.typ`・`slide.typ`は、受け取って何も出力しない（no-op）。
 * **表紙のページ番号表示**: `document.cover_page_number`（真偽値）で、表紙（1ページ目）にページ番号を出すかどうかを切り替えられる。未指定時はテンプレート自身の既定値に従う（`templates/slide.typ`・`templates/template.typ` とも非表示。`templates/paper.typ` は表紙ページが無いため、受け取って何も出力しない）。本文側のページ番号表示には影響しない。`cover` 引数と同様、未指定時は引数自体を渡さず既存テンプレートとの互換を保つ。
 * **改版履歴ページ**（[#56](https://github.com/tokudiro/text-compositor/issues/56)）: `document.revision_history`に版数・日付・改版内容（任意で担当）のリストを書くと、表紙と目次の間に、改版履歴を表にした独立した1ページを挿入する。
   * **記法**: `revision_history:`は`version`/`date`/`description`/`author`のキーを持つ辞書のリスト。すべて省略可能で、省略した項目は空欄。1行に少なくとも1つの値が必要。未知のキーは、綴りミスが黙って無視されるのを避けるためエラーにする（9章のFail-fast方針）。値は文字列として扱い、YAMLの日付・数値は文字列化する。`author`の列は、いずれかの行に値があるときだけ出す。
