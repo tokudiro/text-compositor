@@ -224,7 +224,8 @@ def _render_markdown_chapter(ch_dict, ch_file, inputs_dir, renderer, current_lan
     warn_missing_glyphs(md_text, md_path)   # フォントに無い文字（□で出る）の警告（#376）
     chapter_typst = renderer.render_chapter(
         md_text, filepath=md_path,
-        drop_leading_title=is_first_chapter and cover_mode in ('replace', 'none'))
+        # 真偽値ではなくcover_modeを渡す。noneとreplaceで、外したことの知らせの文面を変えるため（#631）
+        drop_leading_title=cover_mode if is_first_chapter and cover_mode in ('replace', 'none') else False)
     front_matter = renderer.front_matter
 
     # front-matterのpaper_size/landscapeは、config.yamlのチャプター個別設定より弱い
