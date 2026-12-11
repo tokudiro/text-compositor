@@ -13,6 +13,7 @@
   cover: true,
   cover_page_number: false,
   toc: false,
+  toc_depth: none, // 目次に載せる見出しの深さ（#633）。noneなら、すべての深さ
   revision_history: none,
   abstract: none, // 論文形式のテンプレート（paper.typ）用。ここでは受け取るだけで何も出さない（#64）
   graphviz: true,
@@ -137,7 +138,7 @@
       #text(18pt, weight: "bold")[目次]
     ]
     v(1.5em)
-    outline(title: none, indent: auto)
+    outline(title: none, indent: auto, depth: toc_depth)
     pagebreak()
   }
 
