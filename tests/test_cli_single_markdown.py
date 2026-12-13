@@ -105,12 +105,12 @@ class TestBuildSingleMarkdown:
     def test_a_missing_file_and_an_unknown_template_fail_with_exit_code_1(self, tmp_path, calls, monkeypatch, capsys):
         with pytest.raises(SystemExit) as e:
             self.run(tmp_path, str(tmp_path / "nope.md"), monkeypatch=monkeypatch)
-        assert e.value.code == 1 and "Markdown file not found" in capsys.readouterr().out
+        assert e.value.code == 1 and "Markdownファイルが見つかりません" in capsys.readouterr().out
         md = tmp_path / "note.md"
         md.write_text("# T\n", encoding="utf-8")
         with pytest.raises(SystemExit) as e:
             self.run(tmp_path, str(md), "-t", "nosuch", monkeypatch=monkeypatch)
-        assert e.value.code == 1 and "Unknown template" in capsys.readouterr().out
+        assert e.value.code == 1 and "テンプレートが不明です" in capsys.readouterr().out
         assert calls == []
 
 

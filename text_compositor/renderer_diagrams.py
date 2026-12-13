@@ -11,7 +11,7 @@ import subprocess
 from text_compositor.layout_blocks import LayersMatch
 import hashlib
 import tempfile
-from text_compositor import bizmodel_render, cetz_render, diagnostics, flowchart_render, graphviz_render, host_renderers, pikchr_render, plantuml_include, structurizr_include, sysml_render, svg_trim, vega_render, wavedrom_render, bytefield_render
+from text_compositor import bizmodel_render, cetz_render, diagnostics, flowchart_render, i18n, graphviz_render, host_renderers, pikchr_render, plantuml_include, structurizr_include, sysml_render, svg_trim, vega_render, wavedrom_render, bytefield_render
 from text_compositor.deps import D2_RELEASE, MERMAID_JS_SHA256, VEGA_JS_SHA256, VEGA_LITE_JS_SHA256, WAVEDROM_JS_SHA256, WAVEDROM_SKIN_SHA256, BYTEFIELD_JS_SHA256, PLANTUML_JAR_SHA256, STRUCTURIZR_CLI_SHA256, _system_d2_version, bundled_d2_bin, bundled_java_bin, bundled_plantuml_jar, bundled_structurizr_cli_lib, ensure_d2_binary, ensure_sysml_binary, bundled_sysml_bin, find_system_sysml, ensure_mermaid_js, ensure_vega_js, ensure_wavedrom_js, ensure_bytefield_js, ensure_plantuml_jar, ensure_structurizr_cli, ensure_temurin_jre, find_system_d2, find_system_java
 from text_compositor.env_check import _check_d2, _check_isolated_env, _check_plantuml, _check_structurizr
 from text_compositor.log import _error, _hint, _log_info, _log_verbose
@@ -1281,7 +1281,7 @@ class DiagramMixin:
         """`inputs.sysml_model`のファイル群を、初回だけ読む（#670）。"""
         if self._sysml_model is None:
             if self.sysml_model is None:
-                raise sysml_render.SysmlError('view="..." needs an external model: set inputs.sysml_model in the config.')
+                raise sysml_render.SysmlError(i18n.t("sysml.needs_model"))
             self._sysml_model = sysml_render.model_files(self.sysml_model, self.base_dir)
             dependencies = getattr(self, "dependencies", None)
             if dependencies is not None:   # HTML（Obunzu）では、モデルを保存し直すと、表示が更新される

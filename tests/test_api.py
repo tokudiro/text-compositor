@@ -154,7 +154,7 @@ class TestFailures:
     def test_missing_markdown_is_reported_not_raised(self, session, tmp_path):
         result = session.build(str(tmp_path / "none.md"), str(tmp_path / "o.pdf"))
         assert not result.ok and result.pdf_path is None
-        assert result.errors and "not found" in result.errors[0].message
+        assert result.errors and "見つかりません" in result.errors[0].message
 
     def test_unknown_template_is_reported(self, session, tmp_path):
         md = tmp_path / "doc.md"
@@ -225,7 +225,7 @@ class TestFailures:
         monkeypatch.setattr(time, "sleep", lambda s: None)
         result = session.build(str(md), str(tmp_path / "o.pdf"), plugins=PLAIN)
         assert not result.ok
-        assert any("Cannot write the PDF" in d.message for d in result.errors)
+        assert any("PDFを書き出せません" in d.message for d in result.errors)
         assert [n for n in os.listdir(str(tmp_path)) if n.startswith(".tmp-")] == []
 
 

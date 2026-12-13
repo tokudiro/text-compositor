@@ -202,3 +202,64 @@ def test_cli_lang_option_rejects_unknown_language(capsys):
 def test_cli_without_lang_keeps_the_default(capsys):
     i18n.set_default("en")
     assert "cannot be given together" in _cli_error(["-q", "-v"], capsys)
+
+
+# -- 英語だけだった文を、日本語でも出す（#722） --------------------------------------------
+
+# 文を、すべて`i18n.t`で出すようにしたモジュール。段階的に増やす（#722）
+TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py")
+_DIAGNOSTIC_CALLS = {"_error", "_warn", "_hint", "_log_info", "_log_verbose", "_log_success",
+                     "error", "warning", "hint", "info", "emit"}
+
+
+def _literal_text(node):
+    """文字列リテラル（f文字列は、埋め込み以外の部分）。リテラルでなければ、None。"""
+    import ast
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        return "".join(v.value for v in node.values if isinstance(v, ast.Constant))
+    return None
+
+
+@pytest.mark.parametrize("name", TRANSLATED_MODULES)
+def test_translated_modules_write_no_message_outside_the_catalog(name):
+    """付け替えたモジュールで、エラー・警告・進捗の文を、コードに直接書いていない（文の一覧表を通す）。
+    `[{status}] {name}: {message}`のような、記号と引数だけの文は、言語に関わらないため、許す。"""
+    import ast
+    import pathlib
+    import re
+    import text_compositor
+    path = pathlib.Path(text_compositor.__file__).parent / name
+    found = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        func = node.func
+        called = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
+        if called not in _DIAGNOSTIC_CALLS:
+            continue
+        if isinstance(func, ast.Attribute) and not (isinstance(func.value, ast.Name) and func.value.id == "diagnostics"):
+            continue
+        text = _literal_text(node.args[0])
+        if text is not None and re.search(r"[A-Za-z぀-ヿ一-鿿]", text):
+            found.append(f"{name}:{node.lineno}: {text!r}")
+    assert found == []
+
+
+def test_the_api_reports_a_missing_file_in_the_requested_language(tmp_path):
+    missing = str(tmp_path / "nope.md")
+    ja = render_html(missing, plugins=PLAIN).errors[0]
+    en = render_html(missing, plugins=PLAIN, lang="en").errors[0]
+    assert ja.message.startswith("ファイルが見つかりません: ") and en.message.startswith("File not found: ")
+
+
+def test_the_cli_progress_follows_the_language(tmp_path, capsys, monkeypatch):
+    from text_compositor import build
+    monkeypatch.setattr(build, "_load_project_config", lambda path: (str(tmp_path), {}, None))
+    monkeypatch.setattr(build, "_output_pdf_path", lambda project_dir, config: str(tmp_path / "none.pdf"))
+    build._clean_one("text-compositor.config.yaml", include_cache=False)
+    assert "0件を削除しました" in capsys.readouterr().out
+    with i18n.use("en"):
+        build._clean_one("text-compositor.config.yaml", include_cache=False)
+    assert "Cleaned 0 item(s)" in capsys.readouterr().out

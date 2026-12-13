@@ -111,7 +111,7 @@ class TestApi:
     def test_a_missing_file_is_a_failed_result_not_an_exception(self, tmp_path):
         result = render_html(str(tmp_path / "nope.md"))
         assert not result.ok and result.html_path is None
-        assert result.errors and "not found" in result.errors[0].message
+        assert result.errors and "見つかりません" in result.errors[0].message
 
     def test_an_unsupported_file_type_is_an_error_that_says_what_can_be_opened(self, tmp_path):
         other = tmp_path / "data.bin"

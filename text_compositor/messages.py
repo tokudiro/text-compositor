@@ -203,4 +203,128 @@ MESSAGES = {
         "ja": "--config-list {path} に有効なconfigパスがありません。",
         "en": "--config-list {path} has no valid config path.",
     },
+
+    # -- 変換の入口（api.py。Python API・ワーカー・コマンドラインで共通）（#722） --------------------
+    "file.markdown_not_found": {
+        "ja": "Markdownファイルが見つかりません: {path}",
+        "en": "Markdown file not found: {path}",
+    },
+    "file.not_found": {
+        "ja": "ファイルが見つかりません: {path}",
+        "en": "File not found: {path}",
+    },
+    "api.session_closed": {
+        "ja": "セッションは閉じています。",
+        "en": "The session is closed.",
+    },
+    "api.build_aborted": {
+        "ja": "ビルドを中断しました（終了コード {code}）。",
+        "en": "The build was aborted (exit code {code}).",
+    },
+    "api.conversion_aborted": {
+        "ja": "変換を中断しました（終了コード {code}）。",
+        "en": "The conversion was aborted (exit code {code}).",
+    },
+    "api.unexpected_error": {
+        "ja": "想定外のエラーです: {error}",
+        "en": "Unexpected error: {error}",
+    },
+    "api.sysml_model_unreadable": {
+        "ja": "{path} の inputs.sysml_model を読めません: {error}",
+        "en": "Could not read inputs.sysml_model from {path}: {error}",
+    },
+    "sysml.needs_model": {
+        "ja": 'view="..." には、外部のモデルが要ります。configに inputs.sysml_model を書いてください。',
+        "en": 'view="..." needs an external model: set inputs.sysml_model in the config.',
+    },
+    "github.not_exportable": {
+        "ja": "「{name}」は書き出せません。書き出せるのは、Markdown（.md）と .sysml のファイルだけです。",
+        "en": "'{name}' cannot be exported: only Markdown (.md) and .sysml files can.",
+    },
+    "github.overwrite_source": {
+        "ja": "書き出し先が、元のファイルと同じです。別の名前にしてください。",
+        "en": "The output would overwrite the source file. Choose another name.",
+    },
+    "github.diagram_failed": {
+        "ja": "SysMLの図を変換できませんでした",
+        "en": "SysML diagram failed to convert",
+    },
+    "github.no_sysml_fence": {
+        "ja": "このファイルには sysml のフェンスが無いため、出力は元のファイルと同じです。",
+        "en": "There is no sysml fence in this file, so the output is the same as the source.",
+    },
+
+    # -- コマンドライン（build.py）：進捗とエラー（#722） ---------------------------------------
+    "cli.removed": {
+        "ja": "削除しました: {path}",
+        "en": "Removed: {path}",
+    },
+    "cli.cleaned": {
+        "ja": "{count}件を削除しました: {path}",
+        "en": "Cleaned {count} item(s): {path}",
+    },
+    "cli.wrote": {
+        "ja": "書き出しました: {path}",
+        "en": "Wrote {path}",
+    },
+    "cli.error.unknown_template": {
+        "ja": "テンプレートが不明です: {template}（{expected}、または .typ ファイルのパスを指定してください）",
+        "en": "Unknown template: {template} (expected {expected}, or the path of a .typ file)",
+    },
+    "cli.error.permission_denied": {
+        "ja": ("書き込めません: {path}。作業用のフォルダ（.text-compositor/）は原稿の隣に作り、PDFは出力先に書き出します。"
+               "どちらも、書き込める場所である必要があります。"),
+        "en": ("Permission denied: {path}. The work folder (.text-compositor/) is created next to the "
+               "manuscript, and the PDF is written to the output path; both must be writable."),
+    },
+    "cli.error.no_config": {
+        "ja": "--config の指定が無く、カレントディレクトリに text-compositor.config.yaml/.json もありません。",
+        "en": "--config not specified, and no text-compositor.config.yaml/.json found in the current directory.",
+    },
+    "cli.error.build_crashed": {
+        "ja": "ビルドが異常終了しました: {error}",
+        "en": "Build crashed: {error}",
+    },
+    "cli.watching": {
+        "ja": "変更を監視しています...（Ctrl+Cで終了）",
+        "en": "Watching for changes... (Ctrl+C to stop)",
+    },
+    "cli.change_detected": {
+        "ja": "変更を検知しました（{files}）。再ビルドします...",
+        "en": "Change detected ({files}); rebuilding...",
+    },
+    "cli.watch_stopped": {
+        "ja": "監視を終了しました。",
+        "en": "Watch stopped.",
+    },
+
+    # -- Typstのコンパイル（compiler.py）（#722）。Typstの文そのものは、原文のまま ---------------
+    "compile.generated": {
+        "ja": "PDFを生成しました: {path}",
+        "en": "Generated PDF: {path}",
+    },
+    "compile.failed": {
+        "ja": "コンパイルに失敗しました: {error}",
+        "en": "Compile failed: {error}",
+    },
+    "compile.failed_detail": {
+        "ja": "コンパイルに失敗しました:\n{detail}",
+        "en": "Compile failed:\n{detail}",
+    },
+    "compile.typst_warning": {
+        "ja": "Typstの警告: {message}",
+        "en": "Typst: {message}",
+    },
+    "compile.cannot_write_pdf": {
+        "ja": "PDFを書き出せません（ほかのプログラムで開いていませんか）: {path}（{error}）",
+        "en": "Cannot write the PDF (is it open in another program?): {path} ({error})",
+    },
+    "compile.execution_failed": {
+        "ja": "実行に失敗しました: {error}",
+        "en": "Execution failed: {error}",
+    },
+    "compile.keep_temp": {
+        "ja": "--keep-temp: 中間ファイルを残します（{typ}、{template}）",
+        "en": "--keep-temp: keeping intermediate files ({typ}, {template})",
+    },
 }
