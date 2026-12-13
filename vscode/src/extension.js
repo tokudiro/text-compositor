@@ -12,6 +12,7 @@ const model = require('./preview-model');
 const { isObunzuDirectory, readLocation } = shared('obunzu-location');
 const { resolveWorkerLaunch } = shared('python');
 const { WorkerClient } = shared('worker-client');
+const githubExport = shared('github-export');
 
 const RENDER_EVENTS = ['render_mermaid', 'render_vega', 'render_wavedrom', 'render_bytefield'];
 const SEVERITY = {
@@ -33,6 +34,7 @@ function activate(extensionContext) {
   context.subscriptions.push(
     diagnostics,
     vscode.commands.registerCommand('obunzu.openPreview', openPreview),
+    vscode.commands.registerCommand('obunzu.exportGithub', exportForGithub),
     vscode.workspace.onDidSaveTextDocument((document) => {
       if (preview?.watches(document.uri.fsPath)) void preview.refresh();
     }),
@@ -67,7 +69,7 @@ function findObunzu() {
   return recorded && isObunzuDirectory(recorded.directory) ? recorded : null;
 }
 
-async function askForObunzu(uri) {
+async function askForObunzu(uri, retry = openPreview) {
   const choose = 'フォルダを指定';
   const answer = await vscode.window.showErrorMessage(
     'Obunzuが見つかりません。Obunzu Markdown Viewer（配布版）を一度起動するか、展開したフォルダを指定してください。', choose);
@@ -79,7 +81,7 @@ async function askForObunzu(uri) {
     return;
   }
   await vscode.workspace.getConfiguration('obunzu').update('directory', picked[0].fsPath, vscode.ConfigurationTarget.Global);
-  await openPreview(uri);
+  await retry(uri);
 }
 
 function getWorker(obunzu) {
@@ -118,6 +120,35 @@ async function openPreview(uri) {
   if (!preview) preview = new Preview(obunzu);
   else preview.panel.reveal(undefined, true);
   await preview.show(editor, obunzu);
+}
+
+/** SysMLの図を`mermaid`にした、GitHub向けのMarkdownを書き出す（#704）。原稿は変えない。 */
+async function exportForGithub(uri) {
+  const target = uri ?? vscode.window.activeTextEditor?.document.uri;
+  if (target?.scheme !== 'file' || !githubExport.isExportable(target.fsPath)) {
+    void vscode.window.showInformationMessage('Markdownか`.sysml`のファイルを開いてから、実行してください。');
+    return;
+  }
+  const obunzu = findObunzu();
+  if (!obunzu) return askForObunzu(target, exportForGithub);
+  const document = vscode.workspace.textDocuments.find((each) => samePath(each.uri.fsPath, target.fsPath));
+  if (document?.isDirty) await document.save();   // 書き出すのは、保存された内容
+  const options = githubExport.saveDialogOptions(target.fsPath);
+  const output = await vscode.window.showSaveDialog({
+    title: options.title, defaultUri: vscode.Uri.file(options.defaultPath), filters: { Markdown: ['md'] } });
+  if (!output) return;
+  let shown;
+  try {
+    shown = githubExport.resultMessage(await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Window, title: 'Obunzu: 書き出し中' },
+      () => getWorker(obunzu).exportGithub(target.fsPath, output.fsPath)));
+  } catch (error) {
+    shown = { ok: false, message: '書き出せませんでした。', detail: error.message };
+  }
+  const text = [`Obunzu: ${shown.message}`, shown.detail].filter(Boolean).join('\n');
+  if (!shown.ok) void vscode.window.showErrorMessage(text);
+  else if (shown.warned) void vscode.window.showWarningMessage(text);
+  else void vscode.window.showInformationMessage(text);
 }
 
 class Preview {

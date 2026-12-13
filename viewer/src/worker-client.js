@@ -95,6 +95,16 @@ class WorkerClient {
   }
 
   /**
+   * `sysml`の図を`mermaid`にした、GitHub向けのMarkdownを書き出す（#704）。変換の失敗は、結果（ok: false）で返す。
+   * @returns {Promise<{ok: boolean, output: string|null, diagnostics: object[]}>}
+   */
+  async exportGithub(path, output) {
+    const response = await this._request('export_github', { path, output });
+    if (response.error) throw new WorkerProtocolError(response.error.code ?? 'error', response.error.message ?? '');
+    return { ok: response.ok === true, output: response.output ?? null, diagnostics: response.diagnostics ?? [] };
+  }
+
+  /**
    * 文書（`doc`。Viewerではタブの番号）を開く（#284）。結果は`renderHtml`と同じ。以後、自動更新が入っている間は、
    * 原稿と参照ファイルの変更を、ワーカーが監視し、変換し直した結果を`onEvent`の`rendered`で知らせる。
    * @param {{doc: string, path: string} & object} params `path`以外は、`renderHtml`と同じ

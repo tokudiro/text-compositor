@@ -23,6 +23,7 @@ Deleting the Obunzu folder does not remove the extension. Uninstall it as above 
 ## Usage
 
 - Besides the icon at the top right of the editor, you can open it from the right-click menu of the editor or the file list (Markdown and diagram files).
+- "Obunzu: GitHub用に書き出す" (export for GitHub) in the right-click menu writes `name.github.md`, with SysML diagrams converted to `mermaid` (Markdown and `.sysml`). The source is not changed.
 - The preview updates when you save the file.
 - The preview follows the editor when you scroll.
 - Double-click in the preview to jump to the matching line in the editor.

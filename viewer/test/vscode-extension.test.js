@@ -104,9 +104,13 @@ test('右クリックとアイコンは、Obunzuの「文」と「図」の拡�
   const { openDialogFilters } = require('../src/targets');
   const expected = openDialogFilters().filter((f) => f.name === 'Markdown' || f.name.startsWith('図')).flatMap((f) => f.extensions);
   for (const items of Object.values(menus)) {
-    const listed = items[0].when.match(/\/\^\\\.\((.*)\)\$\/i/)[1].split('|');
-    assert.deepStrictEqual(listed.sort(), [...expected].sort());
+    const listed = (command) => items.find((item) => item.command === command)?.when.match(/\/\^\\\.\((.*)\)\$\/i/)[1].split('|');
+    assert.deepStrictEqual(listed('obunzu.openPreview').sort(), [...expected].sort());
+    // 「GitHub用に書き出す」（#704）は、右クリックにだけ、変換できる拡張子で出る
+    const { isExportable } = require('../src/github-export');
+    for (const ext of listed('obunzu.exportGithub') ?? []) assert.ok(isExportable(`a.${ext}`), ext);
   }
+  assert.ok(menus['editor/context'].some((item) => item.command === 'obunzu.exportGithub'));
 });
 
 test('拡張のバージョンは、Obunzuと同じ', () => {
