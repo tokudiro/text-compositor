@@ -8,6 +8,7 @@
 
 const { spawn } = require('node:child_process');
 const readline = require('node:readline');
+const { tr } = require('./i18n');
 
 class WorkerError extends Error {
   constructor(message, options) {
@@ -183,7 +184,7 @@ class WorkerClient {
   }
 
   _request(method, params) {
-    if (this._disposed) return Promise.reject(new WorkerError('ワーカーは、すでに終了しています。'));
+    if (this._disposed) return Promise.reject(new WorkerError(tr('ワーカーは、すでに終了しています。', 'The worker has already exited.')));
     // 依頼は、直列に処理する。前の依頼が失敗しても、次の依頼は、続けて処理する。
     const run = () => this._send(method, params);
     const result = this._queue.then(run, run);
@@ -199,7 +200,7 @@ class WorkerClient {
       const timer = setTimeout(() => {
         this._pending.delete(id);
         this._discard(proc);
-        reject(new WorkerError(`ワーカーが ${Math.round(this._requestTimeoutMs / 1000)} 秒以内に応答しませんでした。`));
+        reject(new WorkerError(tr(`ワーカーが ${Math.round(this._requestTimeoutMs / 1000)} 秒以内に応答しませんでした。`, `The worker did not respond within ${Math.round(this._requestTimeoutMs / 1000)} seconds.`)));
       }, this._requestTimeoutMs);
       this._pending.set(id, {
         resolve: (value) => { clearTimeout(timer); resolve(value); },
@@ -209,14 +210,14 @@ class WorkerClient {
     try {
       proc.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     } catch (error) {
-      this._pending.get(id)?.reject(new WorkerError('ワーカーへの書き込みに失敗しました。' + this._tail(), { cause: error }));
+      this._pending.get(id)?.reject(new WorkerError(tr('ワーカーへの書き込みに失敗しました。', 'Writing to the worker failed.') + this._tail(), { cause: error }));
       this._pending.delete(id);
     }
     return response;
   }
 
   _ensureStarted() {
-    if (this._disposed) return Promise.reject(new WorkerError('ワーカーは、すでに終了しています。'));
+    if (this._disposed) return Promise.reject(new WorkerError(tr('ワーカーは、すでに終了しています。', 'The worker has already exited.')));
     if (this._ready && this.isRunning) return this._ready;
     this._ready = this._start();
     // 起動に失敗しても、未処理の拒否として扱われないようにする（呼び出し側が、await して受け取る）
@@ -236,7 +237,7 @@ class WorkerClient {
           windowsHide: true,
         });
       } catch (error) {
-        reject(new WorkerError(`ワーカーを起動できませんでした（${file}）: ${error.message}`, { cause: error }));
+        reject(new WorkerError(tr(`ワーカーを起動できませんでした（${file}）: ${error.message}`, `Could not start the worker (${file}): ${error.message}`), { cause: error }));
         return;
       }
       this._proc = proc;
@@ -248,12 +249,13 @@ class WorkerClient {
 
       const startTimer = setTimeout(() => {
         this._discard(proc);
-        settle(reject, new WorkerError(`ワーカーが ${Math.round(this._startTimeoutMs / 1000)} 秒以内に準備できませんでした。${this._tail()}`));
+        settle(reject, new WorkerError(tr(`ワーカーが ${Math.round(this._startTimeoutMs / 1000)} 秒以内に準備できませんでした。`,
+          `The worker was not ready within ${Math.round(this._startTimeoutMs / 1000)} seconds.`) + this._tail()));
       }, this._startTimeoutMs);
 
       proc.stdin.on('error', () => { /* 終了したワーカーへの書き込み。終了は、'exit'で扱う */ });
       proc.on('error', (error) => {
-        settle(reject, new WorkerError(`ワーカーを起動できませんでした（${file}）: ${error.message}`, { cause: error }));
+        settle(reject, new WorkerError(tr(`ワーカーを起動できませんでした（${file}）: ${error.message}`, `Could not start the worker (${file}): ${error.message}`), { cause: error }));
       });
 
       readline.createInterface({ input: proc.stdout }).on('line', (line) => {
@@ -280,8 +282,8 @@ class WorkerClient {
       });
 
       proc.on('exit', (code, signal) => {
-        const detail = code !== null ? `終了コード ${code}` : `シグナル ${signal}`;
-        const error = new WorkerError(`ワーカーが終了しました（${detail}）。${this._tail()}`);
+        const detail = code !== null ? tr(`終了コード ${code}`, `exit code ${code}`) : tr(`シグナル ${signal}`, `signal ${signal}`);
+        const error = new WorkerError(tr(`ワーカーが終了しました（${detail}）。`, `The worker exited (${detail}).`) + this._tail());
         settle(reject, error);
         // 別のワーカーへ起動し直した後に、古いワーカーの終了が届いた場合は、今のワーカーの依頼を巻き込まない
         if (this._proc === proc) {
@@ -313,7 +315,7 @@ class WorkerClient {
     const service = this._services[event];
     let reply;
     try {
-      if (!service) throw new Error(`未対応の依頼です: ${event}`);
+      if (!service) throw new Error(tr(`未対応の依頼です: ${event}`, `Unsupported request: ${event}`));
       const svg = await service(payload);
       reply = { callback, ok: true, svg };
     } catch (error) {
@@ -340,7 +342,7 @@ class WorkerClient {
 
   _tail() {
     const tail = this.stderrTail;
-    return tail ? `\n--- ワーカーの標準エラー（末尾） ---\n${tail}` : '';
+    return tail ? `\n--- ${tr('ワーカーの標準エラー（末尾）', 'worker stderr (tail)')} ---\n${tail}` : '';
   }
 }
 

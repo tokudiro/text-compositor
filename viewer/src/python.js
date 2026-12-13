@@ -9,6 +9,7 @@
 // リポジトリを直接使う開発時に、リポジトリのパスを指定する。
 
 const fs = require('node:fs');
+const { tr } = require('./i18n');
 const path = require('node:path');
 
 const PYTHON_ENV = 'TEXT_COMPOSITOR_PYTHON';
@@ -53,8 +54,8 @@ function resolveWorkerLaunch(appDir, options = {}) {
   const python = findPython(appDir, env, exists, platform);
   if (!python) {
     throw new PythonNotFoundError(
-      `Pythonが見つかりません。環境変数 ${PYTHON_ENV} に、Python実行ファイルのパスを指定してください`
-      + '（または、PATHにPythonを通してください）。');
+      tr(`Pythonが見つかりません。環境変数 ${PYTHON_ENV} に、Python実行ファイルのパスを指定してください（または、PATHにPythonを通してください）。`,
+      `Python was not found. Set the environment variable ${PYTHON_ENV} to the path of the Python executable (or add Python to PATH).`));
   }
 
   const launchEnv = {};
@@ -90,7 +91,7 @@ function findPython(appDir, env, exists, platform) {
   const fromEnv = env[PYTHON_ENV];
   if (fromEnv && fromEnv.trim()) {
     if (exists(fromEnv)) return fromEnv;
-    throw new PythonNotFoundError(`環境変数 ${PYTHON_ENV} のPythonが見つかりません: ${fromEnv}`);
+    throw new PythonNotFoundError(tr(`環境変数 ${PYTHON_ENV} のPythonが見つかりません: ${fromEnv}`, `The Python set in ${PYTHON_ENV} was not found: ${fromEnv}`));
   }
 
   for (const name of ['python.exe', path.join('bin', 'python3')]) {

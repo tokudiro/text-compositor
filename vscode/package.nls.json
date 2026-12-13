@@ -1,0 +1,6 @@
+{
+  "description": "Preview Markdown and diagrams in VS Code with the same look as Obunzu Markdown Viewer.",
+  "command.openPreview": "Obunzu: Open Preview",
+  "command.exportGithub": "Obunzu: Export for GitHub",
+  "config.directory": "The folder where you extracted Obunzu Markdown Viewer. If empty, the location Obunzu recorded when it started is used."
+}

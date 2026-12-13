@@ -98,7 +98,7 @@ With a Markdown file containing SysML diagrams, or a `.sysml` file, open, choose
 The Obunzu distribution includes a VS Code extension.
 
 1. Start Obunzu and open the settings (`Ctrl+,`) and press "拡張を入れる" (install the extension) under "VS Codeの拡張".
-2. Open a Markdown file in VS Code and run the command "Obunzu: プレビューを開く" (open preview).
+2. Open a Markdown file in VS Code and run the command "Obunzu: Open Preview".
 
 To remove it, uninstall "Obunzu Preview" in the VS Code Extensions view (`Ctrl+Shift+X`). Deleting the Obunzu folder does not remove the extension.
 

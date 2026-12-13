@@ -1,0 +1,6 @@
+{
+  "description": "Obunzu Markdown Viewerと同じ表示のプレビューを、VS Codeで出します。",
+  "command.openPreview": "Obunzu: プレビューを開く",
+  "command.exportGithub": "Obunzu: GitHub用に書き出す",
+  "config.directory": "Obunzu Markdown Viewerを展開したフォルダ。空なら、Obunzuが起動時に記録した場所を使います。"
+}

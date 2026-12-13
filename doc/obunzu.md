@@ -14,7 +14,7 @@ Obunzu Markdown Viewer (Obunzu for short) is a read-only viewer for Markdown and
 ## What it does not do
 
 - It does not edit documents or produce a PDF. Use [text-compositor](guide.md) when you need a PDF.
-- The UI is currently Japanese only.
+- The UI is currently Japanese only (the VS Code extension follows the display language of VS Code).
 - It is for Windows (64-bit). There is no build for Mac or Linux.
 
 ## Getting started
@@ -27,7 +27,7 @@ Python and the diagram tools are bundled, so there is nothing to install first. 
 ## Use it in VS Code
 
 1. Open the settings in Obunzu (`Ctrl+,`) and press "拡張を入れる" (install the extension) under "VS Codeの拡張".
-2. Open a Markdown file in VS Code and run "Obunzu: プレビューを開く" (open preview).
+2. Open a Markdown file in VS Code and run "Obunzu: Open Preview" (in 0.4.9 and earlier, "Obunzu: プレビューを開く").
 
 See the [VS Code extension](../vscode/README.md) for details.
 

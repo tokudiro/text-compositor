@@ -3,6 +3,7 @@
 // ElectronにもVS Codeにも依存しない（build-vsix.jsで、拡張にもコピーする）。
 
 const path = require('node:path');
+const { tr } = require('./i18n');
 
 const MENU_LABEL = 'GitHub用に書き出す…';
 const EXPORTABLE_RE = /\.(md|markdown|sysml)$/i;
@@ -17,16 +18,18 @@ function defaultOutput(file) {
 
 /** 保存の画面の指定。 */
 function saveDialogOptions(file) {
-  return { title: 'GitHub用に書き出す', defaultPath: defaultOutput(file), filters: [{ name: 'Markdown', extensions: ['md'] }] };
+  return { title: tr('GitHub用に書き出す', 'Export for GitHub'), defaultPath: defaultOutput(file), filters: [{ name: 'Markdown', extensions: ['md'] }] };
 }
 
 /** 変換の結果を、利用者へ見せる文にする。失敗は、行番号と理由を並べる。 */
 function resultMessage(result) {
   const lines = result.diagnostics.filter((item) => item.severity !== 'info').map((item) => (
-    [item.line ? `${item.line}行目: ${item.message}` : item.message, item.detail].filter(Boolean).join('\n')));
+    [item.line ? tr(`${item.line}行目: ${item.message}`, `Line ${item.line}: ${item.message}`) : item.message, item.detail].filter(Boolean).join('\n')));
   return {
     ok: result.ok,
-    message: result.ok ? `書き出しました: ${path.basename(result.output)}` : '書き出せませんでした。',
+    message: result.ok
+      ? tr(`書き出しました: ${path.basename(result.output)}`, `Exported: ${path.basename(result.output)}`)
+      : tr('書き出せませんでした。', 'Export failed.'),
     detail: lines.join('\n\n'),
     warned: result.diagnostics.some((item) => item.severity === 'warning'),
   };
