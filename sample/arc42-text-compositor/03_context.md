@@ -37,7 +37,7 @@ Rel(tc, browser, "Mermaidを描画させる")
 
 | 相手 | やり取りする内容 | 備考 |
 | --- | --- | --- |
-| [[書き手]] | 原稿（Markdown・図表のソース・CSV）と、`config.yaml`を渡す。PDF・HTMLと、診断（警告・エラー）を受け取る（F1〜F5） | AIが書いた草稿を、人が直す使い方も含む（`README.md`）。エラーは、原稿の行つきで返す（8.3） |
+| [[書き手]] | 原稿（Markdown・図表のソース・CSV）と、`config.yaml`を渡す。PDF・HTMLと、診断（警告・エラー）を受け取る（F1〜F5） | AIが書いた草稿を、人が直す使い方も含む（`doc/guide-ja.md`）。エラーは、原稿の行つきで返す（8.3） |
 | 読み手 | PDFを読む。ObunzuでHTMLを読む（F7） | Obunzuは、閲覧専用で、編集はしない（1.2） |
 | 開発者 | 保守とリリース。週次の部品更新の確認（8.6） | 完了の判断の前に、確認を取る（OC4） |
 | GitHub | Releaseの置き場（ZIP・ガイドのPDF）。CI（Actions）。フォント（Noto）・JRE（Temurin）・PlantUML・D2・Structurizr CLI・OpenSysMLの配布元 | 取得するURLと、SHA256は、`deps.py`に固定している（8.2） |

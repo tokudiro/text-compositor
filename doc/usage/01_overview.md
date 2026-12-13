@@ -1,6 +1,6 @@
 # 使い方ガイド
 
-`text-compositor` で `config.yaml` と原稿ファイルをどう書くかをまとめた実用ガイドです。導入手順（Pythonのセットアップ等）は `README.md` を、設計の背景や決定の経緯は `spec.md` を参照してください。
+`text-compositor` で `config.yaml` と原稿ファイルをどう書くかをまとめた実用ガイドです。導入手順（Pythonのセットアップ等）は `doc/guide-ja.md` を、設計の背景や決定の経緯は `spec.md` を参照してください。
 
 このガイド自体、`text-compositor`で複数のMarkdownファイルを1冊のPDFに組み上げています（`doc/usage/` 配下）。
 

@@ -2,7 +2,7 @@
 
 GitHub-hosted runner（`ubuntu-latest`等）には標準でGoogle Chromeが導入されている。`plugins.mermaid: true`を使うプロジェクトでも、ビルド時に既存のChromeを自動検出して再利用するため、追加のブラウザダウンロード（設定を誤ると発生しうる約700MB）は発生しない。
 
-本ツールの使い方は2通りあり（[README](../../README.md)参照）、どちらもGitHub Actions上で使える。
+本ツールの使い方は2通りあり（[詳しい説明](../guide-ja.md)参照）、どちらもGitHub Actions上で使える。
 
 - **クローンして直接叩く**（`actions/checkout`で2回チェックアウト）: `build.py`本体をそのまま呼び出す。以下の「ワークフロー例」を参照。
 - **pipインストールする**（#111）: `pip install text-compositor`（またはリリース前の最新masterを試すなら`pip install git+https://github.com/tokudiro/text-compositor.git@master`）した上で`text-compositor`コマンドを呼び出す。
@@ -19,7 +19,7 @@ GitHub-hosted runner（`ubuntu-latest`等）には標準でGoogle Chromeが導�
         run: text-compositor --config path/to/text-compositor.config.yaml
 ```
 
-GitHub-hosted runnerはMicrosoft Store版Pythonの制約（[README](../../README.md)の注意書き参照）とは無関係なので、この方式でも`pip install`だけで問題なく動く（`pipx`/`venv`によるインストール先の分離はローカルWindows環境向けの注意で、CI環境では必須ではない）。
+GitHub-hosted runnerはMicrosoft Store版Pythonの制約（[詳しい説明](../guide-ja.md)の注意書き参照）とは無関係なので、この方式でも`pip install`だけで問題なく動く（`pipx`/`venv`によるインストール先の分離はローカルWindows環境向けの注意で、CI環境では必須ではない）。
 
 ## ワークフロー例: ツールとドキュメントを別リポジトリのまま使う（クローン方式）
 
