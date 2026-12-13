@@ -96,3 +96,67 @@ def test_a_single_markdown_uses_the_model_of_the_neighbor_config(tools, tmp_path
     assert "diagram-sysml" in (tmp_path / "out.html").read_text(encoding="utf-8")
     names = {Path(p).name for p in result.dependencies}
     assert {"drone.sysml", "views.sysml", "text-compositor.config.yaml"} <= names, names
+
+
+# --- 複数のビュー（#717）と、フェンスの積み上げ（#718）。実物で、図の数・名前・診断の行を確かめる ---
+
+_STATES = """package Blinky {
+    private import StandardViewDefinitions::*;
+    state def Cycle {
+        entry; then off;
+        state off;
+        state on;
+        transition first off then on;
+        transition first on then off;
+    }
+    view cycle : StateTransitionView { expose Blinky::Cycle::**; }
+}"""
+
+
+def _html(tmp_path, monkeypatch, tools, markdown):
+    """原稿をHTMLにして、(結果, 図のaltの一覧)を返す。"""
+    monkeypatch.setenv(deps.BUNDLED_SYSML_BIN_ENV, tools[0])
+    source = tmp_path / "doc.md"
+    source.write_text(markdown, encoding="utf-8")
+    result = api.render_html(str(source), str(tmp_path / "out.html"), plugins={"sysml": True}, cache_dir=str(tmp_path / "cache"))
+    html = (tmp_path / "out.html").read_text(encoding="utf-8") if result.ok else ""
+    return result, re.findall(r'<img[^>]*alt="([^"]*)"', html)
+
+
+def test_several_views_of_one_fence_are_drawn_in_declaration_order(tools, tmp_path, monkeypatch):
+    model = _STATES.replace("view cycle", "view second : StateTransitionView { expose Blinky::Cycle::**; }\n    view cycle")
+    result, alts = _html(tmp_path, monkeypatch, tools, f"```sysml\n{model}\n```\n")
+    assert result.ok, [d.message for d in result.diagnostics]
+    assert alts == ["Blinky::second", "Blinky::cycle"]
+
+
+def test_fences_with_different_packages_are_stacked(tools, tmp_path, monkeypatch):
+    definitions = _STATES.split("    view cycle")[0] + "}"
+    views = "package Views {\n    private import StandardViewDefinitions::*;\n    view modes : StateTransitionView { expose Blinky::Cycle::**; }\n}"
+    result, alts = _html(tmp_path, monkeypatch, tools, f"```sysml\n{definitions}\n```\n\n文章\n\n```sysml\n{views}\n```\n")
+    assert result.ok, [d.message for d in result.diagnostics]
+    assert alts == ["Views::modes"]   # 定義だけの1つ目は、何も出さない
+
+
+def test_a_package_declared_in_two_fences_is_merged(tools, tmp_path, monkeypatch):
+    definitions = _STATES.split("    view cycle")[0] + "}"
+    views = "package Blinky {\n    private import StandardViewDefinitions::*;\n    view modes : StateTransitionView { expose Blinky::Cycle::**; }\n}"
+    result, alts = _html(tmp_path, monkeypatch, tools, f"```sysml\n{definitions}\n```\n\n```sysml\n{views}\n```\n")
+    assert result.ok, [d.message for d in result.diagnostics]
+    assert alts == ["Blinky::modes"]
+
+
+def test_an_error_in_a_merged_fence_is_reported_at_its_own_line(tools, tmp_path, monkeypatch):
+    definitions = _STATES.split("    view cycle")[0] + "}"
+    views = "package Blinky {\n    private import StandardViewDefinitions::*;\n    view modes : StateTransitionView { expose Blinky::Nothing::**; }\n}"
+    markdown = f"```sysml\n{definitions}\n```\n\n```sysml\n{views}\n```\n"
+    result, _ = _html(tmp_path, monkeypatch, tools, markdown)
+    assert not result.ok
+    line = markdown.split("\n").index("    view modes : StateTransitionView { expose Blinky::Nothing::**; }") + 1
+    assert any(d.line == line for d in result.diagnostics), [(d.line, d.message) for d in result.diagnostics]
+
+
+def test_fences_without_any_view_give_a_warning_and_no_figure(tools, tmp_path, monkeypatch):
+    result, alts = _html(tmp_path, monkeypatch, tools, "```sysml\npackage A { part def X; }\n```\n\n```sysml\npackage B { part def Y; }\n```\n")
+    assert result.ok and alts == []
+    assert any("declare no view" in d.message for d in result.diagnostics if d.severity == "warning")
