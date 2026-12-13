@@ -2,8 +2,6 @@
 
 [日本語](#日本語) | [English](#english)
 
-![3種類の図を1つの原稿に混ぜたPDFの例 / Example PDF mixing three kinds of diagrams](https://raw.githubusercontent.com/tokudiro/text-compositor/master/doc/images/mixed-demo.png)
-
 ## 日本語
 
 図入りのMarkdownを1冊のPDFにするtext-compositorと、すばやく見る閲覧ビューアObunzuです。
