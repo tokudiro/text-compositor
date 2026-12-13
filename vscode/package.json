@@ -1,7 +1,7 @@
 {
   "name": "obunzu-preview",
   "displayName": "Obunzu Preview",
-  "description": "Obunzu Markdown Viewerと同じ表示のプレビューを、VS Codeで出します。",
+  "description": "%description%",
   "version": "0.4.9",
   "publisher": "tokudiro",
   "license": "MIT",
@@ -17,12 +17,12 @@
     "commands": [
       {
         "command": "obunzu.openPreview",
-        "title": "Obunzu: プレビューを開く",
+        "title": "%command.openPreview%",
         "icon": "$(open-preview)"
       },
       {
         "command": "obunzu.exportGithub",
-        "title": "Obunzu: GitHub用に書き出す"
+        "title": "%command.exportGithub%"
       }
     ],
     "menus": {
@@ -65,7 +65,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Obunzu Markdown Viewerを展開したフォルダ。空なら、Obunzuが起動時に記録した場所を使います。"
+          "markdownDescription": "%config.directory%"
         }
       }
     }

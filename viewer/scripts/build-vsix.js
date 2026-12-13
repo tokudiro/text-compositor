@@ -15,7 +15,7 @@ const repoDir = path.resolve(viewerDir, '..');
 const extensionDir = path.join(repoDir, 'vscode');
 
 // vscode/src/が`shared(...)`で読むモジュール。足したら、ここにも足す（viewer/test/vscode-extension.test.jsが確かめる）
-const SHARED = ['github-export.js', 'mermaid-host.js', 'obunzu-location.js', 'python.js', 'worker-client.js'];
+const SHARED = ['github-export.js', 'i18n.js', 'mermaid-host.js', 'obunzu-location.js', 'python.js', 'worker-client.js'];
 
 const TAR = process.platform === 'win32' && process.env.SystemRoot
   ? path.join(process.env.SystemRoot, 'System32', 'tar.exe')
@@ -34,12 +34,15 @@ const CONTENT_TYPES = `<?xml version="1.0" encoding="utf-8"?>
 const escapeXml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function manifest(pkg) {
+  // `package.json`の`%鍵%`は、VS Codeが置き換える。マニフェストは置き換えられないため、英語を入れる
+  const nls = JSON.parse(fs.readFileSync(path.join(extensionDir, 'package.nls.json'), 'utf8'));
+  const text = (value) => String(value).replace(/^%(.+)%$/, (all, key) => nls[key] ?? all);
   return `<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
     <Identity Language="en-US" Id="${escapeXml(pkg.name)}" Version="${escapeXml(pkg.version)}" Publisher="${escapeXml(pkg.publisher)}"/>
-    <DisplayName>${escapeXml(pkg.displayName)}</DisplayName>
-    <Description xml:space="preserve">${escapeXml(pkg.description)}</Description>
+    <DisplayName>${escapeXml(text(pkg.displayName))}</DisplayName>
+    <Description xml:space="preserve">${escapeXml(text(pkg.description))}</Description>
     <Properties>
       <Property Id="Microsoft.VisualStudio.Code.Engine" Value="${escapeXml(pkg.engines.vscode)}"/>
       <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="${escapeXml(pkg.extensionKind.join(','))}"/>
@@ -63,7 +66,7 @@ function buildVsix(outFile, version) {
   try {
     const target = path.join(stage, 'extension');
     for (const name of ['src', 'media']) fs.cpSync(path.join(extensionDir, name), path.join(target, name), { recursive: true });
-    for (const name of ['README.md', 'README-ja.md']) fs.copyFileSync(path.join(extensionDir, name), path.join(target, name));
+    for (const name of ['README.md', 'README-ja.md', 'package.nls.json', 'package.nls.ja.json']) fs.copyFileSync(path.join(extensionDir, name), path.join(target, name));
     fs.copyFileSync(path.join(repoDir, 'LICENSE'), path.join(target, 'LICENSE.txt'));
     fs.mkdirSync(path.join(target, 'shared'));
     for (const name of SHARED) fs.copyFileSync(path.join(viewerDir, 'src', name), path.join(target, 'shared', name));

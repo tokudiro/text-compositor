@@ -6,6 +6,7 @@ const { fileURLToPath } = require('node:url');
 const shared = require('./shared');
 
 const { INITIALIZE } = shared('mermaid-host');
+const { tr } = shared('i18n');
 
 /** 生成したHTMLから、差し替える部分（スタイルと本文）を取り出す。 */
 function splitHtml(html) {
@@ -51,7 +52,7 @@ function renderRequest(event, payload) {
     case 'render_bytefield':
       return { kind: 'bytefield', libs: [payload.js.bytefield], prepare: '', expression: call([payload.source]) };
     default:
-      throw new Error(`未対応の依頼です: ${event}`);
+      throw new Error(tr(`未対応の依頼です: ${event}`, `Unsupported request: ${event}`));
   }
 }
 
@@ -76,7 +77,7 @@ function groupDiagnostics(diagnostics, source) {
  * `'unsafe-eval'`は、Vegaの描画に要る。原稿のHTMLは`innerHTML`で入れるため、原稿の中のスクリプトは動かない
  * （インラインのスクリプト・イベント属性は、このCSPが拒否する）。
  */
-function shellHtml({ nonce, cspSource, scriptUri }) {
+function shellHtml({ nonce, cspSource, scriptUri, language = 'ja' }) {
   const csp = [
     "default-src 'none'",
     `img-src ${cspSource} data:`,
@@ -86,7 +87,7 @@ function shellHtml({ nonce, cspSource, scriptUri }) {
     `script-src 'nonce-${nonce}' 'unsafe-eval'`,
   ].join('; ');
   return `<!doctype html>
-<html lang="ja"><head><meta charset="utf-8">
+<html lang="${language}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <style>html { background: #fff; color: #222; }</style>
 <style id="document-style"></style>

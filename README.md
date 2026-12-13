@@ -57,8 +57,8 @@ Requires Python 3.12+. The Microsoft Store version of Python on Windows is not s
 
 - A read-only viewer for Windows. No Python installation needed.
 - Opens Markdown and diagram files such as `.sysml`, and updates when you save.
-- A VS Code extension shows the same preview.
-- The UI is currently Japanese only.
+- A VS Code extension shows the same preview, in English or Japanese.
+- The UI of the viewer is currently Japanese only.
 
 [Download the ZIP](https://github.com/tokudiro/text-compositor/releases/latest) and extract it.
 

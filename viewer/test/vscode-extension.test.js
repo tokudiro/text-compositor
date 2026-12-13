@@ -9,7 +9,7 @@ const path = require('node:path');
 const model = require('../../vscode/src/preview-model');
 const { isObunzuDirectory, locationFile, readLocation, writeLocation } = require('../src/obunzu-location');
 const { findCodeCommand, installCommand, installExtension } = require('../src/vscode-install');
-const { SHARED, buildVsix } = require('../scripts/build-vsix');
+const { SHARED, buildVsix, manifest } = require('../scripts/build-vsix');
 
 const temporary = (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-ext-test-'));
@@ -128,4 +128,28 @@ test('.vsixに、拡張と共通のモジュールが入る', { skip: process.pl
   assert.match(fs.readFileSync(path.join(dir, 'extension.vsixmanifest'), 'utf8'), /Version="9\.9\.9"/);
   for (const name of SHARED) assert.ok(fs.existsSync(path.join(dir, 'extension', 'shared', name)), name);
   require(path.join(dir, 'extension', 'src', 'preview-model.js'));   // 展開した形でも、共通のモジュールを読める
+});
+
+test('VS Codeの表示言語に合わせて、日本語と英語を切り替える（#708）', (t) => {
+  const { setLanguage, language, tr } = require('../src/i18n');
+  const { resultMessage } = require('../src/github-export');
+  t.after(() => setLanguage('ja'));
+  setLanguage('ja');
+  assert.strictEqual(tr('あ', 'a'), 'あ');
+  setLanguage('en-US');
+  assert.strictEqual(language(), 'en');
+  const shown = resultMessage({ ok: false, diagnostics: [{ severity: 'error', message: 'x', line: 3 }] });
+  assert.deepStrictEqual([shown.message, shown.detail], ['Export failed.', 'Line 3: x']);
+  assert.throws(() => model.renderRequest('render_x', {}), /Unsupported request/);
+  assert.match(model.shellHtml({ nonce: 'N', cspSource: 'S', scriptUri: 'U', language: language() }), /<html lang="en">/);
+});
+
+test('`package.json`の`%鍵%`は、英語と日本語の両方にある', () => {
+  const dir = path.join(__dirname, '..', '..', 'vscode');
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+  const used = [...fs.readFileSync(path.join(dir, 'package.json'), 'utf8').matchAll(/"%([\w.]+)%"/g)].map((m) => m[1]).sort();
+  assert.ok(used.length > 0);
+  assert.deepStrictEqual(Object.keys(read('package.nls.json')).sort(), used);
+  assert.deepStrictEqual(Object.keys(read('package.nls.ja.json')).sort(), used);
+  assert.ok(!manifest(read('package.json')).includes('%'), 'マニフェストには、%鍵%を残さない');
 });

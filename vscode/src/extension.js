@@ -13,6 +13,7 @@ const { isObunzuDirectory, readLocation } = shared('obunzu-location');
 const { resolveWorkerLaunch } = shared('python');
 const { WorkerClient } = shared('worker-client');
 const githubExport = shared('github-export');
+const { setLanguage, language, tr } = shared('i18n');
 
 const RENDER_EVENTS = ['render_mermaid', 'render_vega', 'render_wavedrom', 'render_bytefield'];
 const SEVERITY = {
@@ -30,6 +31,7 @@ let versionWarned = false;
 
 function activate(extensionContext) {
   context = extensionContext;
+  setLanguage(vscode.env.language);
   diagnostics = vscode.languages.createDiagnosticCollection('obunzu');
   context.subscriptions.push(
     diagnostics,
@@ -70,14 +72,14 @@ function findObunzu() {
 }
 
 async function askForObunzu(uri, retry = openPreview) {
-  const choose = 'フォルダを指定';
+  const choose = tr('フォルダを指定', 'Choose Folder');
   const answer = await vscode.window.showErrorMessage(
-    'Obunzuが見つかりません。Obunzu Markdown Viewer（配布版）を一度起動するか、展開したフォルダを指定してください。', choose);
+    tr('Obunzuが見つかりません。Obunzu Markdown Viewer（配布版）を一度起動するか、展開したフォルダを指定してください。', 'Obunzu was not found. Start Obunzu Markdown Viewer (the distributed ZIP) once, or choose the folder you extracted it to.'), choose);
   if (answer !== choose) return;
-  const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: 'Obunzuのフォルダを選ぶ' });
+  const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: tr('Obunzuのフォルダを選ぶ', 'Select the Obunzu folder') });
   if (!picked) return;
   if (!isObunzuDirectory(picked[0].fsPath)) {
-    void vscode.window.showErrorMessage('そのフォルダには、Obunzuがありません（python-embed/がありません）。');
+    void vscode.window.showErrorMessage(tr('そのフォルダには、Obunzuがありません（python-embed/がありません）。', 'That folder does not contain Obunzu (there is no python-embed/).'));
     return;
   }
   await vscode.workspace.getConfiguration('obunzu').update('directory', picked[0].fsPath, vscode.ConfigurationTarget.Global);
@@ -91,7 +93,7 @@ function getWorker(obunzu) {
     launch.env = { ...launch.env, TEXT_COMPOSITOR_MERMAID_HOST: '1' };
     launch.cwd = obunzu.directory;   // 原稿のフォルダにはしない（そこのファイルを、Pythonが読み込まないように）
     const services = Object.fromEntries(RENDER_EVENTS.map((event) => [event, (payload) => {
-      if (!preview) throw new Error('プレビューが閉じられました。');
+      if (!preview) throw new Error(tr('プレビューが閉じられました。', 'The preview was closed.'));
       return preview.draw(event, payload);
     }]));
     worker = { client: new WorkerClient(launch, { services }), directory: obunzu.directory };
@@ -106,7 +108,7 @@ async function openPreview(uri) {
     editor = await vscode.window.showTextDocument(uri);
   }
   if (!editor || editor.document.uri.scheme !== 'file') {
-    void vscode.window.showInformationMessage('保存してあるファイルを開いてから、実行してください。');
+    void vscode.window.showInformationMessage(tr('保存してあるファイルを開いてから、実行してください。', 'Open a saved file, then run this command.'));
     return;
   }
   const obunzu = findObunzu();
@@ -115,7 +117,7 @@ async function openPreview(uri) {
   if (!versionWarned && obunzu.version && obunzu.version !== extensionVersion) {
     versionWarned = true;
     void vscode.window.showWarningMessage(
-      `拡張（${extensionVersion}）とObunzu（${obunzu.version}）のバージョンが違います。Obunzuの設定画面から、拡張を入れ直してください。`);
+      tr(`拡張（${extensionVersion}）とObunzu（${obunzu.version}）のバージョンが違います。Obunzuの設定画面から、拡張を入れ直してください。`, `The extension (${extensionVersion}) and Obunzu (${obunzu.version}) are different versions. Reinstall the extension from the Obunzu settings.`));
   }
   if (!preview) preview = new Preview(obunzu);
   else preview.panel.reveal(undefined, true);
@@ -126,7 +128,7 @@ async function openPreview(uri) {
 async function exportForGithub(uri) {
   const target = uri ?? vscode.window.activeTextEditor?.document.uri;
   if (target?.scheme !== 'file' || !githubExport.isExportable(target.fsPath)) {
-    void vscode.window.showInformationMessage('Markdownか`.sysml`のファイルを開いてから、実行してください。');
+    void vscode.window.showInformationMessage(tr('Markdownか`.sysml`のファイルを開いてから、実行してください。', 'Open a Markdown or `.sysml` file, then run this command.'));
     return;
   }
   const obunzu = findObunzu();
@@ -140,10 +142,10 @@ async function exportForGithub(uri) {
   let shown;
   try {
     shown = githubExport.resultMessage(await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Window, title: 'Obunzu: 書き出し中' },
+      { location: vscode.ProgressLocation.Window, title: tr('Obunzu: 書き出し中', 'Obunzu: Exporting') },
       () => getWorker(obunzu).exportGithub(target.fsPath, output.fsPath)));
   } catch (error) {
-    shown = { ok: false, message: '書き出せませんでした。', detail: error.message };
+    shown = { ok: false, message: tr('書き出せませんでした。', 'Export failed.'), detail: error.message };
   }
   const text = [`Obunzu: ${shown.message}`, shown.detail].filter(Boolean).join('\n');
   if (!shown.ok) void vscode.window.showErrorMessage(text);
@@ -167,7 +169,7 @@ class Preview {
       { enableScripts: true, retainContextWhenHidden: true });
     this.panel.webview.onDidReceiveMessage((message) => this.receive(message));
     this.panel.onDidDispose(() => {
-      for (const { reject } of this.pending.values()) reject(new Error('プレビューが閉じられました。'));
+      for (const { reject } of this.pending.values()) reject(new Error(tr('プレビューが閉じられました。', 'The preview was closed.')));
       this.pending.clear();
       this.disposed = true;
       this.ready?.resolve();
@@ -202,6 +204,7 @@ class Preview {
     webview.html = model.shellHtml({
       nonce: crypto.randomBytes(16).toString('hex'),
       cspSource: webview.cspSource,
+      language: language(),
       scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, 'media', 'preview.js')),
     });
     return promise;
@@ -235,7 +238,7 @@ class Preview {
     let result;
     try {
       const client = getWorker(this.obunzu);
-      result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Obunzu: 変換中' },
+      result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: tr('Obunzu: 変換中', 'Obunzu: Converting') },
         () => client.renderHtml({ path: source, output, cache_dir: path.join(storage, 'cache'), plugins: { structurizr: true, sysml: true } }));
     } catch (error) {
       void vscode.window.showErrorMessage(`Obunzu: ${error.message}`);
@@ -248,7 +251,7 @@ class Preview {
     if (!result.ok || !result.html) {
       if (this.shown !== source) {
         await this.panel.webview.postMessage({ type: 'content', style: '', bodyClass: '', line: null,
-          body: '<p>変換に失敗しました。理由は「問題」パネルを見てください。直して保存すると、描き直します。</p>' });
+          body: tr('<p>変換に失敗しました。理由は「問題」パネルを見てください。直して保存すると、描き直します。</p>', '<p>The conversion failed. See the Problems panel for the reason. Fix it and save to redraw.</p>') });
       }
       return;
     }
@@ -276,12 +279,12 @@ class Preview {
 
   async draw(event, payload) {
     await this.ready.promise;
-    if (this.disposed) throw new Error('プレビューが閉じられました。');
+    if (this.disposed) throw new Error(tr('プレビューが閉じられました。', 'The preview was closed.'));
     const request = model.renderRequest(event, payload);
     const libs = request.libs.map((file) => String(this.panel.webview.asWebviewUri(vscode.Uri.file(file))));
     const id = ++this.nextId;
     const reply = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('図の描画が、60秒以内に終わりませんでした。')); }, 60_000);
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error(tr('図の描画が、60秒以内に終わりませんでした。', 'Drawing the diagram did not finish within 60 seconds.'))); }, 60_000);
       this.pending.set(id, {
         resolve: (value) => { clearTimeout(timer); resolve(value); },
         reject: (error) => { clearTimeout(timer); reject(error); },

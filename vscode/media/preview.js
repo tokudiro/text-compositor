@@ -4,6 +4,7 @@
 (() => {
   const vscode = acquireVsCodeApi();
   const nonce = document.currentScript.nonce;
+  const tr = (ja, en) => (document.documentElement.lang === 'ja' ? ja : en);
   const style = document.getElementById('document-style');
   const container = document.getElementById('document-body');
 
@@ -28,7 +29,7 @@
     if (!target.libs.has(url)) {
       const loading = (async () => {
         const response = await fetch(url);
-        if (!response.ok) throw new Error(`読み込めません: ${url}`);
+        if (!response.ok) throw new Error(tr(`読み込めません: ${url}`, `Cannot load: ${url}`));
         const doc = target.frame.contentDocument;
         const script = doc.createElement('script');
         script.nonce = nonce;
@@ -57,7 +58,7 @@
     target.queue = target.queue.then(async () => {
       try {
         const svg = await draw(message);
-        if (typeof svg !== 'string' || !svg.includes('<svg')) throw new Error('SVGが返りませんでした。');
+        if (typeof svg !== 'string' || !svg.includes('<svg')) throw new Error(tr('SVGが返りませんでした。', 'No SVG was returned.'));
         vscode.postMessage({ type: 'rendered', id: message.id, ok: true, svg });
       } catch (error) {
         vscode.postMessage({ type: 'rendered', id: message.id, ok: false, error: String(error?.message ?? error) });
