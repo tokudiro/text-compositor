@@ -53,7 +53,7 @@ const showMaximized = (proc) => powershell(proc, '[W.U]::ShowWindow($h, 3) | Out
 const restore = (proc) => powershell(proc, '[W.U]::ShowWindow($h, 9) | Out-Null');
 
 function launch(userData) {
-  return spawn(electron, [`--user-data-dir=${userData}`, viewerDir, sample], { env: { ...process.env }, stdio: 'ignore' });
+  return spawn(electron, ['--lang=ja', `--user-data-dir=${userData}`, viewerDir, sample], { env: { ...process.env }, stdio: 'ignore' });
 }
 
 async function stop(proc) {

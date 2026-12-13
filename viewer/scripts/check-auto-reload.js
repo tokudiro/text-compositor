@@ -91,7 +91,7 @@ const stats = (values) => {
   const env = { ...process.env };
   // 設定（自動更新のオン・オフ）は保存されるため、確認用のユーザーデータで動かし、使っている設定を変えない
   const userData = path.join(dir, 'user-data');
-  const proc = spawn(electron, [`--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, md], { env, stdio: 'ignore' });
+  const proc = spawn(electron, ['--lang=ja', `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, md], { env, stdio: 'ignore' });
   const results = [];
   const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'OK  ' : 'NG  '} ${name}${detail ? `  ${detail}` : ''}`); };
 

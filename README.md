@@ -27,7 +27,7 @@ Python 3.12以上が必要です。WindowsのMicrosoft Store版Pythonは使え�
 - Windows用の閲覧専用ビューアです。Pythonのインストールは要りません。
 - Markdownと、`.sysml`などの図のファイルを開けます。保存すると、表示が更新されます。
 - VS Codeの拡張でも、同じ表示ができます。
-- 画面は日本語のみです。
+- 画面は、日本語と英語に対応しています（設定の「言語」で切り替えます。既定は、OSの表示言語です）。
 
 [ZIPをダウンロード](https://github.com/tokudiro/text-compositor/releases/latest)して、展開します。
 
@@ -58,7 +58,7 @@ Requires Python 3.12+. The Microsoft Store version of Python on Windows is not s
 - A read-only viewer for Windows. No Python installation needed.
 - Opens Markdown and diagram files such as `.sysml`, and updates when you save.
 - A VS Code extension shows the same preview, in English or Japanese.
-- The UI of the viewer is currently Japanese only.
+- The UI is available in English and Japanese (switch it with "Language" in the settings; the default follows the display language of the OS).
 
 [Download the ZIP](https://github.com/tokudiro/text-compositor/releases/latest) and extract it.
 

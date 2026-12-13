@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { describe, test } = require('node:test');
 
-const { AGGREGATE_HINT, AGGREGATE_SUFFIX, buildProject, isInsideProject, isProjectConfigFile, projectEntries } = require('../src/project');
+const { aggregateHint, aggregateSuffix, buildProject, isInsideProject, isProjectConfigFile, projectEntries } = require('../src/project');
 
 const config = path.resolve('work', 'text-compositor.config.yaml');
 const chapter = (name) => ({ kind: 'file', name, path: path.resolve('work', 'inputs', name) });
@@ -51,9 +51,9 @@ describe('buildProject / projectEntries', () => {
     const entries = projectEntries(project, config).entries;
     assert.deepEqual(entries.map((e) => [e.name, e.type]), [['a.md', 'file'], ['テストケース一覧（表）', 'note'], ['b.md', 'file']]);
     assert.equal(entries[1].path, folder);
-    assert.equal(entries[1].hint, AGGREGATE_HINT);
+    assert.equal(entries[1].hint, aggregateHint());
     assert.match(entries[1].hint, /PDF/);
-    assert.equal(entries[1].name.endsWith(AGGREGATE_SUFFIX), true);
+    assert.equal(entries[1].name.endsWith(aggregateSuffix()), true);
   });
 
   test('a section that holds only a table chapter is still listed (#478)', () => {

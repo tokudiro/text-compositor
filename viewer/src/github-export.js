@@ -5,7 +5,7 @@
 const path = require('node:path');
 const { tr } = require('./i18n');
 
-const MENU_LABEL = 'GitHub用に書き出す…';
+const menuLabel = () => tr('GitHub用に書き出す…', 'Export for GitHub...');
 const EXPORTABLE_RE = /\.(md|markdown|sysml)$/i;
 
 const isExportable = (file) => typeof file === 'string' && EXPORTABLE_RE.test(file);
@@ -35,4 +35,4 @@ function resultMessage(result) {
   };
 }
 
-module.exports = { MENU_LABEL, isExportable, defaultOutput, saveDialogOptions, resultMessage };
+module.exports = { menuLabel, isExportable, defaultOutput, saveDialogOptions, resultMessage };

@@ -68,7 +68,7 @@ async function waitFor(read, predicate, timeoutMs = 10000) {
   const userData = path.join(dir, 'user-data');
   fs.mkdirSync(userData, { recursive: true });
   const port = 9900 + Math.floor(Math.random() * 900);
-  const proc = spawn(electron, [`--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, doc], { env: { ...process.env, VIEWER_INACTIVE: '1' }, stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn(electron, ['--lang=ja', `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, doc], { env: { ...process.env, VIEWER_INACTIVE: '1' }, stdio: ['ignore', 'ignore', 'pipe'] });
   try {
     const evalChrome = await connect(await findTarget(port, /chrome\.html/));
     await waitFor(() => evalChrome("document.getElementById('file-name').textContent"), (name) => name === 'a.md');

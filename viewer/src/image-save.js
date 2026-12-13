@@ -14,6 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
+const { tr } = require('./i18n');
 
 /**
  * URLがSVG画像を指しているか判定する。
@@ -163,20 +164,20 @@ function imageSaveDirectory({ lastDirectory, documentFile, defaultFallback, stat
 function imageSaveFilters(format) {
   if (format === 'svg') {
     return [
-      { name: 'SVG画像 (*.svg)', extensions: ['svg'] },
-      { name: 'すべてのファイル (*.*)', extensions: ['*'] },
+      { name: tr('SVG画像 (*.svg)', 'SVG image (*.svg)'), extensions: ['svg'] },
+      { name: tr('すべてのファイル (*.*)', 'All files (*.*)'), extensions: ['*'] },
     ];
   }
   if (format === 'png') {
     return [
-      { name: 'PNG画像 (*.png)', extensions: ['png'] },
-      { name: 'すべてのファイル (*.*)', extensions: ['*'] },
+      { name: tr('PNG画像 (*.png)', 'PNG image (*.png)'), extensions: ['png'] },
+      { name: tr('すべてのファイル (*.*)', 'All files (*.*)'), extensions: ['*'] },
     ];
   }
   const ext = format.startsWith('.') ? format.slice(1) : format;
   return [
-    { name: '画像', extensions: [ext] },
-    { name: 'すべてのファイル (*.*)', extensions: ['*'] },
+    { name: tr('画像', 'Image'), extensions: [ext] },
+    { name: tr('すべてのファイル (*.*)', 'All files (*.*)'), extensions: ['*'] },
   ];
 }
 
@@ -244,7 +245,7 @@ async function fetchImageData(url, { readFile = fs.promises.readFile, netFetch =
   }
   if (url.startsWith('data:')) {
     const commaIndex = url.indexOf(',');
-    if (commaIndex === -1) throw new Error('不正なdata URLです');
+    if (commaIndex === -1) throw new Error(tr('不正なdata URLです', 'Invalid data URL'));
     const header = url.slice(5, commaIndex);
     const data = url.slice(commaIndex + 1);
     if (header.includes(';base64')) {
@@ -259,10 +260,10 @@ async function fetchImageData(url, { readFile = fs.promises.readFile, netFetch =
     }
   }
   const fetcher = netFetch || (typeof fetch === 'function' ? fetch : null);
-  if (!fetcher) throw new Error(`URLから画像を取得できません: ${url}`);
+  if (!fetcher) throw new Error(tr(`URLから画像を取得できません: ${url}`, `Cannot fetch the image from the URL: ${url}`));
   const response = await fetcher(url);
   if (!response.ok) {
-    throw new Error(`画像の取得に失敗しました (${response.status} ${response.statusText}): ${url}`);
+    throw new Error(tr(`画像の取得に失敗しました (${response.status} ${response.statusText}): ${url}`, `Failed to fetch the image (${response.status} ${response.statusText}): ${url}`));
   }
   const arrayBuffer = await response.arrayBuffer();
   return Buffer.from(arrayBuffer);
@@ -283,7 +284,7 @@ function rasterScript(width, height) {
   const h = Math.max(1, Math.round(Number(height) || 1));
   return `new Promise((resolve, reject) => {
   const img = document.querySelector('img');
-  if (!img) { reject(new Error('画像がありません')); return; }
+  if (!img) { reject(new Error(tr('画像がありません', 'There is no image'))); return; }
   const draw = () => {
     try {
       const canvas = document.createElement('canvas');
@@ -295,7 +296,7 @@ function rasterScript(width, height) {
       reject(error);
     }
   };
-  img.decode().then(draw, () => reject(new Error('SVGを画像として読み込めません')));
+  img.decode().then(draw, () => reject(new Error(tr('SVGを画像として読み込めません', 'Cannot load the SVG as an image'))));
 })`;
 }
 
@@ -307,7 +308,7 @@ function rasterScript(width, height) {
 function decodePngDataUrl(dataUrl) {
   const prefix = 'data:image/png;base64,';
   if (typeof dataUrl !== 'string' || !dataUrl.startsWith(prefix)) {
-    throw new Error('PNGへの変換に失敗しました');
+    throw new Error(tr('PNGへの変換に失敗しました', 'Failed to convert to PNG'));
   }
   return Buffer.from(dataUrl.slice(prefix.length), 'base64');
 }
@@ -427,9 +428,9 @@ async function buildStandaloneLayersSvg(markup, baseUrl, { netFetch = null, read
  */
 function buildLayersContextMenuTemplate(layers, { onSave, onCopy } = {}) {
   return [
-    { label: '画像（SVG）を保存…', click: () => onSave?.(layers, 'svg') },
-    { label: '画像（PNG）を保存…', click: () => onSave?.(layers, 'png') },
-    { label: '画像をコピー', click: () => onCopy?.(layers) },
+    { label: tr('画像（SVG）を保存…', 'Save image (SVG)...'), click: () => onSave?.(layers, 'svg') },
+    { label: tr('画像（PNG）を保存…', 'Save image (PNG)...'), click: () => onSave?.(layers, 'png') },
+    { label: tr('画像をコピー', 'Copy image'), click: () => onCopy?.(layers) },
   ];
 }
 
@@ -457,18 +458,18 @@ function buildImageContextMenuTemplate(params, { onSave } = {}) {
   if (isSvg) {
     return [
       {
-        label: '画像（SVG）を保存…',
+        label: tr('画像（SVG）を保存…', 'Save image (SVG)...'),
         click: () => onSave?.(params, 'svg'),
       },
       {
-        label: '画像（PNG）を保存…',
+        label: tr('画像（PNG）を保存…', 'Save image (PNG)...'),
         click: () => onSave?.(params, 'png'),
       },
     ];
   }
   return [
     {
-      label: '画像を保存…',
+      label: tr('画像を保存…', 'Save image...'),
       click: () => onSave?.(params, 'auto'),
     },
   ];
@@ -525,7 +526,7 @@ async function executeSaveImage(params, requestedFormat, {
   const filters = imageSaveFilters(format);
 
   const result = await showSaveDialog(win, {
-    title: '画像を保存',
+    title: tr('画像を保存', 'Save image'),
     defaultPath,
     filters,
   });

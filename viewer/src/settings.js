@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { normalizeRecentFiles } = require('./recent-files');
+const { language } = require('./i18n');
 
 /**
  * 「表示する機能」の一覧（#326）。画面に、常時、要素を足す機能（行番号・目次パネルなど）は、ここに1行足すだけで、
@@ -23,6 +24,7 @@ const FEATURES = Object.freeze([
       + '長い原稿を、直しに戻るときの目印です。',
     on: '出す',
     off: '出さない',
+    en: Object.freeze({ label: 'Line numbers', description: 'When you hover over a paragraph, heading, list, table or diagram, the line number in the original Markdown (the :14 in check.md:14) is shown to the right of the file name in the toolbar. "Copy line number" in the right-click menu copies file:line. A landmark for going back to fix a long manuscript.', on: 'Show', off: 'Hide' }),
   }),
   Object.freeze({
     key: 'showHeadingAnchor',
@@ -32,6 +34,7 @@ const FEATURES = Object.freeze([
       + '別の文書から[…](check.md#見出し)と書くと、Obunzuで、その見出しへ飛べます。',
     on: '出す',
     off: '出さない',
+    en: Object.freeze({ label: 'Heading links', description: 'When you hover over a heading, a "#" appears on its right. Click it to copy a link to that heading (check.md#heading). Writing [...](check.md#heading) in another document lets you jump to that heading in Obunzu.', on: 'Show', off: 'Hide' }),
   }),
   Object.freeze({
     key: 'showCodeCopy',
@@ -40,6 +43,7 @@ const FEATURES = Object.freeze([
     description: 'コードブロックにマウスを乗せると、右上に「コピー」が出ます。クリックすると、コードの内容（フェンスの中身）をコピーします。',
     on: '出す',
     off: '出さない',
+    en: Object.freeze({ label: 'Code copy button', description: 'When you hover over a code block, a "Copy" button appears at the top right. Click it to copy the code (the contents of the fence).', on: 'Show', off: 'Hide' }),
   }),
   Object.freeze({
     key: 'showCodeBorder',
@@ -49,6 +53,7 @@ const FEATURES = Object.freeze([
       + 'PDFの、コードブロックの枠線（config.yamlの code_block の border）とは、別の設定です（この画面の設定は、読む人の表示用です）。',
     on: '付ける',
     off: '付けない',
+    en: Object.freeze({ label: 'Code block border', description: "Adds a thin border to code blocks. The background (light gray) is drawn regardless of this setting. This is separate from the PDF's code block border (border of code_block in config.yaml); this setting is for the reader's display.", on: 'Add', off: 'Do not add' }),
   }),
   Object.freeze({
     key: 'showFileTree',
@@ -58,6 +63,7 @@ const FEATURES = Object.freeze([
       + 'クリックで、ファイルを開けます。「出さない」にすると、サイドバーのボタンと、メニューの「フォルダを開く」も出ません。',
     on: '出す',
     off: '出さない',
+    en: Object.freeze({ label: 'Sidebar', description: 'Shows the folder chosen with "Open folder" in the sidebar (Ctrl+B) as a file tree. Opening a configuration file (text-compositor.config.yaml) shows the list of chapters. Click to open a file. When set to "Hide", the sidebar button and "Open folder" in the menu also disappear.', on: 'Show', off: 'Hide' }),
   }),
   Object.freeze({
     key: 'showOutline',
@@ -67,6 +73,7 @@ const FEATURES = Object.freeze([
       + '「出さない」にすると、サイドバーの「目次」の切り替えが消えます（ファイルツリーだけになります）。',
     on: '出す',
     off: '出さない',
+    en: Object.freeze({ label: 'Outline', description: 'Shows the list of headings (outline) in the sidebar (Ctrl+B). Pressing a heading moves to its position. When set to "Hide", the "Outline" switch in the sidebar disappears (only the file tree remains).', on: 'Show', off: 'Hide' }),
   }),
   Object.freeze({
     key: 'enableTabs',
@@ -76,6 +83,7 @@ const FEATURES = Object.freeze([
       + 'タブを閉じるのは、Ctrl+W、切り替えは、Ctrl+Tab・Ctrl+Shift+Tabです。「使わない」にすると、いま見ているタブだけを残して、ほかは閉じます。',
     on: '使う',
     off: '使わない',
+    en: Object.freeze({ label: 'Multiple tabs', description: 'Opens several documents and switches between them with tabs. "Open in new tab" (Ctrl+Shift+O) opens another document while keeping the current one. Close a tab with Ctrl+W; switch with Ctrl+Tab and Ctrl+Shift+Tab. When set to "Do not use", only the tab you are viewing is kept and the others are closed.', on: 'Use', off: 'Do not use' }),
   }),
 ]);
 
@@ -95,14 +103,27 @@ const LINTS = Object.freeze([
       + '**をそのまま見せたい原稿では、「出さない」にします。変更は、次に文書を開く（更新する）ときから効きます。',
     on: '出す',
     off: '出さない',
+    en: Object.freeze({ label: 'Bold check', description: 'Warns where bold (**...**) did not take effect and the ** is shown as is (for example, next to brackets or punctuation with no space outside). For a manuscript where you want to show ** as is, set this to "Hide". A change takes effect the next time you open (refresh) a document.', on: 'Show', off: 'Hide' }),
   }),
 ]);
+
+/**
+ * 設定画面の行の材料を、いまの表示言語の文字にする（#708）。各項目は、日本語の文字を直接持ち、英語は`en`に持つ。
+ * 画面（chrome/）へ渡す形（label・description・on・off）にそろえるため、言語ごとに選んで返す。
+ */
+const localized = (item) => {
+  const { label, description, on, off } = language() === 'en' && item.en ? item.en : item;
+  return { label, description, on, off };
+};
+const featureRows = () => FEATURES.map((feature) => ({ key: feature.key, ...localized(feature) }));
+const lintRows = () => LINTS.map((lint) => ({ name: lint.name, ...localized(lint) }));
 
 const DEFAULTS = Object.freeze({
   ...Object.fromEntries(FEATURES.map((feature) => [feature.key, feature.default])),
   lint: Object.freeze(Object.fromEntries(LINTS.map((lint) => [lint.name, lint.default]))),   // {lintの名前: 出す(true)・出さない(false)}
   toolbarPosition: 'top',   // 'top' | 'bottom'
   theme: 'system',          // 'system' | 'light' | 'dark'
+  language: 'system',       // 画面の言語（#708）。'system'（OSの表示言語に合わせる） | 'ja' | 'en'
   autoReload: true,         // 保存したら、自動で更新する（#170）
   treeAutoRefresh: true,    // ファイルツリーを、フォルダ内のファイルの増減・改名に合わせて、自動で更新する（#549）。原稿の自動更新（autoReload）とは、独立した設定
   csvHeader: true,          // .csvの1行目を、見出し行にする（#220）。ツールバーで切り替え、覚える
@@ -118,7 +139,7 @@ const DEFAULTS = Object.freeze({
 });
 
 /** 設定画面から変えられる項目（ウィンドウの状態などは、アプリが自動で保存する） */
-const EDITABLE = Object.freeze(['toolbarPosition', 'theme', 'autoReload', 'treeAutoRefresh', 'csvHeader', 'allowExternalImages', ...FEATURES.map((feature) => feature.key), 'lint', 'openDirectoryMode', 'workLocation', 'speechVoice', 'speechRate']);
+const EDITABLE = Object.freeze(['toolbarPosition', 'theme', 'language', 'autoReload', 'treeAutoRefresh', 'csvHeader', 'allowExternalImages', ...FEATURES.map((feature) => feature.key), 'lint', 'openDirectoryMode', 'workLocation', 'speechVoice', 'speechRate']);
 
 const WINDOW_MIN = Object.freeze({ width: 400, height: 300 });
 const WINDOW_MAX = 20000;
@@ -126,6 +147,7 @@ const WINDOW_MAX = 20000;
 const CHOICES = Object.freeze({
   toolbarPosition: ['top', 'bottom'],
   theme: ['system', 'light', 'dark'],
+  language: ['system', 'ja', 'en'],
   openDirectoryMode: ['os', 'last', 'fixed'],
   speechRate: ['slowest', 'slow', 'normal', 'fast', 'fastest'],
   workLocation: ['app', 'beside'],   // 「ファイルを作らない」（カスタムプロトコル）は、実装できてから加える（#258）
@@ -213,4 +235,4 @@ function resetSettings(current) {
   return normalizeSettings({ window, lastDirectory, recentFiles });
 }
 
-module.exports = { CHOICES, DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, normalizeWindow, resetSettings, saveSettings };
+module.exports = { CHOICES, DEFAULTS, EDITABLE, FEATURES, LINTS, featureRows, lintRows, loadSettings, normalizeSettings, normalizeWindow, resetSettings, saveSettings };

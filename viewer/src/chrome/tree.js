@@ -86,11 +86,11 @@ function createFileTree({ container, listDirectory, openFile, autoExpand = () =>
     try {
       result = await listDirectory(directory);
     } catch {
-      result = { ok: false, message: 'フォルダを読めません' };
+      result = { ok: false, message: i18n.tr('フォルダを読めません', 'Cannot read the folder') };
     }
     if (mine !== generation) return null;   // 読んでいる間に、別のフォルダへ替わった
-    const items = !result.ok ? [messageItem(result.message ?? 'フォルダを読めません', level)]
-      : result.entries.length === 0 ? [messageItem('（開けるファイルがありません）', level)]
+    const items = !result.ok ? [messageItem(result.message ?? i18n.tr('フォルダを読めません', 'Cannot read the folder'), level)]
+      : result.entries.length === 0 ? [messageItem(i18n.tr('（開けるファイルがありません）', '(no files to open)'), level)]
       : result.entries.map((entry) => entryItem(entry, level));
     group.append(...items);
     if (parent !== container) parent.append(group);
@@ -178,7 +178,7 @@ function createFileTree({ container, listDirectory, openFile, autoExpand = () =>
     try {
       result = await listDirectory(directory);
     } catch {
-      result = { ok: false, message: 'フォルダを読めません' };
+      result = { ok: false, message: i18n.tr('フォルダを読めません', 'Cannot read the folder') };
     }
     // 読んでいる間に、ルートが替わった・同じフォルダの新しい読み直しが始まった・項目が取り除かれた
     if (mine !== generation || refreshTokens.get(directory) !== token || !group.isConnected) return;
@@ -188,11 +188,11 @@ function createFileTree({ container, listDirectory, openFile, autoExpand = () =>
     for (const each of [...group.children]) if (each.classList.contains('tree-message')) each.remove();
     if (!result.ok) {
       group.textContent = '';
-      group.append(messageItem(result.message ?? 'フォルダを読めません', level));
+      group.append(messageItem(result.message ?? i18n.tr('フォルダを読めません', 'Cannot read the folder'), level));
     } else {
       const existing = new Map();
       for (const each of group.children) if (each.dataset.path) existing.set(each.dataset.path, each);
-      const wanted = result.entries.length === 0 ? [messageItem('（開けるファイルがありません）', level)]
+      const wanted = result.entries.length === 0 ? [messageItem(i18n.tr('（開けるファイルがありません）', '(no files to open)'), level)]
         : result.entries.map((entry) => {
           const old = existing.get(entry.path);
           return old && old.dataset.type === entry.type ? old : entryItem(entry, level);

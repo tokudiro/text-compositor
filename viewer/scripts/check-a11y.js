@@ -81,7 +81,7 @@ async function session(file, body, { settings = null, env = {} } = {}) {
   if (settings) fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify(settings));
   const port = 9500 + Math.floor(Math.random() * 100);
   const inspectPort = port + 300;
-  const proc = spawn(electron, [`--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, viewerDir, file],
+  const proc = spawn(electron, ['--lang=ja', `--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, viewerDir, file],
     { env: { ...process.env, VIEWER_INACTIVE: '1', ...env }, stdio: 'ignore' });
   let keys = null;
   try {

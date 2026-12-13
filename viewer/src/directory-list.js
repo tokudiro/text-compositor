@@ -6,6 +6,7 @@ const fsPromises = require('node:fs/promises');
 const path = require('node:path');
 
 const { isOpenableFile } = require('./targets');
+const { tr } = require('./i18n');
 
 /** ツリーに出さないフォルダ。`.`で始まるもの（.git など）と、依存・生成物の置き場所。 */
 const HIDDEN_DIRECTORY_NAMES = new Set(['node_modules', '.text-compositor']);
@@ -27,12 +28,12 @@ function compareEntries(a, b) {
  * @returns {Promise<{ok: true, entries: {name: string, path: string, type: 'directory'|'file'}[]} | {ok: false, message: string}>}
  */
 async function listDirectory(directory, { readdir = fsPromises.readdir, stat = fsPromises.stat } = {}) {
-  if (typeof directory !== 'string' || !directory) return { ok: false, message: '開くフォルダが指定されていません。' };
+  if (typeof directory !== 'string' || !directory) return { ok: false, message: tr('開くフォルダが指定されていません。', 'No folder to open was given.') };
   let dirents;
   try {
     dirents = await readdir(directory, { withFileTypes: true });
   } catch {
-    return { ok: false, message: `フォルダを読めません: ${path.basename(directory) || directory}` };
+    return { ok: false, message: tr(`フォルダを読めません: ${path.basename(directory) || directory}`, `Cannot read the folder: ${path.basename(directory) || directory}`) };
   }
   const entries = [];
   for (const dirent of dirents) {

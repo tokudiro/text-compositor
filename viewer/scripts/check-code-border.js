@@ -80,7 +80,7 @@ async function waitFor(content, expression, timeout = 6000) {
   const write = (text) => fs.writeFileSync(file, `# サンプル\n\n${text}\n\n\`\`\`python\nprint("hello")\n\`\`\`\n`, 'utf8');
   write('本文。');
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'obunzu-code-border-ud-'));
-  const proc = spawn(electron, [viewerDir, `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, file], {
+  const proc = spawn(electron, ['--lang=ja', viewerDir, `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, file], {
     env: { ...process.env, VIEWER_INACTIVE: '1', TEXT_COMPOSITOR_PYTHONPATH: process.env.TEXT_COMPOSITOR_PYTHONPATH || repoDir }, stdio: 'ignore',
   });
   try {
