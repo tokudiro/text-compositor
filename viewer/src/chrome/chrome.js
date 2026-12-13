@@ -67,6 +67,7 @@ function sendSearch(overrides = {}) {
 }
 $('choose-directory').addEventListener('click', () => api.chooseOpenDirectory());
 $('clear-cache').addEventListener('click', () => api.clearCache());
+$('install-vscode').addEventListener('click', () => api.installVsCodeExtension());
 // 設定の変更は、ラジオボタンを選んだ時点で、すぐに反映する（保存も、メインプロセスが行う）
 $('settings').addEventListener('change', (event) => {
   if (event.target.matches('input[type="radio"]') && event.target.name.startsWith('lint:')) {
@@ -402,6 +403,9 @@ function render(state) {
   $('cache-size').textContent = state.cache.bytes === null ? '' : formatBytes(state.cache.bytes);
   $('clear-cache').disabled = state.cache.clearing || !state.cache.bytes;
   $('clear-cache').textContent = state.cache.clearing ? '削除中…' : '削除';
+  $('vscode-row').hidden = !state.vscode.supported;
+  $('install-vscode').disabled = state.vscode.installing;
+  $('install-vscode').textContent = state.vscode.installing ? '入れています…' : '拡張を入れる';
   $('app-version').textContent = state.appVersion ?? '';
 
   // ファイル名だけを出す。フォルダは、常時は出さない（深いパスは、どう省略しても中途半端で、サイドバーが、根元を示すため。#497）。

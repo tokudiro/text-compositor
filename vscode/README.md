@@ -1,0 +1,29 @@
+# Obunzu Preview
+
+A VS Code extension that shows the same preview as Obunzu Markdown Viewer (Windows only). [日本語](README-ja.md)
+
+## Install
+
+1. Unzip the Obunzu Markdown Viewer distribution and start it.
+2. Open the settings (`Ctrl+,`) and press "拡張を入れる" (install the extension) under "VS Codeの拡張".
+3. Open a Markdown file in VS Code and run the command "Obunzu: プレビューを開く" (open preview).
+
+You do not need to install Python or Playwright. The extension uses the Python and diagram tools bundled with Obunzu.
+
+## Usage
+
+- The preview updates when you save the file.
+- The preview follows the editor when you scroll.
+- Double-click in the preview to jump to the matching line in the editor.
+- Warnings and errors are listed in the Problems panel.
+
+## When Obunzu is not found
+
+Obunzu records its location in `%LOCALAPPDATA%\text-compositor\obunzu.json` every time it starts. After moving its folder, start it once. You can also set `obunzu.directory`.
+
+## Limitations
+
+- No PDF output.
+- There is one preview. Running the command on another file switches it.
+- Unsaved changes are not shown.
+- After updating Obunzu, install the extension again from the settings.

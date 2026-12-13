@@ -36,6 +36,8 @@ const { WaveDromHost } = require('./wavedrom-host');
 const { BytefieldHost } = require('./bytefield-host');
 const { cacheRoot, cacheUsage, clearCache, workLocation } = require('./workdir');
 const { WorkerClient } = require('./worker-client');
+const { isObunzuDirectory, writeLocation } = require('./obunzu-location');
+const { installExtension } = require('./vscode-install');
 
 // アプリケーション名（#194）。Observe（観察する）+ 文図（文章と図）の造語。
 // AppUserModelIdは、Windowsのタスクバーの固定・通知が、このアプリとして扱われるための識別子。
@@ -100,6 +102,7 @@ const state = {
   speech: { supported: process.platform === 'win32', voices: [] },   // 読み上げ（#430）。設定画面の、声の選択肢の材料
   cache: { bytes: null, clearing: false },   // アプリの領域（変換したHTML・図のキャッシュ）の使用量。設定画面を開いたときに数える（#258）
   appVersion: app.getVersion(),   // 設定画面に出す、アプリのバージョン（#567）。ウィンドウのタイトル（APP_TITLE）と、取得元をそろえる
+  vscode: { supported: process.platform === 'win32', installing: false },   // VS Codeの拡張（#699）
 };
 
 // タブ（#332）。`tab`は、いま見ているタブ。設定「複数のタブ」がオフの間は、タブは常に1つ。
@@ -157,6 +160,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     Menu.setApplicationMenu(buildMenu());
     startWorker();
+    recordLocation();
     const file = targetFromArgv(process.argv, process.cwd());
     if (file) openTarget(file);
   });
@@ -652,6 +656,26 @@ function push() {
 
 function appDirectory() {
   return app.isPackaged ? path.dirname(process.execPath) : path.resolve(__dirname, '..');
+}
+
+/** VS Codeの拡張が、このObunzuを見つけられるように、場所を記録する。開発中の起動では、書かない（配布版を指し示したままにする）。 */
+function recordLocation() {
+  if (!app.isPackaged || !isObunzuDirectory(appDirectory())) return;
+  try {
+    writeLocation(appDirectory(), app.getVersion());
+  } catch {
+    /* 書けなくても、閲覧には影響しない。拡張は、フォルダの指定を案内する */
+  }
+}
+
+async function installVsCodeExtension() {
+  if (state.vscode.installing) return;   // 設定画面とメニューの両方から呼べるため、重ねて実行しない
+  state.vscode = { ...state.vscode, installing: true };
+  push();
+  const result = await installExtension(appDirectory());
+  state.vscode = { ...state.vscode, installing: false };
+  push();
+  await dialog.showMessageBox(win,{ type: result.ok ? 'info' : 'warning', message: result.message, detail: result.detail, buttons: ['OK'] });
 }
 
 /** ワーカーを、先に起動しておく。Pythonが見つからないときは、診断に出す（ウィンドウは、開いたままにする）。 */
@@ -1461,6 +1485,9 @@ function buildMenu() {
         // 画面の表示のまま印刷する簡易な機能（#333）。ページ番号・表紙などを反映した正式なPDFは、text-compositor本体が作る
         { id: 'print', label: '印刷…（画面の表示のまま）', accelerator: 'CommandOrControl+P', enabled: false, click: () => printDocument() },
         { type: 'separator' },
+        // VS Codeの拡張（#699）。Windowsの配布版だけが、.vsixを同梱している
+        { id: 'install-vscode', label: 'VS Codeに拡張を入れる…', visible: process.platform === 'win32', click: () => void installVsCodeExtension() },
+        { type: 'separator' },
         { label: '終了', accelerator: 'CommandOrControl+Q', click: () => app.quit() },
       ],
     },
@@ -1579,6 +1606,7 @@ ipcMain.on('open-from-sidebar', (event, filePath) => {
 ipcMain.on('settings-set', (_event, key, value) => changeSetting(key, value));
 ipcMain.on('choose-open-directory', () => chooseOpenDirectory());
 ipcMain.on('clear-cache', () => clearWorkCache());
+ipcMain.on('install-vscode-extension', () => void installVsCodeExtension());
 // 設定画面の「試し聞き」（#430）。いまの設定の声と速さで、短い文を読む。文書のタブとは無関係のため、文書の切り替えでは止めない
 ipcMain.on('speech-test', (event) => {
   if (event.sender !== win?.webContents) return;

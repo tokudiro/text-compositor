@@ -100,4 +100,5 @@ class MermaidHost {
   }
 }
 
-module.exports = { MermaidHost, cleanMessage };
+// INITIALIZEは、VS Codeの拡張（vscode/）も使う。図の見た目をそろえるため、設定は1か所に置く（#699）
+module.exports = { MermaidHost, cleanMessage, INITIALIZE };

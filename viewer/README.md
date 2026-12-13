@@ -86,6 +86,16 @@ Settings are stored as `settings.json` in the app's user data folder (`%APPDATA%
 ## Distribution (Windows)
 
 `npm run build-dist` builds a portable ZIP (`dist/Obunzu-Markdown-Viewer-<version>-win-x64.zip`, about 298 MB) that runs without Python installed: the Electron app, an embeddable Python next to it (`python-embed/`) with the packages it needs, the Typst compiler, the Noto Sans JP fonts (`fonts/`) and the Typst packages (`typst-packages/`) (all of these work without a network; #263), Java (`jre/`), `plantuml.jar`, the D2 CLI, a trimmed Structurizr CLI, and `mermaid.min.js` (so Mermaid, PlantUML, D2 and Structurizr diagrams all work with zero additional downloads; #290, #310), and the third-party notices (`licenses/`). `playwright` is not bundled. Mermaid diagrams are rendered by Electron's own Chromium (no `playwright` and no Chrome or Edge needed; #207). `node scripts/check-dist.js` runs the unpacked app with every hint of Python removed from the environment. Contents, sizes, licenses and how to update: [doc/viewer-distribution.md](../doc/viewer-distribution.md). Obunzu does not update itself: security fixes ship as new releases, so use the latest ZIP. A winget manifest for the same ZIP (`packaging/winget/`) is prepared so that `winget upgrade` can update it once it is registered (#334).
+
+## Preview in VS Code (Windows)
+
+The Obunzu distribution includes a VS Code extension.
+
+1. Start Obunzu and open the settings (`Ctrl+,`) and press "拡張を入れる" (install the extension) under "VS Codeの拡張".
+2. Open a Markdown file in VS Code and run the command "Obunzu: プレビューを開く" (open preview).
+
+The extension uses the Python and diagram tools bundled with Obunzu. Usage and limitations: [../vscode/README.md](../vscode/README.md).
+
 ## Environment variables
 
 | Variable | Meaning |

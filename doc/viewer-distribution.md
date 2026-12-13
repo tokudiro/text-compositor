@@ -25,6 +25,7 @@ Obunzu-Markdown-Viewer-0.4.8-win-x64/
   vega/vega.min.js, vega-lite.min.js   Vega・Vega-Lite公式配布の単一バンドルJS（#351）
   wavedrom/wavedrom.min.js, default.js   WaveDrom公式配布のJSとスキン（#392）
   bytefield/lib.js           Bytefield-svg公式配布のJS（EPL-2.0。#300）
+  vscode/obunzu-preview.vsix VS Codeの拡張（#699。scripts/build-vsix.jsで作り、メニューから入れる）
   licenses/                  サードパーティのライセンス表記
   LICENSE, LICENSES.chromium.html   ElectronとChromiumのライセンス
 ```

@@ -28,6 +28,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const https = require('node:https');
 const path = require('node:path');
+const { buildVsix } = require('./build-vsix');
+const { VSIX_PATH } = require('../src/vscode-install');
 
 const viewerDir = path.resolve(__dirname, '..');
 const repoDir = path.resolve(viewerDir, '..');
@@ -811,6 +813,9 @@ async function main() {
 
   log('4c/6 Java・plantuml.jar・D2・structurizr-cli・mermaid.min.jsを同梱する');
   const diagramToolRows = await bundleDiagramTools(appDir);
+
+  // VS Codeの拡張（#699）。Obunzuのメニューから入れる（src/vscode-install.js）
+  buildVsix(path.join(appDir, VSIX_PATH), pkg.version);
 
   log('5/6 ライセンス表記を作る');
   writeLicenses(appDir, embed, sitePackages, apacheText, [...assetRows, ...diagramToolRows]);
