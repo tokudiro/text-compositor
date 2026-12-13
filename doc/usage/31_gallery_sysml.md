@@ -94,6 +94,58 @@ package Lamp {
 ```
 :::
 
+## 複数のフェンスに分けて書く
+
+1つのMarkdownにある、モデルを書いた`sysml`フェンスは、出てくる順に、1つのモデルとして読みます。文章をはさみながら、モデルを分けて書けます。各フェンスは、そのフェンス自身のビューを描きます。ビューが無いフェンスは、何も出しません。
+
+同じ名前のパッケージを、別のフェンスに書くと、1つのパッケージにまとめます。後のフェンスから、前のフェンスの定義を、修飾名で参照できます。次の例は、1つ目のフェンスに状態の定義を、2つ目のフェンスにビューを書いています（1つ目は、図が出ません）。
+
+````text
+package Blinky {
+    state def Cycle {
+        entry; then off;
+        state off;
+        state on;
+        transition first off then on;
+        transition first on then off;
+    }
+}
+````
+
+```sysml
+package Blinky {
+    state def Cycle {
+        entry; then off;
+        state off;
+        state on;
+        transition first off then on;
+        transition first on then off;
+    }
+}
+```
+
+状態の遷移を見ます。
+
+````text
+package Blinky {
+    private import StandardViewDefinitions::*;
+    view cycle : StateTransitionView {
+        expose Blinky::Cycle::**;
+    }
+}
+````
+
+```sysml
+package Blinky {
+    private import StandardViewDefinitions::*;
+    view cycle : StateTransitionView {
+        expose Blinky::Cycle::**;
+    }
+}
+```
+
+1つのフェンスにビューを2つ書くと、2つの図が、宣言の順に並びます。
+
 ## 外部のモデルを章で共有する
 
 モデルを`.sysml`ファイルに書き、設定の`inputs.sysml_model`で指すと、章のフェンスは、ビューを指定するだけになります。例は`sample/sysml-v2-shared/`と`sample/arc42-pot-sysml/`にあります。

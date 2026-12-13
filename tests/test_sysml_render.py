@@ -220,7 +220,9 @@ class _Renderer:
     """`_sysml_split_views`だけを確かめるための、最小のレンダラー。"""
     from text_compositor.renderer_diagrams import DiagramMixin as _Mixin
     sysml_enabled = True
+    current_file = "doc.md"
     _sysml_split_views = _Mixin._sysml_split_views
+    _sysml_set_groups = _Mixin._sysml_set_groups
 
     def _ensure_sysml_bin(self):
         return "sysml"
@@ -261,7 +263,7 @@ package B { view two {} }
 
 def test_fences_of_a_document_are_stacked_in_order():
     groups = sysml_render.fence_groups(DOC_TWO_FENCES)
-    files, own = groups["package A { view one {} }"]
+    files, own, _ = groups["package A { view one {} }"]
     assert list(files) == ["fence-001.sysml", "fence-002.sysml"]
     assert own == "fence-001.sysml"
     assert groups["package B { view two {} }"][1] == "fence-002.sysml"
@@ -277,23 +279,39 @@ def test_a_single_model_fence_is_not_stacked(text):
     assert sysml_render.fence_groups(text) == {}
 
 
-def test_a_stacked_fence_returns_its_own_views_even_if_there_is_one(monkeypatch):
-    listing = ('[{"category": "view", "name": "A::one", "file": "fence-001.sysml", "line": 1}, '
-               '{"category": "view", "name": "B::two", "file": "./fence-002.sysml", "line": 1}]')
-    calls = _fake(monkeypatch, listing=listing)
+def _second_fence():
     groups = sysml_render.fence_groups(DOC_TWO_FENCES)
-    second = sysml_render.grouped("package B { view two {} }", groups["package B { view two {} }"])
-    codes = sysml_render.view_codes("sysml", second)
+    return sysml_render.grouped("package B { view two {} }", groups["package B { view two {} }"])
+
+
+def test_a_stacked_fence_returns_its_own_views_even_if_there_is_one(monkeypatch):
+    calls = _fake(monkeypatch)
+    codes = sysml_render.view_codes("sysml", _second_fence(), {"fence-001.sysml": ["A::one"], "fence-002.sysml": ["B::two"]})
     assert [c.pick for c in codes] == ["B::two"]
     assert codes[0].own == "fence-002.sysml" and list(codes[0].group) == ["fence-001.sysml", "fence-002.sysml"]
-    assert "fence-001.sysml" in calls[-1] and "fence-002.sysml" in calls[-1]   # 全フェンスを一緒に読む
+    assert calls == []   # ビューの一覧は、文書の先頭で調べてある
 
 
-def test_a_stacked_fence_without_a_view_is_not_split(monkeypatch):
+def test_a_stacked_fence_without_a_view_draws_nothing(monkeypatch):
     calls = _fake(monkeypatch)
-    code = sysml_render.grouped("package A { part def X; }", ({"fence-001.sysml": "x", "fence-002.sysml": "y"}, "fence-001.sysml"))
-    assert sysml_render.view_codes("sysml", code) is None
-    assert calls == []   # `view`の語が無ければ、`sysml`を呼ばない
+    assert sysml_render.view_codes("sysml", _second_fence(), {"fence-001.sysml": ["A::one"]}) == []
+    assert calls == []
+
+
+def test_an_unreadable_stacked_model_returns_the_input_so_that_the_real_error_is_reported(monkeypatch):
+    _fake(monkeypatch)
+    code = _second_fence()
+    assert sysml_render.view_codes("sysml", code, None) == [code]
+
+
+def test_views_of_all_fences_are_listed_at_once_by_the_fence_that_wrote_them(monkeypatch):
+    listing = ('[{"category": "view", "name": "B::two", "file": "fence-002.sysml", "line": 3}, '
+               '{"category": "view", "name": "A::one", "file": "./fence-001.sysml", "line": 9}, '
+               '{"category": "view", "name": "A::zero", "file": "fence-001.sysml", "line": 2}]')
+    calls = _fake(monkeypatch, listing=listing)
+    files = {"fence-001.sysml": "x", "fence-002.sysml": "y"}
+    assert sysml_render.group_views("sysml", files) == {"fence-001.sysml": ["A::zero", "A::one"], "fence-002.sysml": ["B::two"]}
+    assert len(calls) == 1
 
 
 def test_a_stacked_view_is_rendered_from_all_fences_with_its_own_file_for_diagnostics(monkeypatch):
@@ -319,11 +337,65 @@ def test_a_stacked_fence_changes_the_cache_key_when_another_fence_changes(monkey
 
 def test_the_renderer_stacks_the_fences_of_the_current_document(monkeypatch):
     listing = '[{"category": "view", "name": "B::two", "file": "fence-002.sysml", "line": 1}]'
-    _fake(monkeypatch, listing=listing)
+    calls = _fake(monkeypatch, listing=listing)
     renderer = _Renderer()
-    renderer._sysml_set_groups = _Renderer._Mixin._sysml_set_groups.__get__(renderer)
     renderer._sysml_set_groups(DOC_TWO_FENCES)
+    assert len(calls) == 1   # モデル全体のビューを、文書ごとに1回だけ調べる
     codes = renderer._sysml_split_views("sysml", "package B { view two {} }\n")   # トークンの中身は、末尾に改行がある
     assert [c.pick for c in codes] == ["B::two"]
+    assert renderer._sysml_split_views("sysml", "package A { view one {} }") == []   # ビューが無いフェンスは、何も描かない
+    assert renderer._sysml_split_views("sysml", codes[0]) is None   # 決めたコードは、もう分けない
     renderer._sysml_set_groups("```sysml\npackage B { view two {} }\n```\n")   # 次の文書は、1つだけ
     assert renderer._sysml_split_views("sysml", "package B { view two {} }") is None
+
+
+def test_a_file_whose_fences_declare_no_view_gets_a_warning(monkeypatch):
+    _fake(monkeypatch, listing="[]")
+    warnings = []
+    monkeypatch.setattr("text_compositor.renderer_diagrams.diagnostics.warning", lambda message, **kw: warnings.append(message))
+    _Renderer()._sysml_set_groups(DOC_TWO_FENCES)
+    assert len(warnings) == 1 and "no view" in warnings[0]
+
+
+def test_same_named_packages_of_two_fences_are_stacked_as_one(monkeypatch):
+    text = "```sysml\npackage P {\n    part def A;\n}\n```\n\n```sysml\npackage P {\n    view v {}\n}\n```\n"
+    groups = sysml_render.fence_groups(text)
+    files, own, trace = groups["package P {\n    view v {}\n}"]
+    assert own == "fence-002.sysml" and list(files) == ["fence-001.sysml"] and trace is not None
+
+
+def test_diagnostics_of_a_merged_model_point_to_the_fence_line(monkeypatch):
+    files, trace = sysml_merge_for_test()
+    _fake(monkeypatch, listing='[{"category": "view", "name": "P::v"}]', render_code=1,
+          render_err="fence-001.sysml:6:9: error[unresolved]: x")
+    with pytest.raises(sysml_render.SysmlError) as e:
+        sysml_render.render_text("sysml", files, view="P::v", source="fence-002.sysml", trace=trace)
+    assert e.value.code_line == 3 and "fence-002.sysml:3:9" in str(e.value)   # まとめた後の6行目は、2つ目のフェンスの3行目
+
+
+def sysml_merge_for_test():
+    from text_compositor import sysml_merge
+    return sysml_merge.merge_packages({"fence-001.sysml": "package P {\n    part def A;\n}\n",
+                                       "fence-002.sysml": "package P {\n    part def B;\n    view v {}\n}\n"})
+
+
+def test_views_of_a_merged_model_belong_to_the_fence_that_wrote_them(monkeypatch):
+    files, trace = sysml_merge_for_test()
+    # まとめた後のファイルの、何行目か（2つ目のフェンスの`view v {}`）
+    merged_line = next(i for i, t in enumerate(files["fence-001.sysml"].split("\n"), 1) if "view v" in t)
+    listing = f'[{{"category": "view", "name": "P::v", "file": "fence-001.sysml", "line": {merged_line}}}]'
+    _fake(monkeypatch, listing=listing)
+    assert sysml_render.list_views("sysml", files, "fence-002.sysml", together=True, trace=trace) == ["P::v"]
+    assert sysml_render.list_views("sysml", files, "fence-001.sysml", together=True, trace=trace) == []
+
+
+def test_a_sysml_fence_shown_inside_another_fence_is_not_stacked():
+    text = ("`````text\n```sysml\npackage X { view a {} }\n```\n`````\n\n"
+            "```sysml\npackage A { view one {} }\n```\n\n~~~sysml {direction=LR}\npackage B { view two {} }\n~~~\n")
+    groups = sysml_render.fence_groups(text)
+    assert sorted(groups) == ["package A { view one {} }", "package B { view two {} }"]   # 見本の`package X`は、数えない
+    assert list(groups["package A { view one {} }"][0]) == ["fence-001.sysml", "fence-002.sysml"]
+
+
+def test_an_unclosed_or_other_language_fence_is_not_a_sysml_fence():
+    assert sysml_render.fence_groups("```sysml\npackage A {}\n```\n```sysml-x\npackage B {}\n```\n```sysml\npackage C {") == {}

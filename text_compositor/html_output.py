@@ -693,7 +693,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         """フェンス1つ分。図は`<img>`に、それ以外（未対応・無効な図を含む）は、コードブロックにする。
         code_line: コードの1行目の、原稿での行（Graphvizの警告・エラーを、原稿の行にするため。分からなければ、None）。"""
         views = self._sysml_split_views(lang, code)
-        if views:   # フェンスのモデルが、ビューを2つ以上宣言するとき（#717）。宣言の順に、すべて描く
+        if views is not None:   # ビューを2つ以上宣言するとき（#717）は、すべて描く。積み上げたモデルで、ビューが無いフェンス（#718）は、何も出さない
             return ''.join(self._fenced_html(lang, each, width, height, trim, line, code_line,
                                              alt if alt is not None else each.pick) for each in views)
         if lang in _DIAGRAM_LANGS:
