@@ -188,6 +188,39 @@ class DiagramMixin:
         """フローチャートの図1つ分のファイル（`.flow`の章）を描く。登録簿の`flowchart`へ渡すだけ（#536）。"""
         return self._render_registered(plugin_registry.get('flowchart'), code, width, height)
 
+    def _sysml_file_views(self, text, filepath):
+        """`.sysml`ファイル（#700）が宣言する、ビューごとの描画の入力。ビューが無ければ、警告して空。"""
+        try:
+            files = sysml_render.folder_files(filepath, text)
+            names = sysml_render.list_views(self._ensure_sysml_bin(), files, os.path.basename(filepath))
+        except sysml_render.SysmlError as e:
+            self._diagram_error("SysML", str(e), e.code_line)
+            sys.exit(1)
+        dependencies = getattr(self, "dependencies", None)
+        if dependencies is not None:   # HTML（Obunzu）では、`import`先を保存し直しても、表示が更新される
+            folder = os.path.dirname(os.path.abspath(filepath))
+            dependencies.update(os.path.join(folder, name) for name in files if name != os.path.basename(filepath))
+        if not names:
+            self._warn_here("This SysML model declares no view, so it is shown as source. Add one, for example: "
+                            "private import Views::*; view internal { expose Pkg::part::**; "
+                            "render asInterconnectionDiagram; }", line=1)
+        return [(name, sysml_render.file_code(filepath, text, view=name, files=files)) for name in names]
+
+    def _render_sysml(self, text):
+        """`.sysml`の章（#700）。ビューが複数なら、名前の見出しを付けて、順に並べる。"""
+        if not self.sysml_enabled:
+            return self._render_raw_text(text, "sysml")
+        views = self._sysml_file_views(text, self.current_file)
+        if not views:
+            return self._render_raw_text(text, "sysml")
+        parts = []
+        for name, code in views:
+            if len(views) > 1:
+                parts.append(f'#heading(level: 2, text("{escape_string_literal(name)}"))')
+            self._block_line = None
+            parts.append(self._render_registered(plugin_registry.get("sysml"), code))
+        return "\n\n".join(parts) + "\n"
+
     def _render_bizmodel(self, code, width=None, height=None):
         """```bizmodelフェンス（モノ・カネの流れの図）を、SVGにして、Typstのimage呼び出しに変換する（#447）。
         SVGは、bizmodel_render（Pythonだけ。外部ツールは要らない）で作り、キャッシュを通して、PDF・HTMLで共有する。
