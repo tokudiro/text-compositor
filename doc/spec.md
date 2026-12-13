@@ -556,6 +556,13 @@ result = build_markdown("doc.md", "out/doc.pdf")   # 1回だけなら
 * **通常の文書は、CLIより数十ms遅い**: 常駐APIは、`typst.Compiler`を使い回すが、その効果は、単体の計測（23 msから7 ms）より小さかった。中間ファイル（`_template.typ`・`_common.typ`）を毎回作り直す流れでの、コンパイルの実測は、使い回しで約34 msから約11〜20 msだった（ばらつきが大きい）。それ以上に、次のものが上乗せされる: 診断の集約、PDFの原子的な書き出し（一時ファイルへ書いてから置き換え）、Typstの警告の取得（`compile_with_warnings`）。**標準的な文書で50 ms以内という目標は、達成していない**（平均43〜66 ms）。数十msの差は、GUI側のデバウンス（100 ms程度）に比べて小さいため、現時点では、追加の最適化はしない。
 * **`render`の内訳**: `_build_project`の開始から、コンパイルの直前まで。Markdown→Typstコードの変換のほか、テンプレートのコピー・`TypstRenderer`の生成（正規表現の準備等）を含む。
 
+### GitHub向けの書き出し（#704）
+
+* **`Session.export_github(path, output=None) -> ExportResult`**: `.md`・`.markdown`の`sysml`フェンスを`mermaid`に置き換えた（`.sysml`は、ビューごとの`mermaid`を並べた）Markdownを書き出す。`ExportResult`は、`ok`・`output_path`・`diagnostics`。出力先の既定は、原稿と同じフォルダの`名前.github.md`。原稿への上書きは、エラー。図にできないものが1つでもあれば、何も書かない。
+* **変換**: `sysml`フェンスの行だけを置き換える（字下げ・引用・箇条書きの中も保つ）。`view="…"`は、隣の設定ファイルの`inputs.sysml_model`を読む。Mermaidには、`look: classic`を足す。`variables`の展開は、しない。
+* **CLI**: `text-compositor FILE --github [-o 出力先]`。`-t`・`--keep-temp`は、併用できない。
+* **常駐ワーカー**: メソッド`export_github`（`params`は、`path`（必須）・`output`）。応答は、`{"id", "ok", "output", "diagnostics"}`。
+
 ### 常駐ワーカー（`python -m text_compositor.worker`）
 
 標準入力へ、1行に1つのJSONオブジェクトを書く。標準出力へ、1行に1つのJSONオブジェクトが返る（UTF-8）。依頼は、1つずつ順に処理する。

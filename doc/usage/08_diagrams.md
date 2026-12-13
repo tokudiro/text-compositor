@@ -456,6 +456,21 @@ package P {
 - Windows・Linux・macOSで、図が描けることを確認しています。LinuxとmacOSは、CIで確かめています。macOSでの図の見た目は、目では確認していません。
 - **Obunzuは、`sysml`を同梱しているため、常に有効です**（[#687](https://github.com/tokudiro/text-compositor/issues/687)）。追加の取得は要りません。外部のモデルは、開いたMarkdownと同じフォルダの設定ファイルで指します。
 
+### GitHubで図を表示する
+
+GitHubは`sysml`フェンスを図にしません。GitHubで見せるには、`mermaid`に変換した別のMarkdownを書き出します（[#704](https://github.com/tokudiro/text-compositor/issues/704)）。原稿は変わりません。
+
+```powershell
+text-compositor design.md --github
+```
+
+- `design.md`の`sysml`フェンスを`mermaid`にした`design.github.md`を、同じフォルダに書き出します。本文と、ほかの図は、そのままです。
+- `.sysml`ファイルを指定すると、ビューごとの図を並べたMarkdownになります。
+- Obunzuは「GitHub用に書き出す…」（文書の右クリック、または「ファイル」メニュー）、VS Codeの拡張はコマンド「Obunzu: GitHub用に書き出す」（右クリック）で、同じことができます。
+- 図にできないフェンスがあると、何も書き出さず、行番号と理由を出します。
+- 別のフォルダへ書き出すと、画像などの相対リンクは切れます。
+- モデルを直したら、書き出し直してください。自動では更新しません。
+
 ## Structurizr固有の注意点
 
 - **PDF出力では、既定で無効です。** 使うには`plugins: { structurizr: true }`を明示してください（内部で使う`structurizr-cli`一式が約99MBあるため）。Obunzuは、`structurizr-cli`を同梱しているため、常に有効です。

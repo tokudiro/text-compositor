@@ -212,6 +212,15 @@ def handle_request(session: Session, request: Any) -> Optional[Dict[str, Any]]:
             return {"id": request_id, "ok": True, "result": list_chapters(path)}
         except ChapterListError as e:
             return _protocol_error(request_id, "bad_config", str(e))
+    if method == "export_github":
+        path, output = params.get("path"), params.get("output")
+        if not isinstance(path, str) or not path:
+            return _protocol_error(request_id, "bad_request", "'params.path' (a string) is required.")
+        if output is not None and not isinstance(output, str):
+            return _protocol_error(request_id, "bad_request", "'params.output' must be a string.")
+        response = session.export_github(path, output).to_dict()
+        response["id"] = request_id
+        return response
     if method == "render_html":
         path = params.get("path")
         if not isinstance(path, str) or not path:

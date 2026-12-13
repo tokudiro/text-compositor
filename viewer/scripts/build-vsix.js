@@ -15,7 +15,7 @@ const repoDir = path.resolve(viewerDir, '..');
 const extensionDir = path.join(repoDir, 'vscode');
 
 // vscode/src/が`shared(...)`で読むモジュール。足したら、ここにも足す（viewer/test/vscode-extension.test.jsが確かめる）
-const SHARED = ['mermaid-host.js', 'obunzu-location.js', 'python.js', 'worker-client.js'];
+const SHARED = ['github-export.js', 'mermaid-host.js', 'obunzu-location.js', 'python.js', 'worker-client.js'];
 
 const TAR = process.platform === 'win32' && process.env.SystemRoot
   ? path.join(process.env.SystemRoot, 'System32', 'tar.exe')

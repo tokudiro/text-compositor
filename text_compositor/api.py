@@ -102,6 +102,22 @@ class HtmlResult:
         }
 
 
+@dataclass
+class ExportResult:
+    """GitHub向けのMarkdownへの変換の結果（#704）。`output_path`は、成功時だけ入る。"""
+    ok: bool
+    output_path: Optional[str] = None
+    diagnostics: List[Diagnostic] = field(default_factory=list)
+
+    @property
+    def errors(self) -> List[Diagnostic]:
+        return [d for d in self.diagnostics if d.severity == "error"]
+
+    def to_dict(self) -> dict:
+        return {"ok": self.ok, "output": self.output_path,
+                "diagnostics": [d.to_dict() for d in self.diagnostics]}
+
+
 def _neighbor_config_path(markdown_path: str) -> Optional[str]:
     folder = os.path.dirname(os.path.abspath(markdown_path))
     for name in ("text-compositor.config.yaml", "text-compositor.config.json"):
@@ -184,6 +200,16 @@ class Session:
         self._closed = False
 
     # -- 公開 ------------------------------------------------------------
+
+    def export_github(self, path: str, output: Optional[str] = None) -> ExportResult:
+        """`sysml`のフェンス（または`.sysml`ファイル）を`mermaid`にした、GitHub向けのMarkdownを書き出す（#704）。
+
+        原稿は変えない。出力先の既定は、原稿と同じフォルダの`名前.github.md`。図にできないものが1つでもあれば、
+        何も書き出さず、`ok=False`で返す。例外は出さず、標準出力へは何も書かない。
+        """
+        with self._lock, diagnostics.collect() as collected:
+            written = _export_github(path, output)
+        return ExportResult(ok=written is not None, output_path=written, diagnostics=list(collected.items))
 
     def build(self, markdown_path: str, output_pdf: Optional[str] = None, *,
               template: str = "template",
@@ -371,6 +397,61 @@ class Session:
                 renderer.close()  # ブラウザは、Sessionが持つため、ここでは片付かない
             if self._mermaid is not None and self._mermaid.page is None:
                 self._mermaid.close()
+
+
+def _sysml_binary() -> str:
+    """`sysml`の実行ファイル。同梱（Obunzu）、PATH、版を固定した取得の順（レンダラーと同じ）。"""
+    from text_compositor.deps import bundled_sysml_bin, ensure_sysml_binary, find_system_sysml
+    return bundled_sysml_bin() or find_system_sysml() or ensure_sysml_binary()
+
+
+def _export_github(path: str, output: Optional[str]) -> Optional[str]:
+    """書き出した先のパス。失敗したら、診断を出して、None。"""
+    from text_compositor import github_export, sysml_render
+
+    source = os.path.abspath(path)
+    name = os.path.basename(source)
+    ext = os.path.splitext(source)[1].lower()
+    if not os.path.isfile(source):
+        diagnostics.error(f"File not found: {source}", file=source)
+        return None
+    if ext not in github_export.SOURCE_EXTS:
+        diagnostics.error(f"'{name}' cannot be exported: only Markdown (.md) and .sysml files can.", file=source)
+        return None
+    target = os.path.abspath(output) if output else github_export.default_output(source)
+    if os.path.normcase(target) == os.path.normcase(source):
+        diagnostics.error("The output would overwrite the source file. Choose another name.", file=source)
+        return None
+
+    def model_files():
+        model = _neighbor_sysml_model(source)
+        if model is None:
+            raise sysml_render.SysmlError('view="..." needs an external model: set inputs.sysml_model in the config.')
+        return sysml_render.model_files(model, os.path.dirname(source))
+
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            with open(source, encoding="utf-8-sig") as f:
+                text = f.read()
+            if ext == ".sysml":
+                converted, count = github_export.convert_model(source, text, _sysml_binary)
+            else:
+                converted, count = github_export.convert_markdown(text, _sysml_binary, model_files)
+        _write_text_atomically(target, converted)
+    except github_export.ExportError as e:
+        for line, message in e.problems:
+            diagnostics.error("SysML diagram failed to convert", file=source, line=line, detail=message)
+        return None
+    except SystemExit as e:
+        if not diagnostics_has_error():
+            diagnostics.error(f"The conversion was aborted (exit code {e.code}).")
+        return None
+    except Exception as e:  # 想定外の例外でも、常駐プロセスを落とさない
+        diagnostics.error(f"Unexpected error: {type(e).__name__}: {e}", file=source, detail=traceback.format_exc())
+        return None
+    if count == 0:
+        diagnostics.warning("There is no sysml fence in this file, so the output is the same as the source.", file=source)
+    return target
 
 
 def _write_text_atomically(path: str, text: str) -> None:

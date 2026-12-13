@@ -55,7 +55,12 @@ def parse_args():
     parser.add_argument("--clean-cache", action="store_true",
                          help="--cleanの削除対象に、図表キャッシュ（.text-compositor/cache/）も加える。"
                               "単独で指定しても--cleanを含む。再生成コストが高いため別オプションにしている。")
+    parser.add_argument("--github", action="store_true",
+                         help="PDFを作らず、SysMLの図をMermaidにした、GitHub向けのMarkdownを書き出す（#704）。FILE.mdには"
+                              ".sysmlも指定できる。出力先の既定は<ファイル名>.github.md（-oで変更できる）。原稿は変えない。")
     args = parser.parse_args()
+    if args.github and (not args.markdown or args.template or args.keep_temp):
+        parser.error("--github は FILE と一緒に指定します（-t・--keep-temp とは同時に指定できません）。")
     if args.clean_cache:
         args.clean = True
     if args.markdown:
@@ -65,7 +70,8 @@ def parse_args():
                            ("--watch", args.watch), ("--if-changed", args.if_changed), ("--clean/--clean-cache", args.clean)):
             if used:
                 parser.error(f"FILE.md と {flag} は同時に指定できません（単一ファイルの直接指定は、configを使う機能とは併用できません）。")
-        if os.path.splitext(args.markdown)[1].lower() not in (".md", ".markdown"):
+        allowed = (".md", ".markdown", ".sysml") if args.github else (".md", ".markdown")
+        if os.path.splitext(args.markdown)[1].lower() not in allowed:
             parser.error(f"FILE.md には、.md または .markdown のファイルを指定してください: {args.markdown}")
     elif args.output or args.template:
         parser.error("-o/--output と -t/--template は、FILE.md を指定したときだけ使えます。")
@@ -123,6 +129,23 @@ def _clean_one(config_path, include_cache):
 def _clean_all(config_paths, include_cache):
     for config_path in config_paths:
         _clean_one(config_path, include_cache)
+
+def _export_github(path, output):
+    """`--github`（#704）。Python APIと同じ変換を呼び、診断を表示する。失敗は、終了コード1。"""
+    from text_compositor.api import Session
+
+    with Session() as session:
+        result = session.export_github(path, output)
+    for d in result.diagnostics:
+        where = f"{d.file}:{d.line}: " if d.line else ""
+        if d.severity == "error":
+            _error(where + d.message + (chr(10) + d.detail if d.detail else ""))
+        elif d.severity == "warning":
+            print(f"[Warning] {where}{d.message}", file=sys.stderr)
+    if not result.ok:
+        sys.exit(1)
+    _log_success(f"Wrote {result.output_path}")
+
 
 _BUNDLED_TEMPLATES = ("template", "slide", "paper")
 
@@ -191,6 +214,9 @@ def build():
     check_typst_version(repo_root)
     font_dir = ensure_fonts()
 
+    if args.markdown and args.github:
+        _export_github(args.markdown, args.output)
+        return
     if args.markdown:
         _build_single_markdown(tool_dir, repo_root, font_dir, args.markdown, args.output, args.template, args.keep_temp)
         return

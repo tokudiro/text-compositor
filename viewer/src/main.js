@@ -25,6 +25,7 @@ const { currentHeadingId, effectiveSidebarView, sanitizeOutline } = require('./o
 const { buildProject, isInsideProject, isProjectConfigFile, projectEntries } = require('./project');
 const { checkOpenTarget, classifyNavigation, fileFromArgv, resolveRelativeLink, openDialogDirectory, openDialogFilters } = require('./targets');
 const { buildSelectionContextMenuTemplate } = require('./selection-menu');
+const githubExport = require('./github-export');
 const { buildPathContextMenuTemplate, buildTabContextMenuTemplate, isSidebarPath: checkSidebarPath } = require('./path-menu');
 const { chooseVoice, createSpeaker, rateOf } = require('./speech');
 const { buildLineContextMenuTemplate, lineAtPointScript } = require('./line-ref');
@@ -670,6 +671,8 @@ function push() {
   // 印刷は、内容のビューが見えているとき（文書があり、設定画面を開いていないとき）だけ使える（#333）
   const printItem = menu?.getMenuItemById('print');
   if (printItem) printItem.enabled = Boolean(tab.hasDocument && !state.settingsOpen);
+  const exportItem = menu?.getMenuItemById('export-github');
+  if (exportItem) exportItem.enabled = githubExport.isExportable(tab.file);
   // ファイルツリーの入口は、設定「ファイルツリー」がオンのときだけ出す（#339）
   for (const [id, visible] of [['open-folder', state.settings.showFileTree], ['toggle-sidebar', sidebarAvailable()], ['toggle-outline', state.settings.showOutline]]) {
     const item = menu?.getMenuItemById(id);
@@ -711,6 +714,21 @@ async function installVsCodeExtension() {
   state.vscode = { ...state.vscode, installing: false };
   push();
   await dialog.showMessageBox(win,{ type: result.ok ? 'info' : 'warning', message: result.message, detail: result.detail, buttons: ['OK'] });
+}
+
+/** SysMLの図を`mermaid`にした、GitHub向けのMarkdownを書き出す（#704）。原稿は変えない。 */
+async function exportForGithub(file) {
+  if (!githubExport.isExportable(file)) return;
+  const picked = await dialog.showSaveDialog(win, githubExport.saveDialogOptions(file));
+  if (picked.canceled || !picked.filePath) return;
+  let shown;
+  try {
+    const client = await getWorker();
+    shown = githubExport.resultMessage(await client.exportGithub(file, picked.filePath));
+  } catch (error) {
+    shown = { ok: false, message: '書き出せませんでした。', detail: error.message };
+  }
+  await dialog.showMessageBox(win, { type: shown.ok && !shown.warned ? 'info' : 'warning', message: shown.message, detail: shown.detail, buttons: ['OK'] });
 }
 
 /** ワーカーを、先に起動しておく。Pythonが見つからないときは、診断に出す（ウィンドウは、開いたままにする）。 */
@@ -1386,6 +1404,10 @@ async function handleContextMenu(origin, params) {
     speaking: speaker.isSpeaking(),
     paused: speaker.isPaused(),
   });
+  // GitHub用の書き出し（#704）。メニューバーは、ふだん隠れているため、右クリックにも出す
+  if (githubExport.isExportable(origin.file)) {
+    template.push({ type: 'separator' }, { label: githubExport.MENU_LABEL, click: () => void exportForGithub(origin.file) });
+  }
   // 重ね（layers。#560）は、先に調べる。中の`<image>`は、Chromiumが「画像」として報告する（mediaTypeがimage）ため、
   // 後に回すと、一番上の部品1枚だけを保存するメニューになってしまう（実機で確認した）
   const layers = await layersAtPoint(origin, params);
@@ -1518,6 +1540,7 @@ function buildMenu() {
         { id: 'print', label: '印刷…（画面の表示のまま）', accelerator: 'CommandOrControl+P', enabled: false, click: () => printDocument() },
         { type: 'separator' },
         // VS Codeの拡張（#699）。Windowsの配布版だけが、.vsixを同梱している
+        { id: 'export-github', label: githubExport.MENU_LABEL, enabled: false, click: () => void exportForGithub(tab.file) },
         { id: 'install-vscode', label: 'VS Codeに拡張を入れる…', visible: process.platform === 'win32', click: () => void installVsCodeExtension() },
         { type: 'separator' },
         { label: '終了', accelerator: 'CommandOrControl+Q', click: () => app.quit() },

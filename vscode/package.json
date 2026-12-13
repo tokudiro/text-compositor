@@ -19,6 +19,10 @@
         "command": "obunzu.openPreview",
         "title": "Obunzu: プレビューを開く",
         "icon": "$(open-preview)"
+      },
+      {
+        "command": "obunzu.exportGithub",
+        "title": "Obunzu: GitHub用に書き出す"
       }
     ],
     "menus": {
@@ -31,12 +35,22 @@
       ],
       "editor/context": [
         {
+          "command": "obunzu.exportGithub",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|sysml)$/i",
+          "group": "navigation@9"
+        },
+        {
           "command": "obunzu.openPreview",
           "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|sysml|svg)$/i",
           "group": "navigation"
         }
       ],
       "explorer/context": [
+        {
+          "command": "obunzu.exportGithub",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|sysml)$/i",
+          "group": "navigation@9"
+        },
         {
           "command": "obunzu.openPreview",
           "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|sysml|svg)$/i",
