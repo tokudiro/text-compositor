@@ -81,6 +81,8 @@ There are also **外部の画像** (external images; default: not loaded, #238) 
 
 The window size and position are remembered too (also maximized state). If the saved position no longer fits on any screen, for example after unplugging a monitor, only the size is restored.
 
+The button "初期設定に戻す…" (reset to defaults) at the bottom of the settings screen returns every setting you chose there to its default, after a confirmation. The window size and position, the recent files and the cache are kept.
+
 Settings are stored as `settings.json` in the app's user data folder (`%APPDATA%\Obunzu` on Windows). A missing or broken file, or an unexpected value, falls back to the defaults, so the app always starts.
 
 ## Distribution (Windows)

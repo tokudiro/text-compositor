@@ -17,7 +17,7 @@ const {
   executeSaveImage,
 } = require('./image-save');
 const { PythonNotFoundError, resolveWorkerLaunch } = require('./python');
-const { DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, saveSettings } = require('./settings');
+const { DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, resetSettings, saveSettings } = require('./settings');
 const { addRecentFile, recentLabel, removeRecentFile } = require('./recent-files');
 const { isInsideDirectory, listDirectory } = require('./directory-list');
 const { DirectoryPoller } = require('./directory-poller');
@@ -610,13 +610,48 @@ function changeSetting(key, value) {
   const accepted = key === 'lint' ? (value !== null && typeof value === 'object' && !Array.isArray(value)) : next[key] === value;
   if (!accepted) return;
   state.settings = next;
+  applySettingEffect(key);
+  saveSettings(settingsFile, state.settings);
+  layout();
+  push();
+}
+
+/** 変えた項目を、画面と動作に反映する。`state.settings`は、変えた後の値。 */
+function applySettingEffect(key) {
+  const next = state.settings;
   if (key === 'theme') applyTheme();
-  if (key === 'autoReload') { state.autoReload = next.autoReload; syncAutoReload(); }
+  if (key === 'autoReload') {
+    state.autoReload = next.autoReload;
+    syncAutoReload();
+    const item = Menu.getApplicationMenu()?.getMenuItemById('auto-reload');
+    if (item) item.checked = state.autoReload;
+  }
+  // 開いているCSVを、表示し直す（#220。スクロール位置は、保たれる）
+  if (key === 'csvHeader') for (const each of tabs) if (each.isCsv && each.file) openFile(each.file, {}, each);
   if (key === 'showLineNumber') for (const each of tabs) { resetLine(each); sendLineIndicator(each); }
   if (key === 'showHeadingAnchor' || key === 'showCodeCopy' || key === 'showCodeBorder') for (const each of tabs) sendContentFeatures(each);
   if (key === 'showFileTree' && !next.showFileTree) { project = null; state.tree = { root: null, kind: null }; state.sidebarOpen = state.sidebarOpen && next.showOutline; syncProjectWatch(); }   // 「出さない」にしたら、開いていたフォルダも、手放す（目次が使えれば、サイドバーは、そのまま）
   if (key === 'showOutline' && !next.showOutline && !next.showFileTree) state.sidebarOpen = false;   // 使える表示が、なくなる
   if (key === 'enableTabs' && !next.enableTabs) closeOtherTabs();   // 「使わない」にしたら、いま見ているタブだけを残す
+}
+
+/** 設定を初期の状態に戻す（#259）。元には戻せないため、確認する。キャッシュは、設定ではないため、消さない。 */
+async function resetAllSettings() {
+  const answer = await dialog.showMessageBox(win, {
+    type: 'question',
+    message: '設定を初期の状態に戻します。よろしいですか。',
+    detail: '設定画面で決めた項目が、すべて既定値になります。「複数のタブ」は「使わない」になるため、ほかのタブは閉じます。\n'
+      + 'ウィンドウの大きさ・位置、最近開いたファイル、キャッシュは、そのままです。',
+    buttons: ['キャンセル', '初期設定に戻す'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (answer.response !== 1) return;
+  const before = state.settings;
+  state.settings = resetSettings(before);
+  for (const key of EDITABLE) {
+    if (JSON.stringify(before[key]) !== JSON.stringify(state.settings[key])) applySettingEffect(key);
+  }
   saveSettings(settingsFile, state.settings);
   layout();
   push();
@@ -986,16 +1021,13 @@ function onWorkerEvent(message) {
   }, {});
 }
 
-/** .csvの1行目を、見出し行にするか（#220）。設定として覚え、開いているCSVを、表示し直す（スクロール位置は、保たれる）。 */
+/** .csvの1行目を、見出し行にするか（#220）。設定として覚える。 */
 function setCsvHeader(value) {
   changeSetting('csvHeader', Boolean(value));
-  for (const each of tabs) if (each.isCsv && each.file) openFile(each.file, {}, each);
 }
 
 function setAutoReload(value) {
   changeSetting('autoReload', Boolean(value));   // 設定として保存し、次の起動でも保つ
-  const item = Menu.getApplicationMenu()?.getMenuItemById('auto-reload');
-  if (item) item.checked = state.autoReload;
 }
 
 function clock() {
@@ -1606,6 +1638,7 @@ ipcMain.on('open-from-sidebar', (event, filePath) => {
 ipcMain.on('settings-set', (_event, key, value) => changeSetting(key, value));
 ipcMain.on('choose-open-directory', () => chooseOpenDirectory());
 ipcMain.on('clear-cache', () => clearWorkCache());
+ipcMain.on('reset-settings', () => void resetAllSettings());
 ipcMain.on('install-vscode-extension', () => void installVsCodeExtension());
 // 設定画面の「試し聞き」（#430）。いまの設定の声と速さで、短い文を読む。文書のタブとは無関係のため、文書の切り替えでは止めない
 ipcMain.on('speech-test', (event) => {
