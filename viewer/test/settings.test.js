@@ -6,7 +6,21 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 
-const { DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, normalizeWindow, saveSettings } = require('../src/settings');
+const { DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, normalizeWindow, resetSettings, saveSettings } = require('../src/settings');
+
+test('reset returns every editable setting to its default, and keeps what the app remembers by itself (#259)', () => {
+  const directory = path.resolve('some-folder');
+  const current = normalizeSettings({
+    theme: 'dark', toolbarPosition: 'bottom', autoReload: false, csvHeader: false, enableTabs: true,
+    lint: { bold: false }, openDirectoryMode: 'fixed', fixedDirectory: directory, speechRate: 'fast',
+    window: { width: 900, height: 700, x: 1, y: 2 }, lastDirectory: directory, recentFiles: [path.join(directory, 'a.md')],
+  });
+  const reset = resetSettings(current);
+  for (const key of [...EDITABLE, 'fixedDirectory']) assert.deepEqual(reset[key], DEFAULTS[key], key);
+  assert.deepEqual(reset.window, current.window);
+  assert.equal(reset.lastDirectory, directory);
+  assert.deepEqual(reset.recentFiles, current.recentFiles);
+});
 
 function temporaryFile() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'obunzu-settings-'));

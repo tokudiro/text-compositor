@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('viewer', {
   setSetting: (key, value) => ipcRenderer.send('settings-set', key, value),
   chooseOpenDirectory: () => ipcRenderer.send('choose-open-directory'),
   clearCache: () => ipcRenderer.send('clear-cache'),
+  resetSettings: () => ipcRenderer.send('reset-settings'),
   installVsCodeExtension: () => ipcRenderer.send('install-vscode-extension'),
   speechTest: () => ipcRenderer.send('speech-test'),
   openFromSidebar: (filePath) => ipcRenderer.send('open-from-sidebar', filePath),

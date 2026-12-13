@@ -67,6 +67,7 @@ function sendSearch(overrides = {}) {
 }
 $('choose-directory').addEventListener('click', () => api.chooseOpenDirectory());
 $('clear-cache').addEventListener('click', () => api.clearCache());
+$('reset-settings').addEventListener('click', () => api.resetSettings());
 $('install-vscode').addEventListener('click', () => api.installVsCodeExtension());
 // 設定の変更は、ラジオボタンを選んだ時点で、すぐに反映する（保存も、メインプロセスが行う）
 $('settings').addEventListener('change', (event) => {

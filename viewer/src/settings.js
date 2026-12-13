@@ -204,4 +204,13 @@ function saveSettings(file, settings) {
   }
 }
 
-module.exports = { CHOICES, DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, normalizeWindow, saveSettings };
+/**
+ * 初期設定に戻した後の設定（#259）。戻すのは、利用者が画面で決める項目（`EDITABLE`と`fixedDirectory`）だけ。
+ * アプリが自動で覚える値（ウィンドウの大きさ・位置、前回開いたフォルダ、最近開いたファイル）は、「設定」ではないため、残す。
+ */
+function resetSettings(current) {
+  const { window, lastDirectory, recentFiles } = current;
+  return normalizeSettings({ window, lastDirectory, recentFiles });
+}
+
+module.exports = { CHOICES, DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, normalizeWindow, resetSettings, saveSettings };
