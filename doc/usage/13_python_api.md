@@ -73,7 +73,7 @@ python -m text_compositor.worker
 ```
 
 ```json
-{"event": "ready", "protocol": 1, "version": "0.4.9"}
+{"event": "ready", "protocol": 1, "version": "0.4.10"}
 ```
 
 依頼と応答の例です。

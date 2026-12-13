@@ -2,7 +2,7 @@
   "name": "obunzu-preview",
   "displayName": "Obunzu Preview",
   "description": "%description%",
-  "version": "0.4.9",
+  "version": "0.4.10",
   "publisher": "tokudiro",
   "license": "MIT",
   "private": true,
