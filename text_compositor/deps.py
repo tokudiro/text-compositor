@@ -392,10 +392,10 @@ def ensure_bytefield_js():
 # GPLv2+Classpath Exception。OpenJDK本体と同じライセンス系統で安心度が高い）。CI
 # （GitHub Actions ubuntu-latest等）はJavaが標準搭載されているためこの取得は発生しない（#22）。
 # バージョン・プラットフォーム別にURL・SHA256を固定し、決定論的な取得結果にする（9章）。
-TEMURIN_JRE_RELEASE = "jdk-21.0.13+9"
-TEMURIN_JRE_BASE_URL = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/"
-TEMURIN_JRE_TOP_DIR = "jdk-21.0.13+9-jre"
-# Adoptiumは、21.0.13+9のWindows ARM（aarch64）向けJREを配布していない（前の版の21.0.12.1+1は、再リリースで配布していた。
+TEMURIN_JRE_RELEASE = "jdk-21.0.13.1+2"
+TEMURIN_JRE_BASE_URL = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/"
+TEMURIN_JRE_TOP_DIR = "jdk-21.0.13.1+2-jre"
+# Adoptiumは、21.0.13.1+2のWindows ARM（aarch64）向けJREを配布していない（前の版の21.0.12.1+1は、再リリースで配布していた。
 # 公式のAPIでも、確認した）。ARMだけ、前のリリースのまま残し、ARMのパソコンで、JREを自動で取得できなくならないようにする（#255）。
 # AdoptiumがARM向けを出したら、この例外をなくす。`check-pins.py`は、`TEMURIN_JRE_RELEASE`だけを見るため、この例外は、報告に出ない。
 TEMURIN_JRE_RELEASE_OVERRIDES = {
@@ -413,23 +413,23 @@ def temurin_jre_release(key):
 # キー: (sys.platform判定用キー, platform.machine()正規化キー)。
 # 値: (アーカイブファイル名, SHA256, アーカイブ形式, TEMURIN_JRE_TOP_DIR配下のjava実行ファイルへの相対パス)
 TEMURIN_JRE_ASSETS = {
-    ("win32", "x86_64"): ("OpenJDK21U-jre_x64_windows_hotspot_21.0.13_9.zip",
-                           "2332c0b4cff6bed722da3567c91d5e47568bcba863fa4945d0a8d6fc76158628",
+    ("win32", "x86_64"): ("OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip",
+                           "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1",
                            "zip", ("bin", "java.exe")),
     ("win32", "aarch64"): ("OpenJDK21U-jre_aarch64_windows_hotspot_21.0.12.1_1.zip",
                             "e82cc17e0bf89a25b0b0ed106d072f2ea420587d0a6870534b71b1dce3ae28c3",
                             "zip", ("bin", "java.exe")),
-    ("linux", "x86_64"): ("OpenJDK21U-jre_x64_linux_hotspot_21.0.13_9.tar.gz",
-                           "a535a1df9c6284d9618872984e026ae0352d1f7e9e0605425c0e6114f47351dd",
+    ("linux", "x86_64"): ("OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+                           "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
                            "tar.gz", ("bin", "java")),
-    ("linux", "aarch64"): ("OpenJDK21U-jre_aarch64_linux_hotspot_21.0.13_9.tar.gz",
-                            "b1734db7ade49c3f6acc6ae06233b8c2dd90e3e2f00f67000ae1c972aaa64d8c",
+    ("linux", "aarch64"): ("OpenJDK21U-jre_aarch64_linux_hotspot_21.0.13.1_2.tar.gz",
+                            "52bc58323d9266538a6361a3cf8365fc1186dd9510d7f33f623681c4aabb7e72",
                             "tar.gz", ("bin", "java")),
-    ("darwin", "x86_64"): ("OpenJDK21U-jre_x64_mac_hotspot_21.0.13_9.tar.gz",
-                            "c909674b1c10c261b9a3fb7e9c0efebd303e33f88a4fe84be7135b5e2d711f89",
+    ("darwin", "x86_64"): ("OpenJDK21U-jre_x64_mac_hotspot_21.0.13.1_2.tar.gz",
+                            "10cee6ba4cd83fd4613a3f0bb3ef9dddd68c68d5f3ccfcc7e456707c9e1eafe0",
                             "tar.gz", ("Contents", "Home", "bin", "java")),
-    ("darwin", "aarch64"): ("OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13_9.tar.gz",
-                             "225bab0a09491ef06835488cd942f5d2befa9a0410a2484f0c8bbcf7506ec09a",
+    ("darwin", "aarch64"): ("OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+                             "848feb1906c7de79de4f8391636042193fbd46eff86e26299506c4656f62c260",
                              "tar.gz", ("Contents", "Home", "bin", "java")),
 }
 

@@ -323,7 +323,7 @@ python packaging/winget/make_manifest.py --version 0.4.6 --out temp/winget
 3. **見た目の比較**: 実際の描画の入口（`RENDER_SCRIPT`など）を、新旧のJSで動かして、比べる。Mermaidは、SVGのキャッシュのキーが、固定したSHA256のため、キャッシュを通さずに比べる。
 4. **配布物の確認**: `npm run build-dist`のあと、`node scripts/check-dist.js`（54項目）を実行する。環境変数は、`TEXT_COMPOSITOR_PYTHON`・`PYTHON_FOR_BUILD`。
 5. **落とし穴**:
-   - **Temurin JRE**: Adoptiumは、21.0.13+9のWindows ARM（aarch64）向けJREを配布していない。`deps.py`の`TEMURIN_JRE_RELEASE_OVERRIDES`で、ARMだけ、21.0.12.1+1のままにしている。ARM向けが出たら、この例外を外す。`check-pins.py`は、この例外を報告しない。
+   - **Temurin JRE**: Adoptiumは、21.0.13.1+2のWindows ARM（aarch64）向けJREを配布していない。`deps.py`の`TEMURIN_JRE_RELEASE_OVERRIDES`で、ARMだけ、21.0.12.1+1のままにしている。ARM向けが出たら、この例外を外す。`check-pins.py`は、この例外を報告しない。
    - **図のJSのキャッシュ**（[#597](https://github.com/tokudiro/text-compositor/issues/597)）: キャッシュのファイル名に、固定したSHA256の先頭12文字を含め、使う前に、一致を確認する。以前は、固定名で、確認なしに使っていたため、版を上げても、古い版が使われた。`build-dist.js`の`fetchVerified`も、一致しない古いキャッシュを取り直す。
    - **diagraph 0.3.8**: 構文エラーのメッセージが、2行になった。`graphviz_render.py`で、1行に整えている。
    - **不安定なテスト**: `worker-integration`の「watch reports a changed config file」（[#595](https://github.com/tokudiro/text-compositor/issues/595)）は、同じサイズの2回の書き込みが原因と推測して、サイズを変えて直した。再発したら、別の原因を疑う。
