@@ -10,7 +10,7 @@
 | `landscape` | 横向きにするか。表紙・改版履歴・目次・本文のすべてに効く（章ごとの上書きは、本文だけ） | `false` |
 | `binding_margin` | 綴じ代の幅（`"1cm"`・`"8mm"`など、単位つき。下記） | なし（左右とも同じ余白） |
 | `binding_side` | 綴じる側（`left`・`right`）。`binding_margin`と一緒に使う | `left` |
-| `cover` | 表紙の扱い（下記） | `"none"` |
+| `cover` | 表紙の扱い（下記）。既定の`none`では、先頭の章の最初の見出しが、本文から外れる | `"none"` |
 | `cover_page_number` | 表紙にページ番号を出すか | `false` |
 | `toc` | 目次を出すか | `false` |
 | `revision_history` | 改版履歴のページ（表紙と目次の間）に載せる一覧（下記） | なし（ページを出さない） |
@@ -88,6 +88,8 @@ chapters:
 ```
 
 これだけで、1ページ目から本文がそのまま始まる短い文書が生成されます。表紙・目次が要らない用途（メモ・議事録・簡単な報告書等）に向いています。
+
+ただし、既定の`cover: none`では、`memo.md`が`#`見出しで始まるとき、その見出しが、本文から外れます（下記「cover の4つのモード」）。見出しも本文に残したいときは、`cover: markdown`を足します。
 
 ## header / footer / paginate: 本文ページのヘッダー・フッター
 
@@ -294,4 +296,13 @@ Marp形式（先頭に `# タイトル` `## サブタイトル` のスライド�
 - `template`: テンプレートの表紙だけを出す。Markdown側はそのまま。
 - `replace`: テンプレートの表紙を出し、Markdown先頭のタイトルスライド（H1+H2）を取り除く。Marpと共用の原稿で二重表紙を避けたいときに推奨。
 - `markdown`: テンプレートの表紙を出さず、Markdown先頭のスライドをそのまま表紙にする。
-- `none`（既定）: どちらの表紙も出さない。
+- `none`（既定）: どちらの表紙も出さない。Markdown先頭のタイトル（H1。タイトルスライドの形なら、続くH2も）は、`replace`と同じく、本文から取り除く。
+
+> [!IMPORTANT]
+> 既定の`none`では、表紙が出ないうえに、**先頭の章の最初の`#`見出しが、どこにも出ません**。Marpの原稿ではない、設計書のような原稿（`# 1 はじめに と 目標`で始まる章など）でも、外れます。見出しを残すには、表紙なしなら`cover: markdown`、表紙ありなら`cover: template`を指定します。先頭の要素が`section`の見出しのときや、2章め以降の見出しは、外しません。
+
+外したときは、ビルドの出力に、次のように出ます（[#631](https://github.com/tokudiro/text-compositor/issues/631)）。
+
+```text
+[Info] Cover: document.cover is 'none' (the default), so the leading heading of …/01_intro.md was removed from the body (1 はじめに と 目標). To keep it, set document.cover to 'markdown' (no cover page) or 'template' (with a cover page).
+```

@@ -83,8 +83,9 @@ class TokenMixin:
             return pos + 3
         return pos
 
-    def _skip_leading_title(self, tokens):
-        """cover: replace/none 用に、先頭のタイトルブロック（画像1枚 + H1/H2と直後の区切り線）を読み飛ばす"""
+    def _skip_leading_title(self, tokens, cover_mode=None):
+        """cover: replace/none 用に、先頭のタイトルブロック（画像1枚 + H1/H2と直後の区切り線）を読み飛ばす。
+        cover_modeは、知らせの文面を分けるためだけに使う（読み飛ばす範囲は、replace/noneで同じ）。"""
         i = 0
         dropped = []
         # 先頭のHTMLコメント（Marpのディレクティブ等）は読み飛ばす。ただし警告は従来どおり出す
@@ -112,14 +113,28 @@ class TokenMixin:
             i = next_pos
             if i < len(tokens) and tokens[i].type == 'hr':
                 i += 1
-            _log_info(f"Cover: replaced the leading title slide of {self.current_file} ({' / '.join(dropped)})")
+            self._log_dropped_title(dropped, cover_mode)
             return i
 
         if i < len(tokens) and tokens[i].type == 'hr':
             i += 1
         # サイレントに本文を捨てないよう、取り除いた内容は必ずログに出す
-        _log_info(f"Cover: replaced the leading title slide of {self.current_file} ({' / '.join(dropped)})")
+        self._log_dropped_title(dropped, cover_mode)
         return i
+
+    def _log_dropped_title(self, dropped, cover_mode):
+        """先頭のタイトルを本文から外したことを知らせる。
+        replaceでは、テンプレートの表紙が代わりに出るため「置き換えた」で足りる。noneでは、表紙が出ず、
+        見出しが、どこにも出ないまま消える。noneは既定値で、設計書のように、先頭の章の見出しが大事な原稿で
+        つまずきやすいため、既定であることと、残す方法（markdown/template）まで書く（#631）。
+        既定を変えないのは、既存の利用者（Marpと共用の原稿など）の出力が変わるため。"""
+        titles = ' / '.join(dropped)
+        if cover_mode == 'none':
+            _log_info(f"Cover: document.cover is 'none' (the default), so the leading heading of "
+                      f"{self.current_file} was removed from the body ({titles}). To keep it, set "
+                      f"document.cover to 'markdown' (no cover page) or 'template' (with a cover page).")
+        else:
+            _log_info(f"Cover: replaced the leading title slide of {self.current_file} ({titles})")
 
     def _detect_alert_kind(self, tokens, i):
         """tokens[i]がblockquote_openのとき、直後の段落が`[!NOTE]`等のマーカーだけの行なら
