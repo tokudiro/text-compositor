@@ -42,7 +42,7 @@
 #let conf(
   title: none, subtitle: none, author: none, date: none,
   paper_size: "a4", landscape: false, cover: true, cover_page_number: false,
-  toc: false, revision_history: none, graphviz: true,
+  toc: false, toc_depth: none, revision_history: none, graphviz: true,
   header: none, footer: none, paginate: true, background: none, logo: none,
   doc,
 ) = {
@@ -52,7 +52,7 @@
     authors: author,
     paper-size: paper_size,
     cover-page: if cover { "use-ilm-default" } else { none },
-    table-of-contents: if toc { outline() } else { none },
+    table-of-contents: if toc { outline(depth: toc_depth) } else { none },
   )
   doc
 }
@@ -87,10 +87,12 @@ conf(title:, subtitle:, author:, date:, paper_size:, landscape:,
 以下は`config.yaml`側で明示指定したときだけ`conf()`へ渡される。未指定なら引数自体を渡さないため、テンプレートが持たなくても即座には壊れない（そのテンプレートを使う人が該当のconfig.yamlキーを使わない限り安全）。
 
 ```
-conf(cover:, cover_page_number:, toc:, revision_history:, abstract:, binding_margin:, binding_side:, ...)
+conf(cover:, cover_page_number:, toc:, toc_depth:, revision_history:, abstract:, binding_margin:, binding_side:, ...)
 ```
 
 `binding_margin`・`binding_side`（綴じ代、[#321](https://github.com/tokudiro/text-compositor/issues/321)）は、`document.binding_margin`を書いたときだけ渡されます。`binding_margin`はTypstの長さ（例: `1cm`）、`binding_side`は`left`か`right`です。同梱のテンプレートは、`_common.typ`の`page-margin(x, y, binding_margin)`で余白を作り、`set page(margin: ..., binding: binding_side)`に渡しています。
+
+`toc_depth`（目次に載せる見出しの深さ、[#633](https://github.com/tokudiro/text-compositor/issues/633)）は、`document.toc_depth`を書いたときだけ、1以上の整数で渡されます。同梱の`template.typ`は、`outline(depth: toc_depth)`に渡しています（`none`なら、すべての深さ）。目次を出さないテンプレートは、受け取って何もしなくてかまいません。
 
 `revision_history`（改版履歴、[#56](https://github.com/tokudiro/text-compositor/issues/56)）は、`(version:, date:, description:, author:)`という辞書の配列で渡される。値はいずれも文字列で、省略された項目は空文字である。`description`内の改行は、文字列中の`\n`として渡されるため、表示するテンプレートが`split("\n")`等で改行に変換する。`config.yaml`に書かれなければ引数自体が渡されないので、この引数を持たない既存の独自テンプレートは影響を受けない。
 

@@ -30,6 +30,7 @@
   cover: true,
   cover_page_number: false,
   toc: false,
+  toc_depth: none,
   revision_history: none,
   graphviz: true,
   header: none,
@@ -50,7 +51,7 @@
     date: to-datetime(date),
     paper-size: paper_size,
     cover-page: if cover { "use-ilm-default" } else { none },
-    table-of-contents: if toc { outline() } else { none },
+    table-of-contents: if toc { outline(depth: toc_depth) } else { none },
     footer: if paginate { "page-number-alternate-with-chapter" } else { none },
   )
   doc

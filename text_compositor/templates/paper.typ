@@ -20,6 +20,7 @@
   // 論文には表紙ページも目次も改版履歴も無い。conf()契約の任意引数として受け取り、何もしない（no-op）。
   cover_page_number: false,
   toc: false,
+  toc_depth: none, // 目次に載せる見出しの深さ（#633）。論文には目次が無いため、受け取るだけで何もしない（no-op）
   revision_history: none,
   // 概要（document.abstract）。タイトルブロックの下に、全幅で出す。
   abstract: none,

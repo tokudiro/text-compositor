@@ -44,6 +44,7 @@
   cover: true,
   cover_page_number: false,
   toc: false,
+  toc_depth: none, // 目次に載せる見出しの深さ（#633）。スライドには目次が無いため、受け取るだけで何もしない（no-op）
   // 改版履歴（#56）。スライドには意味を持たない引数のため、受け取るだけで何もしない（no-op）。
   // config.yamlに書いてもエラーにならないようにするため（doc/usage/10_custom_template.md参照）。
   revision_history: none,

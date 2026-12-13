@@ -138,6 +138,19 @@ def _abstract_typst_arg(abstract):
         return ''
     return f'  abstract: {_typst_multiline_literal(abstract)},\n'
 
+def _toc_depth_typst_arg(doc_config):
+    """document.toc_depth（#633）を検証し、conf()へ渡す`toc_depth: N`引数行を返す。
+    目次に載せる見出しの深さ（Typstの見出しレベル。1なら`#`だけ、2なら`##`まで）。未指定なら引数自体を渡さず、
+    すべての深さを載せる従来の動作と、この引数を持たない既存の独自テンプレートとの互換を保つ（tocなどと同じ方針）。
+    1以上の整数以外（真偽値・文字列・0以下）は、意図しない値が黙って通るのを避けるためエラーにする。"""
+    raw = doc_config.get("toc_depth")
+    if raw is None:
+        return ''
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        _error(f"document.toc_depth must be a positive integer, such as 2 (got {raw!r}).")
+        sys.exit(1)
+    return f'  toc_depth: {raw},\n'
+
 def _revision_history_typst_arg(entries):
     """conf()へ渡す`revision_history: (...)`引数行を返す。entriesがNoneなら引数自体を渡さない
     （tocなどと同じく、この引数を持たない既存の独自テンプレートとの互換を保つため）。
@@ -230,6 +243,8 @@ def _build_document_preamble(config, template_root_rel_path, graphviz_enabled, p
     # 目次の表示有無（#58）。未指定ならテンプレート自身の既定値（false）に任せ、引数自体を渡さない
     toc = doc_config.get('toc')
     toc_arg = f'  toc: {str(bool(toc)).lower()},\n' if toc is not None else ''
+    # 目次に載せる見出しの深さ（#633）。未指定なら、すべての深さ（従来どおり）で、引数自体を渡さない。
+    toc_arg += _toc_depth_typst_arg(doc_config)
 
     # 改版履歴ページ（#56）。表紙と目次の間に独立したページとして挿入する。未指定なら引数自体を渡さない。
     revision_history_arg = _revision_history_typst_arg(_resolve_revision_history(doc_config))
