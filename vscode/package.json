@@ -1,0 +1,59 @@
+{
+  "name": "obunzu-preview",
+  "displayName": "Obunzu Preview",
+  "description": "Obunzu Markdown Viewerと同じ表示のプレビューを、VS Codeで出します。",
+  "version": "0.4.8",
+  "publisher": "tokudiro",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "obunzu.openPreview",
+        "title": "Obunzu: プレビューを開く",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "obunzu.openPreview",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|svg)$/i",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "obunzu.openPreview",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|svg)$/i",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "obunzu.openPreview",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|svg)$/i",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Obunzu Preview",
+      "properties": {
+        "obunzu.directory": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Obunzu Markdown Viewerを展開したフォルダ。空なら、Obunzuが起動時に記録した場所を使います。"
+        }
+      }
+    }
+  }
+}
