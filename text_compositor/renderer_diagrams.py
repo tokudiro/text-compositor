@@ -122,9 +122,40 @@ class DiagramMixin:
         vega/wavedrom/bytefield）の代替テキスト。Typstが描く図（graphviz/pikchr/cetz/fletcher/timeliney/finite）は、画像でないため、PDFでは使わない。"""
         self._pending_alt = alt
         try:
+            views = self._sysml_split_views(lang, code)
+            if views:   # フェンスのモデルが、ビューを2つ以上宣言するとき（#717）。宣言の順に、すべて描く
+                parts = []
+                for each in views:
+                    self._pending_alt = alt if alt is not None else each.pick   # 図ごとの既定の代替テキストは、ビューの名前
+                    parts.append(self._render_diagram_fence_inner(lang, each, width, height, trim))
+                return "\n\n".join(parts)
             return self._render_diagram_fence_inner(lang, code, width, height, trim)
         finally:
             self._pending_alt = None
+
+    def _sysml_set_groups(self, text):
+        """この文書の`sysml`フェンスを、積み上げる単位（#718）として覚える。文書（ファイル）ごとに、先頭で呼ぶ。
+        PDF（render）とHTML（render_file）の、両方の入口から呼ぶ。`sysml`が無効なら、何もしない。"""
+        self._sysml_groups = sysml_render.fence_groups(text) if self.sysml_enabled else {}
+        self.__dict__.pop('_sysml_split_memo', None)   # 覚えたビューの一覧は、前の文書のモデルのもの
+
+    def _sysml_split_views(self, lang, code):
+        """`sysml`フェンスの描く図ごとの入力（#717・#718）。ビューが2つ以上ある、または文書のフェンスを積み上げるとき。
+        そうでなければ、None（今までどおり、1つの図）。
+        PDF（_render_diagram_fence）とHTML（_fenced_html）の、両方の入口が使う。
+        同じ中身は、`sysml`を1回しか呼ばない（ビューの一覧を覚えておく）。"""
+        if lang != 'sysml' or not self.sysml_enabled:
+            return None
+        group = None
+        if not (getattr(code, 'view', None) or getattr(code, 'entry', None) or getattr(code, 'pick', None)):
+            group = self.__dict__.get('_sysml_groups', {}).get(str(code).strip())
+        memo = self.__dict__.setdefault('_sysml_split_memo', {})
+        key = (str(code), getattr(code, 'view', None), getattr(code, 'entry', None), getattr(code, 'pick', None),
+               getattr(code, 'direction', None), group[1] if group else None)
+        if key not in memo:
+            target = sysml_render.grouped(code, group) if group else code
+            memo[key] = sysml_render.view_codes(self._ensure_sysml_bin(), target)
+        return memo[key]
 
     def _render_diagram_fence_inner(self, lang, code, width, height, trim):
         # 登録簿（plugins/）に載せ替えた図種は、ここから先の振り分けを通さない（#474）

@@ -333,7 +333,7 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
         self.allow_exec = "reviewed" in Path(os.path.abspath(filepath)).parts if filepath else False
         text, self.front_matter = self.strip_front_matter(text)
         text = self._neutralize_footnote_definitions(text)
-
+        self._sysml_set_groups(text)   # 文書の`sysml`フェンスを積み上げる（#718）
         output = []
         pos = 0
         first_segment = True

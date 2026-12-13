@@ -346,6 +346,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
                 self.prefetch_plantuml_diagrams([(md_path, text)])
                 if self.variables is not None:
                     text = self._substitute_variables(text, md_path)
+                self._sysml_set_groups(text)   # 文書の`sysml`フェンスを積み上げる（#718）
                 body = self._render_markdown(text)
             elif ext == '.sysml':
                 body = self._sysml_file_html(text, md_path)
@@ -691,6 +692,10 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
     def _fenced_html(self, lang: str, code: str, width, height, trim=None, line=None, code_line=None, alt=None) -> str:
         """フェンス1つ分。図は`<img>`に、それ以外（未対応・無効な図を含む）は、コードブロックにする。
         code_line: コードの1行目の、原稿での行（Graphvizの警告・エラーを、原稿の行にするため。分からなければ、None）。"""
+        views = self._sysml_split_views(lang, code)
+        if views:   # フェンスのモデルが、ビューを2つ以上宣言するとき（#717）。宣言の順に、すべて描く
+            return ''.join(self._fenced_html(lang, each, width, height, trim, line, code_line,
+                                             alt if alt is not None else each.pick) for each in views)
         if lang in _DIAGRAM_LANGS:
             svg_path = self._diagram_svg_path(lang, code, trim, line, code_line)
             if svg_path is not None:
