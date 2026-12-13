@@ -26,6 +26,9 @@ class OpenSysmlBackend(Backend):
         pick = getattr(code, "pick", None)   # 属性の無いフェンスは、FenceCodeでなく、素の文字列
         if pick:   # 複数のビューのうち、どれを描くか（#717）。同じモデルでも、ビューごとに別の図にする。無いときは、鍵を変えない
             version += f":pick={pick}"
+        group = getattr(code, "group", None)
+        if group:   # 積み上げたモデル（#718）。前後のフェンスを直したら、描き直す。1つのフェンスのときは、鍵を変えない
+            version += f":group={sysml_render.files_digest(group)}:own={code.own}"
         if view is not None:   # 外部のモデルを直したら、描き直す
             version += ":" + sysml_render.files_digest(ctx._sysml_model_files())
         return version
@@ -36,8 +39,10 @@ class OpenSysmlBackend(Backend):
         if entry:
             diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), code.files, view=view, entry=entry)
         elif view is None:
-            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": str(code)},
-                                               view=getattr(code, "pick", None), direction=direction)
+            group = getattr(code, "group", None)   # 積み上げたモデル（#718）は、全フェンスを渡し、診断の行は、このフェンスのファイルで拾う
+            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), group or {"model.sysml": str(code)},
+                                               view=getattr(code, "pick", None), direction=direction,
+                                               source=getattr(code, "own", None))
         else:
             try:
                 diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), ctx._sysml_model_files(),

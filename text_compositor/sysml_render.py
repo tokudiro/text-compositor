@@ -70,6 +70,8 @@ class FenceCode(str):
     entry = None   # `.sysml`ファイルを直接描くとき（#700）の、そのファイル名。このとき、filesも持つ
     files = None
     pick = None    # フェンスのモデルが複数のビューを宣言するとき（#717）、このコードが描く1つのビューの名前
+    group = None   # 同じ文書の`sysml`フェンスを積み上げた、1つのモデル（#718）。{ファイル名: 中身}。2つ以上あるときだけ持つ
+    own = None     # groupの中の、このフェンス自身のファイル名。診断の行を、このフェンスの行にするために使う
 
 
 def fence_code(lang, code, attrs):
@@ -85,6 +87,43 @@ def fence_code(lang, code, attrs):
     return result
 
 
+# 文書の中の`sysml`フェンス。Markdownのパーサーを通す前の文字列から拾うため、字下げした（箇条書きの中の）フェンスは、
+# 中身が一致せず拾えない。そのフェンスは、積み上げず、単独のモデルとして描く
+_FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*sysml\b([^\n]*)\n(.*?)^[ \t]*\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def fence_groups(text):
+    """文書の`sysml`フェンス（モデルを書いたもの）を、出てくる順に1つのモデルにまとめる（#718）。
+
+    返すもの: {フェンスの中身（前後の空白なし）: ({ファイル名: 中身}, このフェンスのファイル名)}。
+    積み上げるのは、`view=`の無い（外部のモデルを使わない）、空でないフェンスが2つ以上あるときだけ。
+    1つなら空の辞書を返し、今までの動き（`model.sysml`1つ）のままにする。
+    後ろのフェンスの宣言も、前のフェンスから見える。SysMLは、宣言の順に依存しないため。
+    """
+    fences = []
+    for m in _FENCE_RE.finditer(text):
+        code = m.group(3)
+        if code.strip() and not getattr(fence_code("sysml", code, m.group(2)), "view", None):
+            fences.append(code)
+    if len(fences) < 2:
+        return {}
+    files = {f"fence-{i:03d}.sysml": code for i, code in enumerate(fences, 1)}   # 0埋めは、並べたとき順序が崩れないため
+    result = {}
+    for name, code in files.items():
+        result.setdefault(code.strip(), (files, name))   # 同じ中身が2つあれば、先のものに寄せる
+    return result
+
+
+def grouped(code, group):
+    """`group`（fence_groupsの1件）に属するフェンスとして、`code`に積み上げたモデルを持たせる。"""
+    files, own = group
+    result = FenceCode(code)
+    result.direction = getattr(code, "direction", None)
+    result.group = files
+    result.own = own
+    return result
+
+
 def file_code(path, text, view=None, files=None):
     """`.sysml`ファイルの1つのビュー（#700）。`import`先は、同じフォルダの`.sysml`から`sysml`が読み込む。"""
     result = FenceCode(text)
@@ -95,28 +134,38 @@ def file_code(path, text, view=None, files=None):
 
 
 def view_codes(sysml_bin, code):
-    """モデルをフェンスに書き、ビューが2つ以上あるとき、ビューごとの描画の入力を、宣言の順に返す（#717）。
+    """モデルをフェンスに書き、描くビューが複数あるとき、ビューごとの描画の入力を、宣言の順に返す（#717）。
+
+    積み上げたモデルのフェンス（`code.group`。#718）は、そのフェンス自身のビューだけを返す。1つでも返す
+    （ビューが1つでも、積み上げたモデル全体で描かせるため）。
 
     次の場合は、None（今までどおり、1つの図として描く）。
     - 外部のモデル（`view=`）、`.sysml`ファイル、すでに1つに決めたコード、中身が空
-    - ビューが0〜1個
+    - ビューが0個（積み上げていないときは、1個も）
     - モデルが読めない。ここでは報告しない。描画の側が、原稿の行つきの診断にするため、報告が1か所で済む
     """
     if getattr(code, "view", None) or getattr(code, "entry", None) or getattr(code, "pick", None) or not str(code).strip():
         return None
+    group = getattr(code, "group", None)
     # `view`という語が2回出なければ、2つのビューは宣言できない。`sysml`を呼ぶ手間（約0.07秒）を、大半のフェンスで省く
-    if len(_VIEW_WORD_RE.findall(str(code))) < 2:
+    # 積み上げたフェンスは、1回でも出れば、呼ぶ
+    if len(_VIEW_WORD_RE.findall(str(code))) < (1 if group else 2):
         return None
     try:
-        names = list_views(sysml_bin, {"model.sysml": str(code)}, "model.sysml")
+        if group:
+            names = list_views(sysml_bin, group, code.own, together=True)
+        else:
+            names = list_views(sysml_bin, {"model.sysml": str(code)}, "model.sysml")
     except SysmlError:
         return None
-    if len(names) < 2:
+    if len(names) < (1 if group else 2):
         return None
     result = []
     for name in names:
         each = FenceCode(code)
         each.direction = getattr(code, "direction", None)
+        each.group = group
+        each.own = getattr(code, "own", None)
         each.pick = name
         result.append(each)
     return result
@@ -235,20 +284,26 @@ def _argument(name):
     return f"./{name}" if name.startswith("-") else name
 
 
-def list_views(sysml_bin, files, entry):
-    """`entry`のファイルが宣言するビューの名前（書かれた順）。無ければ空。"""
+def list_views(sysml_bin, files, entry, together=False):
+    """`entry`のファイルが宣言するビューの名前（書かれた順）。無ければ空。
+
+    together: 積み上げたモデル（#718）。`files`のすべてを一緒に読み、`entry`のファイルのビューだけを返す。
+    """
     with tempfile.TemporaryDirectory(prefix="tc-sysml-") as folder:
         _write_model(folder, files)
-        listing = _run(sysml_bin, [_argument(entry), "-list", "views", "-list-form", "json"], folder, source=entry)
+        names = [_argument(name) for name in sorted(files)] if together else [_argument(entry)]
+        listing = _run(sysml_bin, [*names, "-list", "views", "-list-form", "json"], folder, source=entry)
     try:
         items = json.loads(listing) if listing.lstrip().startswith("[") else []
         views = [item for item in items if item.get("category", "view") == "view"]
+        if together:
+            views = [item for item in views if os.path.basename(item.get("file", "")) == entry]
         return [item["name"] for item in sorted(views, key=lambda item: item.get("line", 0))]
     except (ValueError, TypeError, KeyError, AttributeError) as e:
         raise SysmlError(f"Could not read the view list from sysml: {e}") from e
 
 
-def render_text(sysml_bin, files, form=FORM_D2, view=None, direction=None, entry=None):
+def render_text(sysml_bin, files, form=FORM_D2, view=None, direction=None, entry=None, source=None):
     """モデル（{相対パス: 中身}）の、1つのビューを、`form`の図のテキストにする。viewがNoneなら、ただ1つのビュー。
 
     モデルは「ファイルの集まり」として受け取る（外部ファイルを読む段階への備え）。一時フォルダへ書いて読ませる。
@@ -258,7 +313,7 @@ def render_text(sysml_bin, files, form=FORM_D2, view=None, direction=None, entry
         _write_model(folder, files)
         # entryがあれば、それだけを渡す。`import`先は、`sysml`が同じフォルダから読み込む
         names = [_argument(entry)] if entry else [_argument(name) for name in sorted(files)]
-        source = entry or "model.sysml"
+        source = entry or source or "model.sysml"   # sourceは、積み上げたモデル（#718）の、このフェンスのファイル名
         chosen = view if entry else _choose_view(
             _run(sysml_bin, [*names, "-list", "views", "-list-form", "json"], folder, source=source), view)
         options = ["-render-direction", direction] if direction else []

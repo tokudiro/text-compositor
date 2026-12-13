@@ -346,6 +346,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
                 self.prefetch_plantuml_diagrams([(md_path, text)])
                 if self.variables is not None:
                     text = self._substitute_variables(text, md_path)
+                self._sysml_set_groups(text)   # 文書の`sysml`フェンスを積み上げる（#718）
                 body = self._render_markdown(text)
             elif ext == '.sysml':
                 body = self._sysml_file_html(text, md_path)
