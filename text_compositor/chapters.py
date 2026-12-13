@@ -41,7 +41,22 @@ def _parse_chapter_entry(ch):
 # code_block（#511）は、`parse_code_block`・`merge_code_block`で重ねた、書かれた項目だけの辞書（実効値にするのは、章ごと）。
 ChapterDefaults = namedtuple("ChapterDefaults", [
     "landscape", "paper", "header", "footer", "paginate", "background", "logo", "table_header", "heading_offset",
-    "code_block"], defaults=[{}])
+    "code_block", "pagebreak_before"], defaults=[{}, ()])
+
+def parse_pagebreak_before(value, where):
+    """pagebreak_before（その前で改ページする見出しレベル、#629）を検証し、レベルのタプルで返す。
+    レベルは、PDF上の見出しレベル（`heading_offset`で下げた後の値。`toc_depth`と同じ数え方）。
+    未指定（None）と空のリストは、どちらも「改ページしない」（空のリストは、章ごとに、全体の指定を打ち消すために使う）。
+    整数1つ（`pagebreak_before: 2`）も受け付ける。真偽値・0以下・整数以外は、黙って通さずエラーにする。"""
+    if value is None:
+        return ()
+    items = value if isinstance(value, list) else [value]
+    for level in items:
+        if isinstance(level, bool) or not isinstance(level, int) or level < 1:
+            _error(f"{where}: pagebreak_before must be a heading level or a list of heading levels "
+                   f"(positive integers, such as [2]) (got {value!r}).")
+            sys.exit(1)
+    return tuple(sorted(set(items)))
 
 def _parse_csv_header(value, where):
     """.csvの1行目をヘッダー行にするか（csv_header、#220）を検証して返す。true/falseのみ。"""
@@ -98,7 +113,9 @@ def _expand_chapters(chapters, root_defaults, project_dir, typst_root):
                       if "logo" in ch else root_defaults.logo),
                 table_header=table_header,
                 heading_offset=offset,
-                code_block=code_block)
+                code_block=code_block,
+                pagebreak_before=(parse_pagebreak_before(ch["pagebreak_before"], f"section {title!r}")
+                                  if "pagebreak_before" in ch else root_defaults.pagebreak_before))
             entries.append(("section", title, defaults))
             for child in children:
                 if isinstance(child, dict) and "section" in child:
@@ -125,6 +142,8 @@ def _check_chapter_options(ch):
     if "heading_offset" in ch:
         _parse_heading_offset(ch["heading_offset"], where)
     parse_code_block(ch.get("code_block"), where)   # 誤りは、描画の前に、Fail-fastで報告する（#511）
+    if "pagebreak_before" in ch:
+        parse_pagebreak_before(ch["pagebreak_before"], where)
     for option in ("columns", "join"):
         if option in ch and "aggregate" not in ch:
             _error(f"{where}: '{option}' can only be used with 'aggregate'.")
