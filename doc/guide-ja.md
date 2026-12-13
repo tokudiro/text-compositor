@@ -1,10 +1,10 @@
-# text-compositor
+# text-compositor 詳しい説明
 
-*[English version (英語版)](README.md)*
+*[English version (英語版)](guide.md)* / *[README](../README.md)*
 
 text-compositorは、図入りの技術文書（設計書、アーキテクチャ資料など）を、Markdownで書いて、1冊のPDFにするツールです。Mermaid・PlantUML・D2・Graphvizなど、図の種類が違っても、同じ原稿の中に混ぜて書けます。図ごとにツールをインストールする必要はなく、必要なものは自動で取得してキャッシュします。同じ入力からは、同じPDFができます。手で書いた文書にも、AIが書いた下書きを人が直した原稿にも、使えます。
 
-このREADMEは、最短で使い始めるための要点だけを載せています。`config.yaml`や原稿の書き方は[使い方ガイド](doc/usage/)（`cd doc/usage && python ../../build.py` でPDF化もできます）を、設計方針・実装状況は[doc/spec.md](doc/spec.md)を参照してください。
+このページは、インストールと使い方を説明します。`config.yaml`や原稿の書き方は[使い方ガイド](usage/)（`cd doc/usage && python ../../build.py` でPDF化もできます）を、設計方針・実装状況は[doc/spec.md](spec.md)を参照してください。
 
 ## ひと目で: 1つの原稿に、図を混ぜて書く
 
@@ -36,7 +36,7 @@ user -> web -> api -> db
 
 これを`text-compositor design.md`で変換すると、次のPDFになります（1ページ目）。
 
-![3種類の図を1つの原稿に混ぜたPDFの例](doc/images/mixed-demo.png)
+![3種類の図を1つの原稿に混ぜたPDFの例](images/mixed-demo.png)
 
 図ごとに、ツールをインストールしたり、画像を書き出して貼り直したりする必要はありません。上の例のGraphviz・PlantUML・D2は、追加の設定なしで動きます（必要なツールは自動で取得し、キャッシュします。PlantUMLはJavaを使います）。Mermaidなど、ブラウザで描く図だけは、[別途の準備](#mermaid図を使う場合任意)が要ります。表も、同じ原稿の中にそのまま書けます。ファイルを別々に分けて、1冊のPDFにまとめることもできます（[使い方](#使い方)）。
 
@@ -71,11 +71,11 @@ digraph {
 :::
 ````
 
-![状態遷移図の遷移を赤でなぞり、状態を丸で囲み、吹き出しをつけた例](doc/images/annotated-demo.png)
+![状態遷移図の遷移を赤でなぞり、状態を丸で囲み、吹き出しをつけた例](images/annotated-demo.png)
 
 遷移をなぞる`path`の座標は、Graphvizが出すSVGの値です（上の例は、同じ値に`translate(4 122.88)`を足しています）。図を直して、ノードが動いたら、注釈の座標も直してください。Graphvizの図の大きさは、ptで決まります。注釈の`svg`にも、`width="470pt"`のように、ptで書くと、位置が合います（単位なしだと、px扱いで、1.33倍ずれます）。
 
-## text-compositorの特徴
+## ファイルのまとめ方と変換の仕組み
 
 - 複数のテキストファイル（章）を1冊のPDFに結合
 - Markdown → [markdown-it-py](https://github.com/executablebooks/markdown-it-py) でAST化 → [Typst](https://typst.app/) 構文へ決定論的に変換 → PDF出力
@@ -94,7 +94,7 @@ digraph {
 - `.bizmodel`/`.bmv`: ビジネスモデル図（モノ・カネの流れ。`type canvas`でビジネスモデルキャンバス）として描画（` ```bizmodel `フェンスと同じ）
 - それ以外（プレーンテキスト・コードファイル等）: 素の等幅表示
 
-詳細は[使い方ガイド](doc/usage/)を参照してください。
+詳細は[使い方ガイド](usage/)を参照してください。
 
 ## インストール
 
@@ -131,7 +131,7 @@ Typstコンパイラ本体はバイナリを同梱せず、上記の `pip instal
 
 ### 最新版を使う
 
-セキュリティ修正やバグ修正は、新しい版として出します。自動更新はないため、最新版を使ってください。pipの場合は、`pipx upgrade text-compositor`（または`pip install -U text-compositor`）です。[Obunzu Markdown Viewer](viewer/README-ja.md)は、[Releasesのページ](https://github.com/tokudiro/text-compositor/releases/latest)から、最新のZIPを取得します。Viewerは、Pythonを同梱しているため、新しいZIPで、そのPythonと、ほかの同梱物も更新されます。Obunzuの使い方は、[Obunzu使い方ガイド](doc/obunzu-guide/)（Releasesに、PDFを添付しています）を参照してください。
+セキュリティ修正やバグ修正は、新しい版として出します。自動更新はないため、最新版を使ってください。pipの場合は、`pipx upgrade text-compositor`（または`pip install -U text-compositor`）です。[Obunzu Markdown Viewer](../viewer/README-ja.md)は、[Releasesのページ](https://github.com/tokudiro/text-compositor/releases/latest)から、最新のZIPを取得します。Viewerは、Pythonを同梱しているため、新しいZIPで、そのPythonと、ほかの同梱物も更新されます。Obunzuの使い方は、[Obunzu使い方ガイド](obunzu-guide/)（Releasesに、PDFを添付しています）を参照してください。
 
 ## 使い方
 
@@ -170,7 +170,7 @@ SysMLの図を含む原稿は、`text-compositor design.md --github`で、GitHub
 
 ### Python API
 
-`text_compositor.Session`と`build_markdown()`で、`config.yaml`なしに、単一のMarkdownをPDFにできます。警告とエラーは、標準出力へ出さず、構造化した診断（Markdownのファイル・行つき）として返します。GUIのビューアなどからは、常駐ワーカー（`python -m text_compositor.worker`）を、標準入出力のJSON行で使えます。使い方ガイドの「Pythonから使う」と、[doc/spec.md](doc/spec.md)の14章を参照してください。
+`text_compositor.Session`と`build_markdown()`で、`config.yaml`なしに、単一のMarkdownをPDFにできます。警告とエラーは、標準出力へ出さず、構造化した診断（Markdownのファイル・行つき）として返します。GUIのビューアなどからは、常駐ワーカー（`python -m text_compositor.worker`）を、標準入出力のJSON行で使えます。使い方ガイドの「Pythonから使う」と、[doc/spec.md](spec.md)の14章を参照してください。
 
 ```python
 from text_compositor import Session
@@ -182,7 +182,7 @@ with Session() as session:  # ビルドをまたいで、Mermaidのブラウザ�
 
 `session.render_html("doc.md")`（実験的。[#161](https://github.com/tokudiro/text-compositor/issues/161)）は、PDFの代わりに、1ファイルで完結したHTMLを出力します。図（Mermaid・PlantUML・D2・Structurizr・Graphviz・Pikchr・CeTZ・Fletcher・timeliney・finite・Vega-Lite・Vega・WaveDrom・Bytefield・`svg`）は、隣に画像として出します。`typst-exec`・生のHTMLは、まだ未対応で、警告つきでコードとして表示します。Graphviz・Pikchr・CeTZ・Fletcher・timelineyは、PDFと同じく、Typstのパッケージ（`diagraph`・`kip`・`cetz`・`fletcher`・`timeliney`）で図になります（Graphvizの`shape=record`・図全体の`label`は、描けないため、警告します）。
 
-設定ファイルの書き方は [sample/text-compositor.config.yaml](sample/text-compositor.config.yaml) を、`document:`/`plugins:`/front-matter/Marpディレクティブ等の詳しい説明は[使い方ガイド](doc/usage/)を参照してください。`chapters` に列挙したMarkdownファイルを順に結合してPDFを生成します。
+設定ファイルの書き方は [sample/text-compositor.config.yaml](../sample/text-compositor.config.yaml) を、`document:`/`plugins:`/front-matter/Marpディレクティブ等の詳しい説明は[使い方ガイド](usage/)を参照してください。`chapters` に列挙したMarkdownファイルを順に結合してPDFを生成します。
 
 ## サンプルを試す
 
@@ -263,11 +263,11 @@ Mermaid/PlantUML/D2と異なり、`plugins.structurizr`は既定`false`です。
 - Windows（64ビット）向けの、ポータブルなZIPで配布します。Pythonと図のツールを同梱しているため、先にインストールするものはありません。[Releasesのページ](https://github.com/tokudiro/text-compositor/releases/latest)から、ダウンロードしてください。
 - 文書の編集と、PDFの出力は、できません。PDFが必要なときは、text-compositorを使ってください。
 
-開発する人向けの情報は[viewer/README-ja.md](viewer/README-ja.md)に、使う人向けの説明は[Obunzuの説明書](doc/obunzu-guide/)にあります。
+開発する人向けの情報は[viewer/README-ja.md](../viewer/README-ja.md)に、使う人向けの説明は[Obunzuの説明書](obunzu-guide/)にあります。
 
 ## ほかのツールとの違い
 
-同じ図の変換は、pandocやTypstを直接使っても、原理的にできます。text-compositorが新しい変換能力を持つわけではありません。text-compositorがしているのは、Mermaid・PlantUML・D2などのツールごとの環境構築（依存ツールのインストール、キャッシュ管理、CI対応）を、`config.yaml`ひとつにまとめることと、複数の人（AIを含む）が持ち寄ったテキストを、安全に1冊にまとめるための決まりを、ツールに組み込むことです。Typst自体との違い、Quarto等の汎用ツールとの違いは、[doc/diff-ja.md](doc/diff-ja.md)にまとめています。
+同じ図の変換は、pandocやTypstを直接使っても、原理的にできます。text-compositorが新しい変換能力を持つわけではありません。text-compositorがしているのは、Mermaid・PlantUML・D2などのツールごとの環境構築（依存ツールのインストール、キャッシュ管理、CI対応）を、`config.yaml`ひとつにまとめることと、複数の人（AIを含む）が持ち寄ったテキストを、安全に1冊にまとめるための決まりを、ツールに組み込むことです。Typst自体との違い、Quarto等の汎用ツールとの違いは、[doc/diff-ja.md](diff-ja.md)にまとめています。
 
 ## 実装状況
 
@@ -275,7 +275,7 @@ Mermaid/PlantUML/D2と異なり、`plugins.structurizr`は既定`false`です。
 
 ## 記法（図のツール）を追加する方針
 
-このツールは、商用利用が無償で、ローカルで動作し、利用者に制約を課しません（[doc/spec.md](doc/spec.md)の2章）。そのため、次のいずれかにあたる図のツール・記法は、**追加しません**。
+このツールは、商用利用が無償で、ローカルで動作し、利用者に制約を課しません（[doc/spec.md](spec.md)の2章）。そのため、次のいずれかにあたる図のツール・記法は、**追加しません**。
 
 - **強いライセンスの制約があるもの。** GPL・AGPLなどの強いコピーレフト、出力に残さなければならない透かし・クレジット、有償、利用回数などの制限。
 - **動作環境が重いもの。** Dockerなどのコンテナ、または、多くの利用者が持っていない大きな実行環境が必要なもの。
@@ -285,4 +285,4 @@ Mermaid/PlantUML/D2と異なり、`plugins.structurizr`は既定`false`です。
 
 ## ライセンス
 
-[MIT License](LICENSE)
+[MIT License](../LICENSE)
