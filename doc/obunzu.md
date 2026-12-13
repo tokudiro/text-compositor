@@ -14,7 +14,7 @@ Obunzu Markdown Viewer (Obunzu for short) is a read-only viewer for Markdown and
 ## What it does not do
 
 - It does not edit documents or produce a PDF. Use [text-compositor](guide.md) when you need a PDF.
-- The UI is currently Japanese only (the VS Code extension follows the display language of VS Code).
+- The UI is in English or Japanese. Choose it with "Language" in the settings (the default follows the display language of the OS). The VS Code extension follows the display language of VS Code.
 - It is for Windows (64-bit). There is no build for Mac or Linux.
 
 ## Getting started

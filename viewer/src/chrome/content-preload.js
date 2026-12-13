@@ -8,6 +8,12 @@
 // ページのCSPの対象外（<script>タグを増やすわけではなく、既にあるDOMへ要素を足すだけ）のため、ここで行える。
 const { ipcRenderer, webUtils } = require('electron');
 
+// 画面の文の言語（#708）。サンドボックスのプリロードは、同じフォルダの`../i18n.js`を読めないため、ここに、同じ書き方を持つ。
+// メインプロセスが、文書を読み込むたび・言語を変えるたびに、'content-language'で伝える。
+let japanese = true;
+const tr = (ja, en) => (japanese ? ja : en);
+ipcRenderer.on('content-language', (_event, language) => { japanese = language !== 'en'; buildUi(); });
+
 window.addEventListener('dragover', (event) => event.preventDefault(), true);
 window.addEventListener('drop', (event) => {
   event.preventDefault();
@@ -332,7 +338,7 @@ function buildUi() {
   ensureUiStyle();
   if (contentFeatures.headingAnchor) {
     for (const heading of document.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]')) {
-      const anchor = makeUi('tc-anchor', '#', 'この見出しへのリンクをコピー');
+      const anchor = makeUi('tc-anchor', '#', tr('この見出しへのリンクをコピー', 'Copy a link to this heading'));
       anchor.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -344,12 +350,12 @@ function buildUi() {
   }
   if (contentFeatures.codeCopy) {
     for (const pre of document.querySelectorAll('pre')) {
-      const button = makeUi('tc-copy', 'コピー', 'コードをコピー');
+      const button = makeUi('tc-copy', tr('コピー', 'Copy'), tr('コードをコピー', 'Copy the code'));
       button.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         ipcRenderer.send('copy-code', codeText(pre));
-        flash(button, 'コピーしました', 'コピー');
+        flash(button, tr('コピーしました', 'Copied'), tr('コピー', 'Copy'));
       });
       pre.appendChild(button);
     }
@@ -445,7 +451,7 @@ function openLightbox(source) {
   overlay.className = 'tc-lightbox';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', '図の拡大表示');
+  overlay.setAttribute('aria-label', tr('図の拡大表示', 'Enlarged diagram'));
   const stage = document.createElement('div');
   stage.className = 'diagram';
   // 重ね（layers。#560）は、1つのインラインSVG。<img>の代わりに、SVGごと複製する（反転のクラスも、そのまま残る）
@@ -462,11 +468,11 @@ function openLightbox(source) {
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
   closeButton.className = 'tc-lightbox-close';
-  closeButton.textContent = '✕ 閉じる（Esc）';
-  closeButton.setAttribute('aria-label', '拡大表示を閉じる');
+  closeButton.textContent = tr('✕ 閉じる（Esc）', '✕ Close (Esc)');
+  closeButton.setAttribute('aria-label', tr('拡大表示を閉じる', 'Close the enlarged view'));
   const hint = document.createElement('div');
   hint.className = 'tc-lightbox-hint';
-  hint.textContent = 'ホイール: 拡大・縮小　ドラッグ: 移動　ダブルクリック: 収める大きさに戻す　Esc: 閉じる';
+  hint.textContent = tr('ホイール: 拡大・縮小　ドラッグ: 移動　ダブルクリック: 収める大きさに戻す　Esc: 閉じる', 'Wheel: zoom   Drag: move   Double-click: fit to window   Esc: close');
   overlay.append(closeButton, hint);
   document.body.appendChild(overlay);
 

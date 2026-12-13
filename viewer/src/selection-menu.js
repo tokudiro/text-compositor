@@ -1,6 +1,8 @@
 'use strict';
 // 右クリックのメニューの、選択に関する項目（#409）。Electronなしで、テストできる。
 
+const { tr } = require('./i18n');
+
 // 「選択範囲で検索」（#429）。検索は、1つのテキストの中（1行程度）の一致を探すため、複数行の選択は、先頭の行だけを検索語にする。
 // 長い選択は、検索語として使いにくいため、項目を出さない。
 const SEARCH_SELECTION_MAX = 200;
@@ -16,7 +18,7 @@ function searchTermFromSelection(selectionText) {
 /** メニューに出す、検索語の表示。長いときは、先頭だけにして、「…」を付ける（検索語そのものは、省略しない）。 */
 function searchLabel(term) {
   const shown = [...term].length > SEARCH_LABEL_MAX ? `${[...term].slice(0, SEARCH_LABEL_MAX).join('')}…` : term;
-  return `「${shown}」を検索`;
+  return tr(`「${shown}」を検索`, `Search for "${shown}"`);
 }
 
 /**
@@ -33,17 +35,17 @@ function buildSelectionContextMenuTemplate(params, { onCopy, onSearch, onSelectA
   const items = [];
   const hasSelection = typeof params?.selectionText === 'string' && params.selectionText.trim() !== '';
   if (hasSelection) {
-    items.push({ label: 'コピー', accelerator: 'CommandOrControl+C', registerAccelerator: false, click: () => onCopy?.() });
+    items.push({ label: tr('コピー', 'Copy'), accelerator: 'CommandOrControl+C', registerAccelerator: false, click: () => onCopy?.() });
   }
   const term = onSearch && hasSelection ? searchTermFromSelection(params.selectionText) : null;
   if (term !== null) items.push({ label: searchLabel(term), click: () => onSearch(term) });
-  items.push({ label: 'すべて選択', accelerator: 'CommandOrControl+A', registerAccelerator: false, click: () => onSelectAll?.() });
+  items.push({ label: tr('すべて選択', 'Select all'), accelerator: 'CommandOrControl+A', registerAccelerator: false, click: () => onSelectAll?.() });
   if (onSpeak) {
     const speech = [];
-    if (hasSelection) speech.push({ label: '選択範囲を読み上げる', click: () => onSpeak(params.selectionText) });
-    if (speaking && paused) speech.push({ label: '読み上げを再開', click: () => onResume?.() });
-    else if (speaking) speech.push({ label: '読み上げを一時停止', click: () => onPause?.() });
-    if (speaking) speech.push({ label: '読み上げを止める', click: () => onStopSpeaking?.() });
+    if (hasSelection) speech.push({ label: tr('選択範囲を読み上げる', 'Read selection aloud'), click: () => onSpeak(params.selectionText) });
+    if (speaking && paused) speech.push({ label: tr('読み上げを再開', 'Resume reading'), click: () => onResume?.() });
+    else if (speaking) speech.push({ label: tr('読み上げを一時停止', 'Pause reading'), click: () => onPause?.() });
+    if (speaking) speech.push({ label: tr('読み上げを止める', 'Stop reading'), click: () => onStopSpeaking?.() });
     if (speech.length > 0) items.push({ type: 'separator' }, ...speech);
   }
   return items;

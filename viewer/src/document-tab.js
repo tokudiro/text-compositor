@@ -7,6 +7,7 @@
 
 const { summarize } = require('./diagnostics');
 const { NavigationHistory } = require('./history');
+const { tr } = require('./i18n');
 
 class DocumentTab {
   constructor(id = 1) {
@@ -77,7 +78,7 @@ class DocumentTab {
 
   /** タブ列に出す名前。文書があればファイル名、無ければ「新しいタブ」。 */
   get title() {
-    if (!this.file) return '新しいタブ';
+    if (!this.file) return tr('新しいタブ', 'New tab');
     const name = this.file.split(/[\\/]/).pop();
     return name || this.file;
   }

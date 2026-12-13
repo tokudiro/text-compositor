@@ -72,7 +72,7 @@ async function waitFor(predicate, timeoutMs = 30000) {
   const md = path.join(docs, 'doc.md');
   fs.writeFileSync(md, '# lintの確認\n\nこれは**「重要」**です。\n');
   const userData = path.join(root, 'user-data');
-  const proc = spawn(electron, [`--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, md], { stdio: 'ignore' });
+  const proc = spawn(electron, ['--lang=ja', `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, md], { stdio: 'ignore' });
 
   try {
     const chrome = await connect(await waitTarget((url) => url.endsWith('/chrome.html')));

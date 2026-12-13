@@ -45,17 +45,17 @@ test('a broken file gives the defaults and does not throw', () => {
 test('only the unexpected values fall back; valid ones are kept', () => {
   assert.deepEqual(
     normalizeSettings({ toolbarPosition: 'bottom', theme: 'purple', autoReload: 'yes', unknown: 1 }),
-    { toolbarPosition: 'bottom', theme: 'system', autoReload: true, treeAutoRefresh: true, csvHeader: true, allowExternalImages: false, showLineNumber: true, showHeadingAnchor: true, showCodeCopy: true, showCodeBorder: false, showFileTree: true, showOutline: true, enableTabs: false, lint: { bold: true }, window: null, openDirectoryMode: 'last', fixedDirectory: null, workLocation: 'app', speechVoice: '', speechRate: 'normal', lastDirectory: null, recentFiles: [] },
+    { toolbarPosition: 'bottom', theme: 'system', language: 'system', autoReload: true, treeAutoRefresh: true, csvHeader: true, allowExternalImages: false, showLineNumber: true, showHeadingAnchor: true, showCodeCopy: true, showCodeBorder: false, showFileTree: true, showOutline: true, enableTabs: false, lint: { bold: true }, window: null, openDirectoryMode: 'last', fixedDirectory: null, workLocation: 'app', speechVoice: '', speechRate: 'normal', lastDirectory: null, recentFiles: [] },
   );
   assert.deepEqual(
     normalizeSettings({ toolbarPosition: 'left', theme: 'dark', autoReload: false }),
-    { toolbarPosition: 'top', theme: 'dark', autoReload: false, treeAutoRefresh: true, csvHeader: true, allowExternalImages: false, showLineNumber: true, showHeadingAnchor: true, showCodeCopy: true, showCodeBorder: false, showFileTree: true, showOutline: true, enableTabs: false, lint: { bold: true }, window: null, openDirectoryMode: 'last', fixedDirectory: null, workLocation: 'app', speechVoice: '', speechRate: 'normal', lastDirectory: null, recentFiles: [] },
+    { toolbarPosition: 'top', theme: 'dark', language: 'system', autoReload: false, treeAutoRefresh: true, csvHeader: true, allowExternalImages: false, showLineNumber: true, showHeadingAnchor: true, showCodeCopy: true, showCodeBorder: false, showFileTree: true, showOutline: true, enableTabs: false, lint: { bold: true }, window: null, openDirectoryMode: 'last', fixedDirectory: null, workLocation: 'app', speechVoice: '', speechRate: 'normal', lastDirectory: null, recentFiles: [] },
   );
 });
 
 test('saved settings are read back, and no temporary file is left', () => {
   const { dir, file } = temporaryFile();
-  const settings = { toolbarPosition: 'bottom', theme: 'dark', autoReload: false, treeAutoRefresh: false, csvHeader: false, allowExternalImages: true, showLineNumber: false, showHeadingAnchor: false, showCodeCopy: false, showCodeBorder: true, showFileTree: false, showOutline: false, enableTabs: true, lint: { bold: false }, window: { width: 900, height: 700, maximized: false, x: 10, y: 20 }, openDirectoryMode: 'fixed', fixedDirectory: path.resolve(path.sep, 'notes'), workLocation: 'beside', speechVoice: 'Microsoft Ayumi', speechRate: 'fast', lastDirectory: path.resolve(path.sep, 'docs'), recentFiles: [path.resolve(path.sep, 'docs', 'a.md')] };
+  const settings = { toolbarPosition: 'bottom', theme: 'dark', language: 'en', autoReload: false, treeAutoRefresh: false, csvHeader: false, allowExternalImages: true, showLineNumber: false, showHeadingAnchor: false, showCodeCopy: false, showCodeBorder: true, showFileTree: false, showOutline: false, enableTabs: true, lint: { bold: false }, window: { width: 900, height: 700, maximized: false, x: 10, y: 20 }, openDirectoryMode: 'fixed', fixedDirectory: path.resolve(path.sep, 'notes'), workLocation: 'beside', speechVoice: 'Microsoft Ayumi', speechRate: 'fast', lastDirectory: path.resolve(path.sep, 'docs'), recentFiles: [path.resolve(path.sep, 'docs', 'a.md')] };
   assert.equal(saveSettings(file, settings), true);
   assert.deepEqual(loadSettings(file), settings);
   assert.deepEqual(fs.readdirSync(dir), ['settings.json']);
@@ -241,4 +241,30 @@ test('treeAutoRefresh (#549) defaults to true, is editable, and only a boolean i
   assert.equal(normalizeSettings({ treeAutoRefresh: 'no' }).treeAutoRefresh, true);
   // independent from autoReload
   assert.equal(normalizeSettings({ autoReload: false }).treeAutoRefresh, true);
+});
+
+test('the language is one of system, ja and en; anything else falls back to system (#708)', () => {
+  assert.equal(DEFAULTS.language, 'system');
+  assert.ok(EDITABLE.includes('language'));
+  for (const language of ['system', 'ja', 'en']) assert.equal(normalizeSettings({ language }).language, language);
+  for (const language of ['fr', '', null, 1, undefined]) assert.equal(normalizeSettings({ language }).language, 'system');
+});
+
+test('the settings rows follow the display language (#708)', () => {
+  const { setLanguage } = require('../src/i18n');
+  const { featureRows, lintRows } = require('../src/settings');
+  try {
+    setLanguage('en-US');
+    assert.equal(featureRows().find((row) => row.key === 'showFileTree').label, 'Sidebar');
+    assert.equal(lintRows()[0].on, 'Show');
+    setLanguage('ja');
+    assert.equal(featureRows().find((row) => row.key === 'showFileTree').label, 'サイドバー');
+  } finally {
+    setLanguage('ja');
+  }
+  // 英語を足し忘れて、日本語のまま出ることを防ぐ
+  for (const item of [...FEATURES, ...LINTS]) {
+    assert.deepEqual(Object.keys(item.en).sort(), ['description', 'label', 'off', 'on']);
+    assert.notEqual(item.en.label, item.label);
+  }
 });

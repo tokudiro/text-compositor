@@ -6,6 +6,7 @@
 const path = require('node:path');
 
 const { isOpenableFile } = require('./targets');
+const { tr } = require('./i18n');
 
 /** プロジェクトの設定ファイルとみなす名前。CLIが、`--config`省略時に探す名前と同じ（`config.py`の`find_config_in_cwd`）。 */
 const PROJECT_CONFIG_NAMES = ['text-compositor.config.yaml', 'text-compositor.config.json'];
@@ -19,8 +20,9 @@ function isProjectConfigFile(file) {
 const keyOf = (file) => (process.platform === 'win32' ? path.resolve(file).toLowerCase() : path.resolve(file));
 
 /** 表の章（`aggregate`）の項目の、名前の末尾と、ツールチップ（#478）。 */
-const AGGREGATE_SUFFIX = '（表）';
-const AGGREGATE_HINT = 'フォルダのYAML・JSONを、表にする章です。Obunzuでは、表を出しません。PDFで確認してください。';
+const aggregateSuffix = () => tr('（表）', ' (table)');
+const aggregateHint = () => tr('フォルダのYAML・JSONを、表にする章です。Obunzuでは、表を出しません。PDFで確認してください。',
+  'A chapter that turns the YAML/JSON files of a folder into a table. Obunzu does not show tables. Check it in the PDF.');
 
 /** 見出しの項目の、ツリー上の識別子（ファイルツリーでは、フォルダのパスの位置に入る）。 */
 const sectionKey = (index) => `section:${index}`;
@@ -50,7 +52,7 @@ function buildProject(config, items) {
       } else if (item.kind === 'aggregate' && typeof item.name === 'string' && item.name !== '') {
         // フォルダを1つの表にする章（#478）。Obunzuは、表を出さない（PDFで確認する）。章が、一覧から消えて、
         // 抜けたように見えないよう、開けない項目（type: 'note'）として出す。プロジェクトのファイルには、数えない。
-        result.push({ name: `${item.name}${AGGREGATE_SUFFIX}`, path: typeof item.path === 'string' ? item.path : '', type: 'note', hint: AGGREGATE_HINT });
+        result.push({ name: `${item.name}${aggregateSuffix()}`, path: typeof item.path === 'string' ? item.path : '', type: 'note', hint: aggregateHint() });
       }
     }
     return result;
@@ -62,7 +64,7 @@ function buildProject(config, items) {
 /** ファイルツリーの一覧の依頼（ルート、または見出しの識別子）に答える。形は、`directory-list.js`の`listDirectory`と同じ。 */
 function projectEntries(project, key) {
   const entries = project?.entries.get(key);
-  return entries ? { ok: true, entries } : { ok: false, message: 'この見出しは、読めません' };
+  return entries ? { ok: true, entries } : { ok: false, message: tr('この見出しは、読めません', 'This heading cannot be read') };
 }
 
 /** `file`が、プロジェクトの中（章または設定ファイル自身）か。 */
@@ -70,4 +72,4 @@ function isInsideProject(project, file) {
   return Boolean(project) && typeof file === 'string' && path.isAbsolute(file) && project.files.has(keyOf(file));
 }
 
-module.exports = { AGGREGATE_HINT, AGGREGATE_SUFFIX, PROJECT_CONFIG_NAMES, isProjectConfigFile, buildProject, projectEntries, isInsideProject };
+module.exports = { aggregateHint, aggregateSuffix, PROJECT_CONFIG_NAMES, isProjectConfigFile, buildProject, projectEntries, isInsideProject };

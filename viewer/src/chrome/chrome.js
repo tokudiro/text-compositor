@@ -3,8 +3,34 @@
 // 表示する文字は、すべてtextContentで入れる（原稿やエラーの内容を、HTMLとして解釈しない）。
 const api = window.viewer;
 const $ = (id) => document.getElementById(id);
+const { tr } = i18n;   // 画面の文の言語（#708）。../i18n.jsが、`window.i18n`に置く（メインプロセスと同じ表）
 let detailsOpen = false;
 let lastState = null;
+
+/**
+ * 画面の言語を、HTMLに書かれた文へ反映する（#708）。HTMLには、日本語を本文に、英語を`data-en`（本文・HTML）と
+ * `data-en-title`・`data-en-aria-label`・`data-en-placeholder`（属性）に書く。英語のときだけ入れ替え、日本語へ戻すときは、
+ * 入れ替える前の日本語（`data-ja…`に控える）を戻す。`data-en`は、こちらで書いたHTMLだけで、原稿やエラーの内容は入れない。
+ */
+let appliedLanguage = 'ja';
+function applyLanguage(language) {
+  if (language === appliedLanguage) return;
+  appliedLanguage = language;
+  i18n.setLanguage(language);
+  document.documentElement.lang = language;
+  const english = language === 'en';
+  for (const element of document.querySelectorAll('[data-en]')) {
+    if (element.dataset.ja === undefined) element.dataset.ja = element.innerHTML;
+    element.innerHTML = english ? element.dataset.en : element.dataset.ja;
+  }
+  for (const attribute of ['title', 'aria-label', 'placeholder']) {
+    for (const element of document.querySelectorAll(`[data-en-${attribute}]`)) {
+      const keep = `ja${attribute.replace(/(^|-)(\w)/g, (_m, _d, c) => c.toUpperCase())}`;   // dataset名: jaTitle・jaAriaLabel・jaPlaceholder
+      if (element.dataset[keep] === undefined) element.dataset[keep] = element.getAttribute(attribute);
+      element.setAttribute(attribute, english ? element.getAttribute(`data-en-${attribute}`) : element.dataset[keep]);
+    }
+  }
+}
 
 /** 文字が変わったときだけ、書き換える。同じ文字で、要素の中身を置き換えると、ライブ領域（role=alert・status）が、同じ内容を、読み直すことがある（#340）。 */
 function setText(element, text) {
@@ -113,7 +139,7 @@ function renderTabs(state) {
   const visible = Boolean(state.settings.enableTabs) && state.tabs.length > 1;
   $('tabs-bar').hidden = !visible;
   const active = state.tabs.find((t) => t.active);
-  $('tab-close').setAttribute('aria-label', active ? `「${active.title}」を閉じる` : '見ているタブを閉じる');
+  $('tab-close').setAttribute('aria-label', active ? tr(`「${active.title}」を閉じる`, `Close "${active.title}"`) : tr('見ているタブを閉じる', 'Close the current tab'));
   const signature = JSON.stringify(state.tabs.map((t) => [t.id, t.title, t.active, t.busy, t.hasError]));
   if (signature === renderedTabs) return;
   renderedTabs = signature;
@@ -255,7 +281,7 @@ function renderSidebar(state) {
   // ファイルツリー。フォルダを開くまでは、案内だけ（単一のファイルを開いただけのときは、ツリーを出さない）
   const treeRoot = state.tree.root;
   lastTreeKind = state.tree.kind;
-  $('tree').setAttribute('aria-label', state.tree.kind === 'project' ? '章の一覧' : 'ファイルツリー');
+  $('tree').setAttribute('aria-label', state.tree.kind === 'project' ? tr('章の一覧', 'Chapter list') : tr('ファイルツリー', 'File tree'));
   void fileTree.setRoot(treeRoot, state.tree.version ?? 0);
   fileTree.setCurrent(state.file);
   $('tree-hint').hidden = treeRoot !== null;
@@ -275,9 +301,9 @@ function renderSpeech(state) {
   const voices = state.speech.voices;
   const select = $('speech-voice');
   const key = JSON.stringify(voices);
-  if (select.dataset.voices !== key) {
-    select.dataset.voices = key;
-    select.replaceChildren(...[['', '自動（日本語の声の先頭）'], ...voices.map((name) => [name, name])].map(([value, label]) => {
+  if (select.dataset.voices !== key + i18n.language()) {
+    select.dataset.voices = key + i18n.language();
+    select.replaceChildren(...[['', tr('自動（日本語の声の先頭）', 'Automatic (the first installed voice)')], ...voices.map((name) => [name, name])].map(([value, label]) => {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = label;
@@ -378,6 +404,7 @@ function renderLints(state) {
 
 function render(state) {
   if (!state) return;
+  applyLanguage(state.language ?? 'ja');   // 動的に入れる文より先に（動的な文は、そのあと、新しい言語で入る）
   const previousErrors = lastState?.diagnostics.hasError;
   const searchWasOpen = lastState?.search.open;
   const previousSettingsOpen = Boolean(lastState?.settingsOpen);
@@ -398,15 +425,15 @@ function render(state) {
   renderSpeech(state);
   const fixed = state.settings.openDirectoryMode === 'fixed';
   $('fixed-directory-row').hidden = !fixed;
-  $('fixed-directory').textContent = state.settings.fixedDirectory ?? '未指定（ドキュメントのフォルダから始まります）';
+  $('fixed-directory').textContent = state.settings.fixedDirectory ?? tr('未指定（ドキュメントのフォルダから始まります）', 'Not set (starts in the Documents folder)');
   $('fixed-directory').title = state.settings.fixedDirectory ?? '';
   // アプリの領域の使用量。数え終わるまでは、空にする。0のときは、削除するものが無い
   $('cache-size').textContent = state.cache.bytes === null ? '' : formatBytes(state.cache.bytes);
   $('clear-cache').disabled = state.cache.clearing || !state.cache.bytes;
-  $('clear-cache').textContent = state.cache.clearing ? '削除中…' : '削除';
+  $('clear-cache').textContent = state.cache.clearing ? tr('削除中…', 'Deleting…') : tr('削除', 'Delete');
   $('vscode-row').hidden = !state.vscode.supported;
   $('install-vscode').disabled = state.vscode.installing;
-  $('install-vscode').textContent = state.vscode.installing ? '入れています…' : '拡張を入れる';
+  $('install-vscode').textContent = state.vscode.installing ? tr('入れています…', 'Installing…') : tr('拡張を入れる', 'Install extension');
   $('app-version').textContent = state.appVersion ?? '';
 
   // ファイル名だけを出す。フォルダは、常時は出さない（深いパスは、どう省略しても中途半端で、サイドバーが、根元を示すため。#497）。
@@ -418,17 +445,17 @@ function render(state) {
   const lineRef = $('line-ref');
   lineRef.hidden = !(state.file && state.settings.showLineNumber && state.line);
   lineRef.textContent = `:${state.line}`;
-  lineRef.title = `マウスを乗せたブロックの、元のMarkdownの行（内容を右クリックすると、コピーできます）`;
+  lineRef.title = tr('マウスを乗せたブロックの、元のMarkdownの行（内容を右クリックすると、コピーできます）', 'The line in the original Markdown of the block under the pointer (right-click the content to copy it)');
   setText($('zoom'), `${state.zoomPercent}%`);
   // 文字が「100%」だけだと、ボタンの名前が、操作（実寸に戻す）だけになり、今の倍率が伝わらない（#340）。
   // 名前は、見えている文字（倍率）で始める（WCAG 2.5.3「ラベルを名前に含める」。音声操作の「100%をクリック」も効く。axe-core 4.14の
   // label-content-name-mismatchも、これを求める。#499）
-  $('zoom').setAttribute('aria-label', `${state.zoomPercent}%、実寸に戻す`);
+  $('zoom').setAttribute('aria-label', tr(`${state.zoomPercent}%、実寸に戻す`, `${state.zoomPercent}%, reset to actual size`));
   $('auto-reload').setAttribute('aria-checked', String(state.autoReload));
   $('csv-header').hidden = !state.isCsv;
   $('csv-header').setAttribute('aria-checked', String(state.settings.csvHeader));
-  $('csv-header').title = `CSV: 1行目を見出しにする（${state.settings.csvHeader ? 'オン' : 'オフ'}）`;
-  $('auto-reload').title = `保存したら自動で更新する（${state.autoReload ? 'オン' : 'オフ'}）`;
+  $('csv-header').title = tr(`CSV: 1行目を見出しにする（${state.settings.csvHeader ? 'オン' : 'オフ'}）`, `CSV: Use the first row as the header (${state.settings.csvHeader ? 'on' : 'off'})`);
+  $('auto-reload').title = tr(`保存したら自動で更新する（${state.autoReload ? 'オン' : 'オフ'}）`, `Auto-refresh on save (${state.autoReload ? 'on' : 'off'})`);
   $('reload').disabled = !state.file || state.busy;
   $('back').disabled = !state.canGoBack || state.busy;
   $('forward').disabled = !state.canGoForward || state.busy;
@@ -437,7 +464,7 @@ function render(state) {
   $('busy').hidden = !state.busy;
   $('status').textContent = state.busy ? '' : state.status;
   // スクリプトリーダーへの通知は、1か所に集める（変換中 → 更新の完了）。画面の表示（#busy・#status）は、読ませない
-  setText($('live'), state.busy ? '変換中' : state.file ? `${state.status}` : '');
+  setText($('live'), state.busy ? tr('変換中', 'Converting') : state.file ? `${state.status}` : '');
   // 案内は、何も開いていないときだけ。ファイルを開いている最中に、「開いてください」と出さない
   $('empty').hidden = state.hasDocument || state.busy || state.settingsOpen;
 
@@ -451,11 +478,13 @@ function render(state) {
   if (!showBanner) detailsOpen = false;
 
   // 帯は、要約だけ。詳細を開いているときは、一覧が同じ内容を出すため、帯は、件数の見出しにする（同じ文を2回出さない）
-  const counts = `${d.hasError ? `変換エラー ${d.errors} 件` : ''}${d.hasError && d.warnings > 0 ? '・' : ''}${d.warnings > 0 ? `警告 ${d.warnings} 件` : ''}`;
-  const summary = d.hasError ? `変換エラー: ${d.banner}${d.errors > 1 ? `（ほか ${d.errors - 1} 件）` : ''}` : `警告 ${d.warnings} 件: ${d.warningBanner}`;
+  const counts = `${d.hasError ? tr(`変換エラー ${d.errors} 件`, `${d.errors} conversion ${d.errors === 1 ? 'error' : 'errors'}`) : ''}${d.hasError && d.warnings > 0 ? tr('・', ', ') : ''}${d.warnings > 0 ? tr(`警告 ${d.warnings} 件`, `${d.warnings} ${d.warnings === 1 ? 'warning' : 'warnings'}`) : ''}`;
+  const summary = d.hasError
+    ? tr(`変換エラー: ${d.banner}${d.errors > 1 ? `（ほか ${d.errors - 1} 件）` : ''}`, `Conversion error: ${d.banner}${d.errors > 1 ? ` (and ${d.errors - 1} more)` : ''}`)
+    : tr(`警告 ${d.warnings} 件: ${d.warningBanner}`, `${d.warnings} ${d.warnings === 1 ? 'warning' : 'warnings'}: ${d.warningBanner}`);
   setText($('banner-text'), detailsOpen ? counts : summary);
   $('banner-text').title = detailsOpen ? '' : summary;
-  setText($('banner-toggle'), detailsOpen ? '閉じる' : '詳細');
+  setText($('banner-toggle'), detailsOpen ? tr('閉じる', 'Close') : tr('詳細', 'Details'));
   $('banner-toggle').setAttribute('aria-expanded', String(detailsOpen));
 
   const details = $('details');
@@ -482,9 +511,9 @@ function renderSearch(search, wasOpen) {
   $('search-regex').setAttribute('aria-checked', String(search.regex));
   $('search-case').setAttribute('aria-checked', String(search.caseSensitive));
   $('search-count').textContent = !search.query ? ''
-    : search.error ? '正規表現が不正です'
+    : search.error ? tr('正規表現が不正です', 'Invalid regular expression')
     : search.count ? `${search.current} / ${search.count}`
-    : '見つかりません';
+    : tr('見つかりません', 'Not found');
   $('search-count').classList.toggle('error', Boolean(search.error));
   $('search-prev').disabled = $('search-next').disabled = !search.count;
   // 右クリックの「選択範囲で検索」（#429）で、メイン側が検索語を入れたときは、開いたままでも、入力欄をそろえる

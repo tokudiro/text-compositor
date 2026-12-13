@@ -91,7 +91,7 @@ async function waitFor(predicate, timeoutMs = 30000) {
   const appRoot = path.join(local, 'text-compositor', 'Cache', 'viewer');
   const userData = path.join(root, 'user-data');
   const env = { ...process.env, LOCALAPPDATA: local, XDG_CACHE_HOME: local };
-  const proc = spawn(electron, [`--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, md], { env, stdio: 'ignore' });
+  const proc = spawn(electron, ['--lang=ja', `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, viewerDir, md], { env, stdio: 'ignore' });
 
   try {
     const chrome = await connect(await waitTarget((url) => url.endsWith('/chrome.html')));

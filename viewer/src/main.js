@@ -17,7 +17,8 @@ const {
   executeSaveImage,
 } = require('./image-save');
 const { PythonNotFoundError, resolveWorkerLaunch } = require('./python');
-const { DEFAULTS, EDITABLE, FEATURES, LINTS, loadSettings, normalizeSettings, resetSettings, saveSettings } = require('./settings');
+const { language, setLanguage, tr } = require('./i18n');
+const { DEFAULTS, EDITABLE, featureRows, lintRows, loadSettings, normalizeSettings, resetSettings, saveSettings } = require('./settings');
 const { addRecentFile, recentLabel, removeRecentFile } = require('./recent-files');
 const { isInsideDirectory, listDirectory } = require('./directory-list');
 const { DirectoryPoller } = require('./directory-poller');
@@ -98,8 +99,9 @@ const state = {
   // 「フォルダを開く」）。モードは、「いま開いているファイル」ではなく、ルートの開き方で決める。覚えない（起動のたびに、単一ファイルから）。
   // kind: 'project'（設定ファイルの章。「ファイルを開く」で設定ファイルを選ぶ。#373）のとき、root は設定ファイルのパス。
   tree: { root: TREE_ROOT_FROM_ENV, kind: TREE_ROOT_FROM_ENV ? 'folder' : null },
-  features: FEATURES.map(({ key, label, description, on, off }) => ({ key, label, description, on, off })),   // 設定画面の「表示する機能」の行を作る材料（#326）
-  lints: LINTS.map(({ name, label, description, on, off }) => ({ name, label, description, on, off })),   // 設定画面の「原稿の警告」の行を作る材料（#271）
+  language: 'ja',   // いまの画面の言語（'ja' | 'en'。#708）。設定の「言語」と、OSの表示言語から決める（applyLanguage）
+  features: featureRows(),   // 設定画面の「表示する機能」の行を作る材料（#326）
+  lints: lintRows(),   // 設定画面の「原稿の警告」の行を作る材料（#271）
   speech: { supported: process.platform === 'win32', voices: [] },   // 読み上げ（#430）。設定画面の、声の選択肢の材料
   cache: { bytes: null, clearing: false },   // アプリの領域（変換したHTML・図のキャッシュ）の使用量。設定画面を開いたときに数える（#258）
   appVersion: app.getVersion(),   // 設定画面に出す、アプリのバージョン（#567）。ウィンドウのタイトル（APP_TITLE）と、取得元をそろえる
@@ -157,6 +159,7 @@ if (!app.requestSingleInstanceLock()) {
     settingsFile = path.join(app.getPath('userData'), 'settings.json');
     state.settings = loadSettings(settingsFile);
     state.autoReload = state.settings.autoReload;
+    applyLanguage({ reopen: false });   // メニュー・ウィンドウより前に決める（最初に出す文字が、言語にそろうように）
     applyTheme();
     createWindow();
     Menu.setApplicationMenu(buildMenu());
@@ -304,6 +307,7 @@ function createTab() {
     resetLine(created);
     sendLineIndicator(created);
     sendContentFeatures(created);
+    sendContentLanguage(created);
   });
   contents.on('context-menu', (_event, params) => { void handleContextMenu(created, params); });
   handleEscape(contents);
@@ -591,6 +595,11 @@ function sendContentFeatures(target) {
   });
 }
 
+/** 内容のビューの文（コードの「コピー」・図の拡大表示など）の言語を、伝える（#708）。 */
+function sendContentLanguage(target) {
+  if (target.contentView && !target.contentView.webContents.isDestroyed()) target.contentView.webContents.send('content-language', state.language);
+}
+
 function sendLineIndicator(target) {
   if (target.contentView && !target.contentView.webContents.isDestroyed()) target.contentView.webContents.send('line-indicator', state.settings.showLineNumber);
 }
@@ -617,10 +626,30 @@ function changeSetting(key, value) {
   push();
 }
 
+/**
+ * 画面の言語を決めて、反映する（#708）。設定の「言語」が`system`のときは、OSの表示言語（`app.getLocale()`）に合わせる。
+ * 日本語以外は、英語にする（対応は、日本語と英語だけ）。メニュー・設定の行・内容のビュー・ワーカーの文を、新しい言語にそろえる。
+ * `reopen`: 開いている文書を、変換し直す（ワーカーの警告・エラーの文も、新しい言語で出すため）。起動時は、まだ文書が無い。
+ */
+function applyLanguage({ reopen = true } = {}) {
+  const chosen = state.settings.language;
+  setLanguage(chosen === 'system' ? app.getLocale() : chosen);
+  state.language = language();
+  state.features = featureRows();
+  state.lints = lintRows();
+  if (!reopen) return;   // 起動時は、まだ、タブもメニューも無い（このあと、作られる）
+  Menu.setApplicationMenu(buildMenu());
+  for (const each of tabs) sendContentLanguage(each);
+  win?.setTitle(tab.file ? `${path.basename(tab.file)} - ${APP_TITLE}` : APP_TITLE);
+  if (state.tree.kind === 'project') void refreshProject();   // 章の一覧に、言語ごとの文字（「（表）」など）が入っているため、作り直す
+  for (const each of tabs) if (each.file) openFile(each.file, {}, each);
+}
+
 /** 変えた項目を、画面と動作に反映する。`state.settings`は、変えた後の値。 */
 function applySettingEffect(key) {
   const next = state.settings;
   if (key === 'theme') applyTheme();
+  if (key === 'language') applyLanguage();
   if (key === 'autoReload') {
     state.autoReload = next.autoReload;
     syncAutoReload();
@@ -640,10 +669,12 @@ function applySettingEffect(key) {
 async function resetAllSettings() {
   const answer = await dialog.showMessageBox(win, {
     type: 'question',
-    message: '設定を初期の状態に戻します。よろしいですか。',
-    detail: '設定画面で決めた項目が、すべて既定値になります。「複数のタブ」は「使わない」になるため、ほかのタブは閉じます。\n'
+    message: tr('設定を初期の状態に戻します。よろしいですか。', 'Reset the settings to their initial state?'),
+    detail: tr('設定画面で決めた項目が、すべて既定値になります。「複数のタブ」は「使わない」になるため、ほかのタブは閉じます。\n'
       + 'ウィンドウの大きさ・位置、最近開いたファイル、キャッシュは、そのままです。',
-    buttons: ['キャンセル', '初期設定に戻す'],
+      'Every item set on the settings screen returns to its default. "Multiple tabs" becomes "Do not use", so the other tabs are closed.\n'
+      + 'The window size and position, recent files and the cache are left as they are.'),
+    buttons: [tr('キャンセル', 'Cancel'), tr('初期設定に戻す', 'Reset to defaults')],
     defaultId: 0,
     cancelId: 0,
   });
@@ -726,7 +757,7 @@ async function exportForGithub(file) {
     const client = await getWorker();
     shown = githubExport.resultMessage(await client.exportGithub(file, picked.filePath));
   } catch (error) {
-    shown = { ok: false, message: '書き出せませんでした。', detail: error.message };
+    shown = { ok: false, message: tr('書き出せませんでした。', 'Export failed.'), detail: error.message };
   }
   await dialog.showMessageBox(win, { type: shown.ok && !shown.warned ? 'info' : 'warning', message: shown.message, detail: shown.detail, buttons: ['OK'] });
 }
@@ -738,7 +769,7 @@ function startWorker() {
     .then(() => trace('worker-ready'))
     .catch((error) => {
       tab.diagnostics = summarize([{ severity: 'error', message: error.message }]);
-      tab.status = 'Pythonのワーカーを起動できません';
+      tab.status = tr('Pythonのワーカーを起動できません', 'Cannot start the Python worker');
       push();
     });
 }
@@ -872,8 +903,8 @@ function openRecentFile(file) {
   updateRecentFiles(removeRecentFile(state.settings.recentFiles, file));
   void dialog.showMessageBox(win, {
     type: 'warning',
-    message: 'ファイルが見つかりません。',
-    detail: `${file}\n\n移動または削除された可能性があります。「最近開いたファイル」から除きました。`,
+    message: tr('ファイルが見つかりません。', 'File not found.'),
+    detail: tr(`${file}\n\n移動または削除された可能性があります。「最近開いたファイル」から除きました。`, `${file}\n\nIt may have been moved or deleted. It was removed from "Recent files".`),
     buttons: ['OK'],
   });
 }
@@ -882,13 +913,13 @@ function openRecentFile(file) {
 function recentFilesMenuItem() {
   const files = state.settings.recentFiles;
   const submenu = files.length === 0
-    ? [{ label: '（なし）', enabled: false }]
+    ? [{ label: tr('（なし）', '(none)'), enabled: false }]
     : [
       ...files.map((file) => ({ label: recentLabel(file), click: () => openRecentFile(file) })),
       { type: 'separator' },
-      { label: '一覧を消去', click: () => updateRecentFiles([]) },
+      { label: tr('一覧を消去', 'Clear list'), click: () => updateRecentFiles([]) },
     ];
-  return { id: 'recent-files', label: '最近開いたファイル', submenu };
+  return { id: 'recent-files', label: tr('最近開いたファイル', 'Recent files'), submenu };
 }
 
 /**
@@ -969,7 +1000,7 @@ async function renderOpened(target, file, targetScrollY, historyNav, fragment, n
 
   if (fellBack) {
     // 設定は「原稿の隣」でも、書き込めない場所の原稿は、開けないより、開けるほうがよい。切り替えたことを知らせる
-    result.diagnostics = [...(result.diagnostics ?? []), { severity: 'warning', message: '原稿のフォルダに書き込めないため、変換したファイルを、アプリの領域に保存しました（設定は「原稿の隣」）', file }];
+    result.diagnostics = [...(result.diagnostics ?? []), { severity: 'warning', message: tr('原稿のフォルダに書き込めないため、変換したファイルを、アプリの領域に保存しました（設定は「原稿の隣」）', 'The manuscript folder is not writable, so the converted files were saved in the app area (the setting is "Beside the manuscript")'), file }];
   }
   await applyResult(target, file, result, { targetScrollY, historyNav, fragment, notices });
 }
@@ -1003,13 +1034,13 @@ async function applyResultNow(target, file, result, { targetScrollY = null, hist
     }
     const total = result.timings_ms.total;
     // 警告の件数は、帯に出るため、状態の表示には、入れない（同じ内容を2か所に出さない）
-    target.status = `${clock()} ${total !== undefined ? `更新 ${Math.round(total)} ms` : '更新済み'}`;
+    target.status = `${clock()} ${total !== undefined ? tr(`更新 ${Math.round(total)} ms`, `Updated ${Math.round(total)} ms`) : tr('更新済み', 'Updated')}`;
     if (target === tab) win?.setTitle(`${path.basename(file)} - ${APP_TITLE}`);
     trace('content-shown');
   } else {
     // 失敗しても、直前に成功した表示を残す。ファイル名も、表示中の文書に戻す。
     target.file = target.shown ? target.shown.md : file;
-    target.status = target.shown ? '変換に失敗しました。前回の成功した表示を残しています' : '変換に失敗しました';
+    target.status = target.shown ? tr('変換に失敗しました。前回の成功した表示を残しています', 'Conversion failed. The last successful view is kept') : tr('変換に失敗しました', 'Conversion failed');
   }
   push();
 }
@@ -1134,7 +1165,7 @@ function zoomReset() {
 async function chooseFileToOpen() {
   leaveSettings();
   const result = await dialog.showOpenDialog(win, {
-    title: 'ファイルを開く',
+    title: tr('ファイルを開く', 'Open file'),
     defaultPath: openDialogDirectory(state.settings, app.getPath('documents')),   // 'os'のときは、undefined（OSにゆだねる）
     properties: ['openFile'],
     filters: openDialogFilters(),
@@ -1152,7 +1183,7 @@ async function openFolder() {
   if (!state.settings.showFileTree) return;
   leaveSettings();
   const result = await dialog.showOpenDialog(win, {
-    title: 'フォルダを開く',
+    title: tr('フォルダを開く', 'Open folder'),
     defaultPath: state.tree.root ?? openDialogDirectory(state.settings, app.getPath('documents')),
     properties: ['openDirectory'],
   });
@@ -1226,11 +1257,11 @@ async function loadProject(configPath) {
   try {
     const client = await getWorker();
     const { items, warnings } = await client.listChapters(configPath);
-    for (const message of warnings) notices.push({ severity: 'warning', message: `章の一覧: ${message}`, file: configPath });
+    for (const message of warnings) notices.push({ severity: 'warning', message: tr(`章の一覧: ${message}`, `Chapter list: ${message}`), file: configPath });
     return { built: buildProject(configPath, items), notices };
   } catch (error) {
     const reason = error.code === 'bad_config' ? error.message.replace(/^bad_config: /, '') : error.message;
-    notices.push({ severity: 'warning', message: `章の一覧を作れません: ${reason}`, file: configPath });
+    notices.push({ severity: 'warning', message: tr(`章の一覧を作れません: ${reason}`, `Cannot build the chapter list: ${reason}`), file: configPath });
     return { built: null, notices };
   }
 }
@@ -1252,7 +1283,7 @@ async function refreshProject() {
 /** 設定画面の「フォルダを選ぶ」。選んだフォルダを、「特定のフォルダ」として保存する。キャンセルしたときは、変えない。 */
 async function chooseOpenDirectory() {
   const result = await dialog.showOpenDialog(win, {
-    title: 'ファイルを開く場所',
+    title: tr('ファイルを開く場所', 'Folder to start in'),
     defaultPath: state.settings.fixedDirectory ?? app.getPath('documents'),
     properties: ['openDirectory'],
   });
@@ -1406,7 +1437,7 @@ async function handleContextMenu(origin, params) {
   });
   // GitHub用の書き出し（#704）。メニューバーは、ふだん隠れているため、右クリックにも出す
   if (githubExport.isExportable(origin.file)) {
-    template.push({ type: 'separator' }, { label: githubExport.MENU_LABEL, click: () => void exportForGithub(origin.file) });
+    template.push({ type: 'separator' }, { label: githubExport.menuLabel(), click: () => void exportForGithub(origin.file) });
   }
   // 重ね（layers。#560）は、先に調べる。中の`<image>`は、Chromiumが「画像」として報告する（mediaTypeがimage）ため、
   // 後に回すと、一番上の部品1枚だけを保存するメニューになってしまう（実機で確認した）
@@ -1455,7 +1486,7 @@ async function copyLayersFromContextMenu(origin, layers) {
   } catch (error) {
     origin.diagnostics = summarize([{
       severity: 'error',
-      message: `画像のコピーに失敗しました: ${error.message}`,
+      message: tr(`画像のコピーに失敗しました: ${error.message}`, `Failed to copy the image: ${error.message}`),
     }]);
     push();
   }
@@ -1482,7 +1513,7 @@ async function saveImageFromContextMenu(origin, params, requestedFormat) {
   } catch (error) {
     origin.diagnostics = summarize([{
       severity: 'error',
-      message: `画像の保存に失敗しました: ${error.message}`,
+      message: tr(`画像の保存に失敗しました: ${error.message}`, `Failed to save the image: ${error.message}`),
     }]);
     push();
   }
@@ -1509,7 +1540,7 @@ async function clearWorkCache() {
     await whenIdle();   // 変換中は、変換の材料を消さない
     await clearCache(workRoot);
   } catch (error) {
-    tab.diagnostics = summarize([{ severity: 'error', message: `キャッシュを削除できません: ${error.message}` }]);
+    tab.diagnostics = summarize([{ severity: 'error', message: tr(`キャッシュを削除できません: ${error.message}`, `Cannot delete the cache: ${error.message}`) }]);
   } finally {
     state.cache = { ...state.cache, clearing: false };
   }
@@ -1522,51 +1553,51 @@ async function clearWorkCache() {
 function buildMenu() {
   return Menu.buildFromTemplate([
     {
-      label: 'ファイル',
+      label: tr('ファイル', 'File'),
       submenu: [
-        { label: '開く…', accelerator: 'CommandOrControl+O', click: () => openWithDialog() },
+        { label: tr('開く…', 'Open...'), accelerator: 'CommandOrControl+O', click: () => openWithDialog() },
         recentFilesMenuItem(),
-        { id: 'open-folder', label: 'フォルダを開く…', click: () => void openFolder() },
+        { id: 'open-folder', label: tr('フォルダを開く…', 'Open folder...'), click: () => void openFolder() },
         // タブの操作は、設定「複数のタブ」がオンのときだけ使える（#332。pushが、有効・無効を切り替える）
-        { id: 'new-tab', label: '新しいタブで開く…', accelerator: 'CommandOrControl+Shift+O', enabled: false, click: () => void openInNewTab() },
-        { id: 'close-tab', label: 'タブを閉じる', accelerator: 'CommandOrControl+W', enabled: false, click: () => closeTab() },
-        { id: 'next-tab', label: '次のタブ', accelerator: 'Ctrl+Tab', enabled: false, click: () => cycleTab(1) },
-        { id: 'previous-tab', label: '前のタブ', accelerator: 'Ctrl+Shift+Tab', enabled: false, click: () => cycleTab(-1) },
-        { label: '再読み込み', accelerator: 'F5', click: reload },
-        { label: '再読み込み', accelerator: 'CommandOrControl+R', click: reload, visible: false },
-        { id: 'auto-reload', label: '保存したら自動で更新', type: 'checkbox', checked: state.autoReload, click: (item) => setAutoReload(item.checked) },
+        { id: 'new-tab', label: tr('新しいタブで開く…', 'Open in new tab...'), accelerator: 'CommandOrControl+Shift+O', enabled: false, click: () => void openInNewTab() },
+        { id: 'close-tab', label: tr('タブを閉じる', 'Close tab'), accelerator: 'CommandOrControl+W', enabled: false, click: () => closeTab() },
+        { id: 'next-tab', label: tr('次のタブ', 'Next tab'), accelerator: 'Ctrl+Tab', enabled: false, click: () => cycleTab(1) },
+        { id: 'previous-tab', label: tr('前のタブ', 'Previous tab'), accelerator: 'Ctrl+Shift+Tab', enabled: false, click: () => cycleTab(-1) },
+        { label: tr('再読み込み', 'Reload'), accelerator: 'F5', click: reload },
+        { label: tr('再読み込み', 'Reload'), accelerator: 'CommandOrControl+R', click: reload, visible: false },
+        { id: 'auto-reload', label: tr('保存したら自動で更新', 'Auto-refresh on save'), type: 'checkbox', checked: state.autoReload, click: (item) => setAutoReload(item.checked) },
         { type: 'separator' },
         // 画面の表示のまま印刷する簡易な機能（#333）。ページ番号・表紙などを反映した正式なPDFは、text-compositor本体が作る
-        { id: 'print', label: '印刷…（画面の表示のまま）', accelerator: 'CommandOrControl+P', enabled: false, click: () => printDocument() },
+        { id: 'print', label: tr('印刷…（画面の表示のまま）', 'Print... (as shown on screen)'), accelerator: 'CommandOrControl+P', enabled: false, click: () => printDocument() },
         { type: 'separator' },
         // VS Codeの拡張（#699）。Windowsの配布版だけが、.vsixを同梱している
-        { id: 'export-github', label: githubExport.MENU_LABEL, enabled: false, click: () => void exportForGithub(tab.file) },
-        { id: 'install-vscode', label: 'VS Codeに拡張を入れる…', visible: process.platform === 'win32', click: () => void installVsCodeExtension() },
+        { id: 'export-github', label: githubExport.menuLabel(), enabled: false, click: () => void exportForGithub(tab.file) },
+        { id: 'install-vscode', label: tr('VS Codeに拡張を入れる…', 'Install the extension in VS Code...'), visible: process.platform === 'win32', click: () => void installVsCodeExtension() },
         { type: 'separator' },
-        { label: '終了', accelerator: 'CommandOrControl+Q', click: () => app.quit() },
+        { label: tr('終了', 'Quit'), accelerator: 'CommandOrControl+Q', click: () => app.quit() },
       ],
     },
     {
-      label: '表示',
+      label: tr('表示', 'View'),
       submenu: [
-        { id: 'go-back', label: '戻る', accelerator: 'Alt+Left', enabled: tab.canGoBack, click: goBack },
-        { label: '戻る', accelerator: 'CommandOrControl+[', enabled: tab.canGoBack, click: goBack, visible: false },
-        { id: 'go-forward', label: '進む', accelerator: 'Alt+Right', enabled: tab.canGoForward, click: goForward },
-        { label: '進む', accelerator: 'CommandOrControl+]', enabled: tab.canGoForward, click: goForward, visible: false },
+        { id: 'go-back', label: tr('戻る', 'Back'), accelerator: 'Alt+Left', enabled: tab.canGoBack, click: goBack },
+        { label: tr('戻る', 'Back'), accelerator: 'CommandOrControl+[', enabled: tab.canGoBack, click: goBack, visible: false },
+        { id: 'go-forward', label: tr('進む', 'Forward'), accelerator: 'Alt+Right', enabled: tab.canGoForward, click: goForward },
+        { label: tr('進む', 'Forward'), accelerator: 'CommandOrControl+]', enabled: tab.canGoForward, click: goForward, visible: false },
         { type: 'separator' },
-        { label: '拡大', accelerator: 'CommandOrControl+Plus', click: () => zoomBy(1) },
-        { label: '拡大', accelerator: 'CommandOrControl+=', click: () => zoomBy(1), visible: false },
-        { label: '縮小', accelerator: 'CommandOrControl+-', click: () => zoomBy(-1) },
-        { label: '実寸', accelerator: 'CommandOrControl+0', click: zoomReset },
+        { label: tr('拡大', 'Zoom in'), accelerator: 'CommandOrControl+Plus', click: () => zoomBy(1) },
+        { label: tr('拡大', 'Zoom in'), accelerator: 'CommandOrControl+=', click: () => zoomBy(1), visible: false },
+        { label: tr('縮小', 'Zoom out'), accelerator: 'CommandOrControl+-', click: () => zoomBy(-1) },
+        { label: tr('実寸', 'Actual size'), accelerator: 'CommandOrControl+0', click: zoomReset },
         { type: 'separator' },
-        { id: 'toggle-sidebar', label: 'サイドバー', accelerator: 'CommandOrControl+B', click: () => setSidebarOpen(!state.sidebarOpen) },
-        { id: 'toggle-outline', label: '目次', accelerator: 'CommandOrControl+Shift+B', click: toggleOutline },
-        { label: '検索…', accelerator: 'CommandOrControl+F', click: () => setSearchOpen(!tab.search.open) },
-        { label: 'ツールバーと文書を行き来', accelerator: 'F6', click: toggleFocusArea },
+        { id: 'toggle-sidebar', label: tr('サイドバー', 'Sidebar'), accelerator: 'CommandOrControl+B', click: () => setSidebarOpen(!state.sidebarOpen) },
+        { id: 'toggle-outline', label: tr('目次', 'Outline'), accelerator: 'CommandOrControl+Shift+B', click: toggleOutline },
+        { label: tr('検索…', 'Find...'), accelerator: 'CommandOrControl+F', click: () => setSearchOpen(!tab.search.open) },
+        { label: tr('ツールバーと文書を行き来', 'Switch between toolbar and document'), accelerator: 'F6', click: toggleFocusArea },
         { type: 'separator' },
-        { id: 'csv-header', label: 'CSV: 1行目を見出しにする', type: 'checkbox', checked: state.settings.csvHeader, enabled: false, click: (item) => setCsvHeader(item.checked) },
+        { id: 'csv-header', label: tr('CSV: 1行目を見出しにする', 'CSV: Use the first row as the header'), type: 'checkbox', checked: state.settings.csvHeader, enabled: false, click: (item) => setCsvHeader(item.checked) },
         { type: 'separator' },
-        { label: '設定…', accelerator: 'CommandOrControl+,', click: () => setSettingsOpen(!state.settingsOpen) },
+        { label: tr('設定…', 'Settings...'), accelerator: 'CommandOrControl+,', click: () => setSettingsOpen(!state.settingsOpen) },
         ...(process.env.VIEWER_DEBUG ? [{ type: 'separator' }, { role: 'toggleDevTools' }] : []),
       ],
     },
@@ -1643,7 +1674,7 @@ ipcMain.on('open-folder', () => void openFolder());
 // ファイルツリーの一覧。ワーカー（変換の直列キュー）を通さず、ここで直接読む（変換中でも、展開が待たされない）
 ipcMain.handle('list-directory', async (event, directory) => {
   if (event.sender === win?.webContents && state.settings.showFileTree && state.tree.kind === 'project') return projectEntries(project, directory);   // 章の一覧（#373）
-  if (event.sender !== win?.webContents || !isInsideTreeRoot(directory)) return { ok: false, message: 'このフォルダは、読めません' };
+  if (event.sender !== win?.webContents || !isInsideTreeRoot(directory)) return { ok: false, message: tr('このフォルダは、読めません', 'This folder cannot be read') };
   await treePoller.record(directory);   // 読む「前」に、更新時刻を控える。読んでいる間の変更を、取りこぼさないため（#549）
   return listDirectory(directory);
 });
@@ -1666,7 +1697,7 @@ ipcMain.on('install-vscode-extension', () => void installVsCodeExtension());
 // 設定画面の「試し聞き」（#430）。いまの設定の声と速さで、短い文を読む。文書のタブとは無関係のため、文書の切り替えでは止めない
 ipcMain.on('speech-test', (event) => {
   if (event.sender !== win?.webContents) return;
-  void speakSelection(null, 'これは、読み上げの試し聞きです。声と速さを、確かめてください。');
+  void speakSelection(null, tr('これは、読み上げの試し聞きです。声と速さを、確かめてください。', 'This is a test of reading aloud. Please check the voice and the speed.'));
 });
 // 行番号の表示（#328）。内容のビューが、マウスを乗せたブロックの行を、変わったときだけ送ってくる。値は、正の整数だけ受け付ける
 ipcMain.on('content-line', (event, line) => {

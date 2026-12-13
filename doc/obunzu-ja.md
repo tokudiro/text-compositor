@@ -14,7 +14,7 @@ Obunzu Markdown Viewer（略称はObunzu）は、Markdownと図を表示する�
 ## できないこと
 
 - 文書の編集と、PDFの出力は、できません。PDFが必要なときは、[text-compositor](guide-ja.md)を使ってください。
-- 画面の言語は、日本語だけです（VS Codeの拡張は、VS Codeの表示言語に合わせます）。
+- 画面の言語は、日本語か英語です。設定の「言語」で選びます（既定は、OSの表示言語に合わせます）。VS Codeの拡張は、VS Codeの表示言語に合わせます。
 - Windows（64ビット）向けです。Mac・Linux向けの配布物は、ありません。
 
 ## 始め方

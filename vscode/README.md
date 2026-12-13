@@ -14,7 +14,7 @@ You do not need to install Python or Playwright. The extension uses the Python a
 
 ## Language
 
-The extension's commands, settings and messages are in Japanese when the display language of VS Code is Japanese, and in English otherwise. Conversion warnings and errors are not translated by the extension (some are in Japanese), and the Obunzu app itself is still Japanese only. In 0.4.9 and earlier the extension is Japanese only.
+The extension's commands, settings and messages are in Japanese when the display language of VS Code is Japanese, and in English otherwise. Conversion warnings and errors are requested in the same language (a few messages exist in English only). In 0.4.9 and earlier the extension is Japanese only.
 
 ## Uninstall
 

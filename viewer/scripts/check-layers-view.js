@@ -90,7 +90,7 @@ const SVG_FENCE = (word) => ['```svg', `<svg xmlns="http://www.w3.org/2000/svg" 
     '::: layers 写真が混じる重ね', '![](photo.png)', '', ...SVG_FENCE('photo'), ':::', '',
   ].join('\n'), 'utf8');
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'obunzu-layers-view-ud-'));
-  const proc = spawn(electron, [viewerDir, `--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, file], {
+  const proc = spawn(electron, ['--lang=ja', viewerDir, `--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, file], {
     env: { ...process.env, VIEWER_INACTIVE: '1', TEXT_COMPOSITOR_PYTHONPATH: process.env.TEXT_COMPOSITOR_PYTHONPATH || repoDir }, stdio: 'ignore',
   });
   try {

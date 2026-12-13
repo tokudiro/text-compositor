@@ -91,7 +91,7 @@ function check(name, ok, detail = '') {
     '重ねの外の段落。', '',
   ].join('\n'), 'utf8');
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'obunzu-layers-save-ud-'));
-  const proc = spawn(electron, [viewerDir, `--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, file], {
+  const proc = spawn(electron, ['--lang=ja', viewerDir, `--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, file], {
     env: { ...process.env, VIEWER_INACTIVE: '1', TEXT_COMPOSITOR_PYTHONPATH: process.env.TEXT_COMPOSITOR_PYTHONPATH || repoDir }, stdio: 'ignore',
   });
   try {

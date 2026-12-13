@@ -9,195 +9,206 @@
 <body>
   <!-- ウィンドウ本体の部品（ツールバー・検索・エラーの帯）は、ランドマーク（banner）に入れる。文書は、別のビューにある（#340） -->
   <header id="top">
-    <div id="toolbar" role="toolbar" aria-label="操作">
+    <div id="toolbar" role="toolbar" aria-label="操作" data-en-aria-label="Actions">
       <!-- 左: ファイルに関する操作と、ファイルの場所。アイコンは、線の太さ・角の丸みを、アプリのアイコンに合わせる。 -->
-      <button id="sidebar-button" class="icon toggle" aria-pressed="false" aria-controls="sidebar" title="サイドバー（Ctrl+B）" aria-label="サイドバー">
+      <button id="sidebar-button" class="icon toggle" aria-pressed="false" aria-controls="sidebar" title="サイドバー（Ctrl+B）" data-en-title="Sidebar (Ctrl+B)" aria-label="サイドバー" data-en-aria-label="Sidebar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9.5 5v14"/></svg>
       </button>
-      <button id="back" class="icon" title="戻る（Alt+←）" aria-label="戻る" disabled>
+      <button id="back" class="icon" title="戻る（Alt+←）" data-en-title="Back (Alt+←)" aria-label="戻る" data-en-aria-label="Back" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
-      <button id="forward" class="icon" title="進む（Alt+→）" aria-label="進む" disabled>
+      <button id="forward" class="icon" title="進む（Alt+→）" data-en-title="Forward (Alt+→)" aria-label="進む" data-en-aria-label="Forward" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       </button>
-      <button id="open" class="icon" title="ファイルを開く（Ctrl+O）" aria-label="開く">
+      <button id="open" class="icon" title="ファイルを開く（Ctrl+O）" data-en-title="Open file (Ctrl+O)" aria-label="開く" data-en-aria-label="Open">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
       </button>
-      <button id="reload" class="icon" title="もう一度変換する（F5）" aria-label="再読み込み" disabled>
+      <button id="reload" class="icon" title="もう一度変換する（F5）" data-en-title="Convert again (F5)" aria-label="再読み込み" data-en-aria-label="Reload" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5a7.5 7.5 0 0 1 13-4.6M19.5 4.5v4.5H15"/><path d="M19.5 12.5a7.5 7.5 0 0 1-13 4.6M4.5 19.5V15H9"/></svg>
       </button>
-      <button id="auto-reload" class="icon toggle" role="switch" aria-checked="true" aria-label="保存したら自動で更新">
+      <button id="auto-reload" class="icon toggle" role="switch" aria-checked="true" aria-label="保存したら自動で更新" data-en-aria-label="Auto-refresh on save">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3.5 5.5 13.5h5.5l-1 7 7.5-10h-5.5z"/></svg>
       </button>
       <!-- .csvを開いているときだけ出る。1行目を、見出し行にするかの切り替え（#220）。オンのとき、上の1行が塗られる。 -->
-      <button id="csv-header" class="icon toggle" role="switch" aria-checked="true" aria-label="1行目を見出しにする" title="CSV: 1行目を見出しにする（オン）" hidden>
+      <button id="csv-header" class="icon toggle" role="switch" aria-checked="true" aria-label="1行目を見出しにする" data-en-aria-label="Use the first row as the header" title="CSV: 1行目を見出しにする（オン）" data-en-title="CSV: Use the first row as the header (on)" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="none"/><path d="M4 10.5h16M10 10.5V19" fill="none"/><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3.5H4z" stroke="none"/></svg>
       </button>      <span class="sep"></span>
       <span id="file"><span id="file-name"></span><span id="line-ref" hidden></span></span>
       <span class="spacer"></span>
       <!-- 右: 状態と、拡大縮小 -->
       <!-- 見た目の「変換中」「状態」は、スクリーンリーダーには読ませず、下の#liveに、1つだけ出す（二重に読まれないため。#340） -->
-      <span id="busy" hidden aria-hidden="true"><span class="bar"></span>変換中…</span>
+      <span id="busy" hidden aria-hidden="true"><span class="bar"></span><span data-en="Converting…">変換中…</span></span>
       <span id="status" aria-hidden="true"></span>
       <span id="live" class="sr-only" role="status"></span>
-      <button id="search-button" class="icon toggle" aria-pressed="false" title="検索（Ctrl+F）" aria-label="検索">
+      <button id="search-button" class="icon toggle" aria-pressed="false" title="検索（Ctrl+F）" data-en-title="Find (Ctrl+F)" aria-label="検索" data-en-aria-label="Find">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
       </button>
       <span class="sep"></span>
-      <button id="zoom-out" class="icon" title="縮小（Ctrl+−）" aria-label="縮小">
+      <button id="zoom-out" class="icon" title="縮小（Ctrl+−）" data-en-title="Zoom out (Ctrl+−)" aria-label="縮小" data-en-aria-label="Zoom out">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
       </button>
-      <button id="zoom" class="zoom" title="実寸に戻す（Ctrl+0）" aria-label="100%、実寸に戻す">100%</button>
-      <button id="zoom-in" class="icon" title="拡大（Ctrl++）" aria-label="拡大">
+      <button id="zoom" class="zoom" title="実寸に戻す（Ctrl+0）" data-en-title="Reset to actual size (Ctrl+0)" aria-label="100%、実寸に戻す" data-en-aria-label="100%, reset to actual size">100%</button>
+      <button id="zoom-in" class="icon" title="拡大（Ctrl++）" data-en-title="Zoom in (Ctrl++)" aria-label="拡大" data-en-aria-label="Zoom in">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
       </button>
       <span class="sep"></span>
-      <button id="settings-button" class="icon toggle" aria-pressed="false" title="設定（Ctrl+,）" aria-label="設定">
+      <button id="settings-button" class="icon toggle" aria-pressed="false" title="設定（Ctrl+,）" data-en-title="Settings (Ctrl+,)" aria-label="設定" data-en-aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/></svg>
       </button>
     </div>
     <!-- タブ列（#332）。設定「複数のタブ」がオンで、タブが2つ以上あるときだけ出る。タブの中身は、chrome.jsが作る -->
     <div id="tabs-bar" hidden>
-      <div id="tabs" role="tablist" aria-label="開いている文書"></div>
+      <div id="tabs" role="tablist" aria-label="開いている文書" data-en-aria-label="Open documents"></div>
       <!-- tablistの中には、tabしか置けない（aria-required-children）。閉じるボタンは、見ているタブ用の1つを、タブ列の外に置く。名前は、chrome.jsが付ける -->
-      <button id="tab-close" class="icon" title="見ているタブを閉じる（Ctrl+W）" aria-label="見ているタブを閉じる">
+      <button id="tab-close" class="icon" title="見ているタブを閉じる（Ctrl+W）" data-en-title="Close the current tab (Ctrl+W)" aria-label="見ているタブを閉じる" data-en-aria-label="Close the current tab">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
-      <button id="tab-new" class="icon" title="新しいタブで開く（Ctrl+Shift+O）" aria-label="新しいタブで開く">
+      <button id="tab-new" class="icon" title="新しいタブで開く（Ctrl+Shift+O）" data-en-title="Open in new tab (Ctrl+Shift+O)" aria-label="新しいタブで開く" data-en-aria-label="Open in new tab">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
       </button>
     </div>
     <!-- 文書内検索（#325）。ハイライトそのものは、内容のビュー（別プロセス）が持つため、ここは入力と結果の表示だけ -->
-    <div id="search" role="search" aria-label="文書内検索" hidden>
-      <input id="search-input" type="text" placeholder="検索" autocomplete="off" spellcheck="false" aria-label="検索する文字列">
-      <button id="search-regex" class="icon toggle text" role="switch" aria-checked="false" title="正規表現" aria-label="正規表現">.*</button>
-      <button id="search-case" class="icon toggle text" role="switch" aria-checked="false" title="大文字・小文字を区別する" aria-label="大文字・小文字を区別する">Aa</button>
+    <div id="search" role="search" aria-label="文書内検索" data-en-aria-label="Find in document" hidden>
+      <input id="search-input" type="text" placeholder="検索" data-en-placeholder="Find" autocomplete="off" spellcheck="false" aria-label="検索する文字列" data-en-aria-label="Text to find">
+      <button id="search-regex" class="icon toggle text" role="switch" aria-checked="false" title="正規表現" data-en-title="Regular expression" aria-label="正規表現" data-en-aria-label="Regular expression">.*</button>
+      <button id="search-case" class="icon toggle text" role="switch" aria-checked="false" title="大文字・小文字を区別する" data-en-title="Match case" aria-label="大文字・小文字を区別する" data-en-aria-label="Match case">Aa</button>
       <span id="search-count" aria-live="polite"></span>
-      <button id="search-prev" class="icon" title="前を検索（Shift+Enter）" aria-label="前を検索" disabled>
+      <button id="search-prev" class="icon" title="前を検索（Shift+Enter）" data-en-title="Find previous (Shift+Enter)" aria-label="前を検索" data-en-aria-label="Find previous" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg>
       </button>
-      <button id="search-next" class="icon" title="次を検索（Enter）" aria-label="次を検索" disabled>
+      <button id="search-next" class="icon" title="次を検索（Enter）" data-en-title="Find next (Enter)" aria-label="次を検索" data-en-aria-label="Find next" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
       </button>
-      <button id="search-close" class="icon" title="検索を閉じる（Esc）" aria-label="検索を閉じる">
+      <button id="search-close" class="icon" title="検索を閉じる（Esc）" data-en-title="Close find (Esc)" aria-label="検索を閉じる" data-en-aria-label="Close find">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <!-- エラー・警告の帯。エラーは、role=alert（すぐ読み上げ）、警告は、role=status（切りの良いところで読み上げ）。chrome.jsが切り替える -->
     <div id="banner" hidden>
       <span id="banner-text"></span>
-      <button id="banner-toggle" type="button" aria-expanded="false" aria-controls="details">詳細</button>
+      <button id="banner-toggle" type="button" aria-expanded="false" aria-controls="details" data-en="Details">詳細</button>
     </div>
-    <div id="details" hidden role="region" aria-label="変換エラー・警告の一覧"></div>
+    <div id="details" hidden role="region" aria-label="変換エラー・警告の一覧" data-en-aria-label="Conversion errors and warnings"></div>
   </header>
   <!-- サイドバー（#339）。内容のビューの左に並ぶ（幅は、メインプロセスが決め、--sidebar-widthで受ける）。ファイルツリーは、ここに出す -->
-  <aside id="sidebar" aria-label="サイドバー" hidden>
+  <aside id="sidebar" aria-label="サイドバー" data-en-aria-label="Sidebar" hidden>
     <!-- 「ファイル」と「目次」の切り替え（#329）。両方が使えるときだけ出す。ARIAのタブ（Tabで入れるのは、選ばれたタブ1つ。左右の矢印で移る） -->
-    <div id="sidebar-tabs" role="tablist" aria-label="サイドバーの表示" hidden>
-      <button id="sidebar-tab-files" role="tab" type="button" aria-controls="sidebar-files" aria-selected="false" tabindex="-1">ファイル</button>
-      <button id="sidebar-tab-outline" role="tab" type="button" aria-controls="outline-panel" aria-selected="false" tabindex="-1">目次</button>
+    <div id="sidebar-tabs" role="tablist" aria-label="サイドバーの表示" data-en-aria-label="Sidebar view" hidden>
+      <button id="sidebar-tab-files" role="tab" type="button" aria-controls="sidebar-files" aria-selected="false" tabindex="-1" data-en="Files">ファイル</button>
+      <button id="sidebar-tab-outline" role="tab" type="button" aria-controls="outline-panel" aria-selected="false" tabindex="-1" data-en="Outline">目次</button>
     </div>
     <div id="sidebar-files">
       <div id="sidebar-head">
         <span id="tree-root-name"></span>
-        <button id="open-folder" class="icon" title="フォルダを開く…" aria-label="フォルダを開く">
+        <button id="open-folder" class="icon" title="フォルダを開く…" data-en-title="Open folder..." aria-label="フォルダを開く" data-en-aria-label="Open folder">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
         </button>
       </div>
-      <p id="tree-hint" class="hint">フォルダを開くと、ここにファイルの一覧が出ます。設定ファイル（text-compositor.config.yaml）を開くと、章の一覧が出ます。</p>
-      <div id="tree" role="tree" aria-label="ファイルツリー" hidden></div>
+      <p id="tree-hint" class="hint" data-en="Open a folder and the list of files appears here. Open a configuration file (text-compositor.config.yaml) and the list of chapters appears.">フォルダを開くと、ここにファイルの一覧が出ます。設定ファイル（text-compositor.config.yaml）を開くと、章の一覧が出ます。</p>
+      <div id="tree" role="tree" aria-label="ファイルツリー" data-en-aria-label="File tree" hidden></div>
     </div>
     <!-- 目次（#329）。見出しの一覧を、chrome.jsが作る。項目は、1つのTabストップ（矢印キーで移る）。Enter・Spaceか、クリックで、その見出しへ移る -->
     <div id="outline-panel" hidden>
-      <p id="outline-hint" class="hint" hidden>この文書には、見出しがありません。</p>
-      <div id="outline" role="tree" aria-label="目次" tabindex="-1"></div>
+      <p id="outline-hint" class="hint" hidden data-en="This document has no headings.">この文書には、見出しがありません。</p>
+      <div id="outline" role="tree" aria-label="目次" data-en-aria-label="Outline" tabindex="-1"></div>
     </div>
   </aside>
   <section id="settings" hidden aria-labelledby="settings-title">
     <!-- 見出しは左、閉じるボタンは右端（ダイアログと同じ配置）。項目は、「名前と説明」と「選択肢」を左右に並べた行にして、増えても縦に積める。 -->
     <header class="settings-head">
-      <h2 id="settings-title" tabindex="-1">設定</h2>
-      <button id="settings-close" class="back" title="設定を閉じる（Esc）" aria-label="設定を閉じる">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>閉じる
+      <h2 id="settings-title" tabindex="-1" data-en="Settings">設定</h2>
+      <button id="settings-close" class="back" title="設定を閉じる（Esc）" data-en-title="Close settings (Esc)" aria-label="設定を閉じる" data-en-aria-label="Close settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-en="Close">閉じる</span>
       </button>
     </header>
     <div class="settings-body">
       <div class="row">
         <div class="text">
-          <div class="name" id="toolbar-position-name">ツールバーの位置</div>
-          <div class="desc">操作のボタンを、画面の上か下に置きます。エラーの帯も、同じ側に移ります。</div>
+          <div class="name" id="toolbar-position-name" data-en="Toolbar position">ツールバーの位置</div>
+          <div class="desc" data-en="Places the action buttons at the top or bottom of the window. The error banner moves to the same side.">操作のボタンを、画面の上か下に置きます。エラーの帯も、同じ側に移ります。</div>
         </div>
         <div class="segmented" role="radiogroup" aria-labelledby="toolbar-position-name">
-          <label><input type="radio" name="toolbarPosition" value="top"><span>上</span></label>
-          <label><input type="radio" name="toolbarPosition" value="bottom"><span>下</span></label>
+          <label><input type="radio" name="toolbarPosition" value="top"><span data-en="Top">上</span></label>
+          <label><input type="radio" name="toolbarPosition" value="bottom"><span data-en="Bottom">下</span></label>
         </div>
       </div>
       <div class="row">
         <div class="text">
-          <div class="name" id="theme-name">配色</div>
-          <div class="desc">ライトとダークを、切り替えます。「OSに合わせる」は、OSの設定に従います。</div>
+          <div class="name" id="theme-name" data-en="Color theme">配色</div>
+          <div class="desc" data-en="Switches between light and dark. &quot;Match the OS&quot; follows the OS setting.">ライトとダークを、切り替えます。「OSに合わせる」は、OSの設定に従います。</div>
         </div>
         <div class="segmented" role="radiogroup" aria-labelledby="theme-name">
-          <label><input type="radio" name="theme" value="system"><span>OSに合わせる</span></label>
-          <label><input type="radio" name="theme" value="light"><span>ライト</span></label>
-          <label><input type="radio" name="theme" value="dark"><span>ダーク</span></label>
+          <label><input type="radio" name="theme" value="system"><span data-en="Match the OS">OSに合わせる</span></label>
+          <label><input type="radio" name="theme" value="light"><span data-en="Light">ライト</span></label>
+          <label><input type="radio" name="theme" value="dark"><span data-en="Dark">ダーク</span></label>
         </div>
       </div>
       <div class="row">
         <div class="text">
-          <div class="name" id="open-directory-name">ファイルを開く場所</div>
-          <div class="desc">「ファイルを開く」のダイアログが、最初に見せるフォルダを選びます。</div>
+          <div class="name" id="language-name" data-en="Language">言語</div>
+          <div class="desc" data-en="The language of the screen. &quot;Match the OS&quot; follows the display language of the OS (Japanese or English).">画面の言語です。「OSに合わせる」は、OSの表示言語（日本語か英語）に従います。</div>
+        </div>
+        <div class="segmented" role="radiogroup" aria-labelledby="language-name">
+          <label><input type="radio" name="language" value="system"><span data-en="Match the OS">OSに合わせる</span></label>
+          <label><input type="radio" name="language" value="ja"><span lang="ja">日本語</span></label>
+          <label><input type="radio" name="language" value="en"><span lang="en">English</span></label>
+        </div>
+      </div>
+      <div class="row">
+        <div class="text">
+          <div class="name" id="open-directory-name" data-en="Folder to start in">ファイルを開く場所</div>
+          <div class="desc" data-en="Chooses the folder the &quot;Open file&quot; dialog shows first.">「ファイルを開く」のダイアログが、最初に見せるフォルダを選びます。</div>
         </div>
         <div class="segmented" role="radiogroup" aria-labelledby="open-directory-name">
-          <label><input type="radio" name="openDirectoryMode" value="os"><span>OSにゆだねる</span></label>
-          <label><input type="radio" name="openDirectoryMode" value="last"><span>前回開いたフォルダ</span></label>
-          <label><input type="radio" name="openDirectoryMode" value="fixed"><span>特定のフォルダ</span></label>
+          <label><input type="radio" name="openDirectoryMode" value="os"><span data-en="Let the OS decide">OSにゆだねる</span></label>
+          <label><input type="radio" name="openDirectoryMode" value="last"><span data-en="Last opened folder">前回開いたフォルダ</span></label>
+          <label><input type="radio" name="openDirectoryMode" value="fixed"><span data-en="A specific folder">特定のフォルダ</span></label>
         </div>
       </div>
       <div class="row">
         <div class="text">
-          <div class="name" id="tree-auto-refresh-name">ファイルツリーの自動更新</div>
-          <div class="desc">サイドバーのファイルツリーを、フォルダ内のファイルの増減・名前の変更に合わせて、自動で更新します。開いているフォルダだけを、約1秒ごとに確かめます。
+          <div class="name" id="tree-auto-refresh-name" data-en="Auto-refresh the file tree">ファイルツリーの自動更新</div>
+          <div class="desc" data-en="Automatically updates the file tree in the sidebar when files in the folder are added, removed or renamed. Only the open folders are checked, about once a second. With &quot;Do not refresh&quot;, the list is read again when you reopen a folder. This is separate from the manuscript&#39;s auto-refresh (&quot;Auto-refresh on save&quot; in the toolbar).">サイドバーのファイルツリーを、フォルダ内のファイルの増減・名前の変更に合わせて、自動で更新します。開いているフォルダだけを、約1秒ごとに確かめます。
             「更新しない」にすると、フォルダを開き直したときに、一覧を読み直します。原稿の自動更新（ツールバーの「保存したら自動で更新」）とは、別の設定です。</div>
         </div>
         <div class="segmented" role="radiogroup" aria-labelledby="tree-auto-refresh-name">
-          <label><input type="radio" name="treeAutoRefresh" value="true"><span>更新する</span></label>
-          <label><input type="radio" name="treeAutoRefresh" value="false"><span>更新しない</span></label>
+          <label><input type="radio" name="treeAutoRefresh" value="true"><span data-en="Refresh">更新する</span></label>
+          <label><input type="radio" name="treeAutoRefresh" value="false"><span data-en="Do not refresh">更新しない</span></label>
         </div>
       </div>
       <div class="row">
         <div class="text">
-          <div class="name" id="allow-external-images-name">外部の画像</div>
-          <div class="desc">Markdownの外部の画像（<code>https://</code>など）を読み込むかどうかです。既定は「読み込まない」で、代わりに
+          <div class="name" id="allow-external-images-name" data-en="External images">外部の画像</div>
+          <div class="desc" data-en="Whether to load external images in Markdown (such as <code>https://</code>). The default is &quot;Do not load&quot;; instead the URL is shown with a warning (so that merely opening a document never causes network traffic).">Markdownの外部の画像（<code>https://</code>など）を読み込むかどうかです。既定は「読み込まない」で、代わりに
             URLを表示し、警告を出します（文書を開くだけで外部へ通信が起きないようにするため）。</div>
         </div>
         <div class="segmented" role="radiogroup" aria-labelledby="allow-external-images-name">
-          <label><input type="radio" name="allowExternalImages" value="false"><span>読み込まない</span></label>
-          <label><input type="radio" name="allowExternalImages" value="true"><span>読み込む</span></label>
+          <label><input type="radio" name="allowExternalImages" value="false"><span data-en="Do not load">読み込まない</span></label>
+          <label><input type="radio" name="allowExternalImages" value="true"><span data-en="Load">読み込む</span></label>
         </div>
       </div>
       <!-- 読み上げ（#430）。Windowsのときだけ出す。声の選択肢は、OSの日本語の声を、chrome.jsが入れる -->
       <div class="row" id="speech-voice-row" hidden>
         <div class="text">
-          <div class="name"><label for="speech-voice">読み上げの声</label></div>
-          <div class="desc">選択範囲を右クリックして読み上げるときの声です。「自動」は、OSに入っている日本語の声の先頭を使います。</div>
+          <div class="name"><label for="speech-voice" data-en="Reading voice">読み上げの声</label></div>
+          <div class="desc" data-en="The voice used when you right-click a selection and read it aloud. &quot;Automatic&quot; uses the first voice installed in the OS for the current language.">選択範囲を右クリックして読み上げるときの声です。「自動」は、OSに入っている日本語の声の先頭を使います。</div>
         </div>
         <div class="speech-voice-control">
           <select id="speech-voice"></select>
-          <button id="speech-test" title="いまの声と速さで、短い文を読みます">試し聞き</button>
+          <button id="speech-test" title="いまの声と速さで、短い文を読みます" data-en-title="Reads a short sentence with the current voice and speed" data-en="Test">試し聞き</button>
         </div>
       </div>
       <div class="row" id="speech-rate-row" hidden>
         <div class="text">
-          <div class="name" id="speech-rate-name">読み上げの速さ</div>
-          <div class="desc">推敲のときは速く、聞き込むときは遅く、といった使い分けができます。</div>
+          <div class="name" id="speech-rate-name" data-en="Reading speed">読み上げの速さ</div>
+          <div class="desc" data-en="Use a fast speed for proofreading and a slow one for careful listening.">推敲のときは速く、聞き込むときは遅く、といった使い分けができます。</div>
         </div>
         <div class="segmented" role="radiogroup" aria-labelledby="speech-rate-name">
-          <label><input type="radio" name="speechRate" value="slowest"><span>とても遅い</span></label>
-          <label><input type="radio" name="speechRate" value="slow"><span>遅い</span></label>
-          <label><input type="radio" name="speechRate" value="normal"><span>ふつう</span></label>
-          <label><input type="radio" name="speechRate" value="fast"><span>速い</span></label>
-          <label><input type="radio" name="speechRate" value="fastest"><span>とても速い</span></label>
+          <label><input type="radio" name="speechRate" value="slowest"><span data-en="Very slow">とても遅い</span></label>
+          <label><input type="radio" name="speechRate" value="slow"><span data-en="Slow">遅い</span></label>
+          <label><input type="radio" name="speechRate" value="normal"><span data-en="Normal">ふつう</span></label>
+          <label><input type="radio" name="speechRate" value="fast"><span data-en="Fast">速い</span></label>
+          <label><input type="radio" name="speechRate" value="fastest"><span data-en="Very fast">とても速い</span></label>
         </div>
       </div>
       <!-- 「表示する機能」の行（#326）。settings.jsのFEATURESから、chrome.jsが作る（機能を足すときは、FEATURESに1行足す） -->
@@ -209,59 +220,60 @@
         <div class="text">
           <div class="name" id="fixed-directory"></div>
         </div>
-        <button id="choose-directory" class="primary">フォルダを選ぶ…</button>
+        <button id="choose-directory" class="primary" data-en="Choose folder...">フォルダを選ぶ…</button>
       </div>
       <div class="row">
         <div class="text">
-          <div class="name" id="work-location-name">変換ファイルの保存場所</div>
-          <div class="desc">変換したHTMLと、図のキャッシュを置く場所です。「アプリの領域」は、原稿のフォルダに、何も作りません。「原稿の隣」は、原稿のフォルダの<code>.text-compositor/</code>に置きます。</div>
+          <div class="name" id="work-location-name" data-en="Where to save converted files">変換ファイルの保存場所</div>
+          <div class="desc" data-en="Where the converted HTML and the diagram cache are placed. &quot;App area&quot; creates nothing in the manuscript folder. &quot;Beside the manuscript&quot; puts them in <code>.text-compositor/</code> of the manuscript folder.">変換したHTMLと、図のキャッシュを置く場所です。「アプリの領域」は、原稿のフォルダに、何も作りません。「原稿の隣」は、原稿のフォルダの<code>.text-compositor/</code>に置きます。</div>
         </div>
         <div class="segmented" role="radiogroup" aria-labelledby="work-location-name">
-          <label><input type="radio" name="workLocation" value="app"><span>アプリの領域</span></label>
-          <label><input type="radio" name="workLocation" value="beside"><span>原稿の隣</span></label>
+          <label><input type="radio" name="workLocation" value="app"><span data-en="App area">アプリの領域</span></label>
+          <label><input type="radio" name="workLocation" value="beside"><span data-en="Beside the manuscript">原稿の隣</span></label>
           <!-- 実装できてから、選べるようにする（#258）。ファイルを作らずに表示する方式 -->
-          <label class="unavailable" title="未対応です"><input type="radio" name="workLocation" value="none" disabled><span>ファイルを作らない（未対応）</span></label>
+          <label class="unavailable" title="未対応です" data-en-title="Not supported yet"><input type="radio" name="workLocation" value="none" disabled><span data-en="Do not create files (not supported yet)">ファイルを作らない（未対応）</span></label>
         </div>
       </div>
       <!-- アプリの領域だけが対象。原稿の隣の.text-compositor/、フォント・図のツールの取得物は、消さない。 -->
       <div class="row">
         <div class="text">
-          <div class="name">キャッシュ</div>
-          <div class="desc">アプリの領域に置いた、変換したHTMLと図のSVGです。削除すると、表示中の文書は、変換し直します。</div>
+          <div class="name" data-en="Cache">キャッシュ</div>
+          <div class="desc" data-en="The converted HTML and diagram SVGs placed in the app area. After deleting, the document being shown is converted again.">アプリの領域に置いた、変換したHTMLと図のSVGです。削除すると、表示中の文書は、変換し直します。</div>
         </div>
         <div class="cache-control">
           <span id="cache-size" aria-live="polite"></span>
-          <button id="clear-cache">削除</button>
+          <button id="clear-cache" data-en="Delete">削除</button>
         </div>
       </div>
       <!-- VS Codeの拡張（#699）。メニューバーは普段隠れているため、設定画面にも置く。.vsixはWindowsの配布版だけが持つ -->
       <div class="row" id="vscode-row" hidden>
         <div class="text">
-          <div class="name">VS Codeの拡張</div>
-          <div class="desc">VS Codeで、Obunzuと同じ表示のプレビューを出せます。Obunzuを更新したときは、入れ直してください。</div>
+          <div class="name" data-en="VS Code extension">VS Codeの拡張</div>
+          <div class="desc" data-en="Lets you open a preview in VS Code that looks the same as in Obunzu. Reinstall it when you update Obunzu.">VS Codeで、Obunzuと同じ表示のプレビューを出せます。Obunzuを更新したときは、入れ直してください。</div>
         </div>
         <div class="cache-control">
-          <button id="install-vscode">拡張を入れる</button>
+          <button id="install-vscode" data-en="Install extension">拡張を入れる</button>
         </div>
       </div>
       <div class="row">
         <div class="text">
-          <div class="name">バージョン</div>
-          <div class="desc">不具合を報告するときは、この番号を添えてください。</div>
+          <div class="name" data-en="Version">バージョン</div>
+          <div class="desc" data-en="Please include this number when you report a problem.">不具合を報告するときは、この番号を添えてください。</div>
         </div>
         <span id="app-version"></span>
       </div>
-      <p class="hint">変更は、すぐに反映され、自動で保存されます。</p>
+      <p class="hint" data-en="Changes take effect immediately and are saved automatically.">変更は、すぐに反映され、自動で保存されます。</p>
       <!-- 初期設定に戻す（#259）。元に戻せないため、押すと確認する -->
       <div class="cache-control reset-control">
-        <button id="reset-settings">初期設定に戻す…</button>
+        <button id="reset-settings" data-en="Reset to defaults…">初期設定に戻す…</button>
       </div>
     </div>
   </section>
   <main id="empty">
-    <button id="empty-open" class="primary">ファイルを開く…</button>
-    <p class="hint">ここへドラッグ＆ドロップ、または <kbd>Ctrl</kbd>+<kbd>O</kbd></p>
+    <button id="empty-open" class="primary" data-en="Open file...">ファイルを開く…</button>
+    <p class="hint" data-en="Drag and drop a file here, or press <kbd>Ctrl</kbd>+<kbd>O</kbd>">ここへドラッグ＆ドロップ、または <kbd>Ctrl</kbd>+<kbd>O</kbd></p>
   </main>
+  <script src="../i18n.js"></script>
   <script src="tree.js"></script>
   <script src="chrome.js"></script>
 </body>

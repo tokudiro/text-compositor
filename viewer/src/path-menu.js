@@ -1,7 +1,9 @@
 'use strict';
 // 右クリックのメニューの、ファイル・フォルダ・タブの項目（#428）。サイドバー・タブ・本文のリンクで、同じ項目を共用する。Electronなしで、テストできる。
 
-const REVEAL_LABEL = 'エクスプローラーで表示';
+const { tr } = require('./i18n');
+
+const revealLabel = () => tr('エクスプローラーで表示', 'Show in Explorer');
 
 /**
  * サイドバーの、ファイル・フォルダの項目。並びは、パスをコピー・エクスプローラーで表示・新しいタブで開く。
@@ -11,10 +13,10 @@ const REVEAL_LABEL = 'エクスプローラーで表示';
 function buildPathContextMenuTemplate({ filePath, isDirectory = false, canOpenInNewTab = false, onCopy, onReveal, onOpenInNewTab } = {}) {
   if (typeof filePath !== 'string' || filePath === '') return [];
   const items = [
-    { label: 'パスをコピー', click: () => onCopy?.(filePath) },
-    { label: REVEAL_LABEL, click: () => onReveal?.(filePath, isDirectory) },
+    { label: tr('パスをコピー', 'Copy path'), click: () => onCopy?.(filePath) },
+    { label: revealLabel(), click: () => onReveal?.(filePath, isDirectory) },
   ];
-  if (!isDirectory && canOpenInNewTab) items.push({ label: '新しいタブで開く', click: () => onOpenInNewTab?.(filePath) });
+  if (!isDirectory && canOpenInNewTab) items.push({ label: tr('新しいタブで開く', 'Open in new tab'), click: () => onOpenInNewTab?.(filePath) });
   return items;
 }
 
@@ -24,14 +26,14 @@ function buildPathContextMenuTemplate({ filePath, isDirectory = false, canOpenIn
  */
 function buildTabContextMenuTemplate({ file, tabCount = 1, onClose, onCloseOthers, onCopy, onReveal } = {}) {
   const items = [
-    { label: '閉じる', click: () => onClose?.() },
-    { label: '他のタブを閉じる', enabled: tabCount > 1, click: () => onCloseOthers?.() },
+    { label: tr('閉じる', 'Close'), click: () => onClose?.() },
+    { label: tr('他のタブを閉じる', 'Close other tabs'), enabled: tabCount > 1, click: () => onCloseOthers?.() },
   ];
   if (typeof file === 'string' && file !== '') {
     items.push(
       { type: 'separator' },
-      { label: 'パスをコピー', click: () => onCopy?.(file) },
-      { label: REVEAL_LABEL, click: () => onReveal?.(file, false) },
+      { label: tr('パスをコピー', 'Copy path'), click: () => onCopy?.(file) },
+      { label: revealLabel(), click: () => onReveal?.(file, false) },
     );
   }
   return items;
@@ -50,4 +52,4 @@ function isSidebarPath({ filePath, type, showFileTree, tree, projectFiles, isAbs
   return tree.kind === 'folder' && isInside(tree.root, filePath);
 }
 
-module.exports = { buildPathContextMenuTemplate, buildTabContextMenuTemplate, isSidebarPath, REVEAL_LABEL };
+module.exports = { buildPathContextMenuTemplate, buildTabContextMenuTemplate, isSidebarPath, revealLabel };

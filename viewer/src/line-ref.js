@@ -24,7 +24,9 @@ function lineAtPointScript(x, y, zoomFactor = 1) {
 
 /** 右クリックのメニューの、行番号をコピーする項目。 */
 function buildLineContextMenuTemplate({ file, line, onCopy }) {
-  return [{ label: `行番号をコピー（${lineRef(file, line)}）`, click: () => onCopy?.(lineRef(file, line)) }];
+  return [{ label: tr(`行番号をコピー（${lineRef(file, line)}）`, `Copy line number (${lineRef(file, line)})`), click: () => onCopy?.(lineRef(file, line)) }];
 }
+
+const { tr } = require('./i18n');
 
 module.exports = { buildLineContextMenuTemplate, lineAtPointScript, lineRef };

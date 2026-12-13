@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fileURLToPath, pathToFileURL } = require('node:url');
+const { tr } = require('./i18n');
 
 /**
  * Viewerで開ける拡張子（#196）。Markdown・図の単体ファイル（SVGを含む）・CSV（表）・コード譜（ChordPro。#440）・Text（.txt）・画像（#413）・設定ファイルとソースコード（#218）。
@@ -29,13 +30,13 @@ const SOURCE_EXTENSIONS = [
  * 設定ファイル・ソースコード（#218）は、「設定・ソース」の種類にする。
  */
 const OPEN_FILE_KINDS = [
-  { name: '文（Markdown・Text）', extensions: [...MARKDOWN_EXTENSIONS, ...TEXT_EXTENSIONS] },
+  { get name() { return tr('文（Markdown・Text）', 'Text (Markdown, Text)'); }, extensions: [...MARKDOWN_EXTENSIONS, ...TEXT_EXTENSIONS] },
   { name: 'Markdown', extensions: MARKDOWN_EXTENSIONS },
-  { name: '図（Mermaid・PlantUML・D2・Graphviz・Pikchr・フローチャート・bizmodel・SysML・SVG）', extensions: DIAGRAM_EXTENSIONS },
+  { get name() { return tr('図（Mermaid・PlantUML・D2・Graphviz・Pikchr・フローチャート・bizmodel・SysML・SVG）', 'Diagrams (Mermaid, PlantUML, D2, Graphviz, Pikchr, Flowchart, bizmodel, SysML, SVG)'); }, extensions: DIAGRAM_EXTENSIONS },
   { name: 'CSV', extensions: CSV_EXTENSIONS },
-  { name: 'コード譜（ChordPro）', extensions: CHORDPRO_EXTENSIONS },
-  { name: '画像（PNG・JPEG・GIF・WebP・AVIF・BMP）', extensions: IMAGE_EXTENSIONS },
-  { name: '設定・ソース（YAML・JSON・コード）', extensions: SOURCE_EXTENSIONS },
+  { get name() { return tr('コード譜（ChordPro）', 'Chord sheets (ChordPro)'); }, extensions: CHORDPRO_EXTENSIONS },
+  { get name() { return tr('画像（PNG・JPEG・GIF・WebP・AVIF・BMP）', 'Images (PNG, JPEG, GIF, WebP, AVIF, BMP)'); }, extensions: IMAGE_EXTENSIONS },
+  { get name() { return tr('設定・ソース（YAML・JSON・コード）', 'Config and source (YAML, JSON, code)'); }, extensions: SOURCE_EXTENSIONS },
 ];
 
 const OPENABLE_EXTENSIONS = new Set(OPEN_FILE_KINDS.flatMap((kind) => kind.extensions));
@@ -56,9 +57,9 @@ function openDialogFilters() {
   const dotless = (extensions) => extensions.map((extension) => extension.slice(1));
   const everything = [...new Set(OPEN_FILE_KINDS.flatMap((kind) => kind.extensions))];
   return [
-    { name: '対象ファイル', extensions: dotless(everything) },
+    { name: tr('対象ファイル', 'Supported files'), extensions: dotless(everything) },
     ...OPEN_FILE_KINDS.map((kind) => ({ name: kind.name, extensions: dotless(kind.extensions) })),
-    { name: 'すべてのファイル', extensions: ['*'] },
+    { name: tr('すべてのファイル', 'All files'), extensions: ['*'] },
   ];
 }
 
@@ -87,16 +88,16 @@ function openDialogDirectory(settings, fallback, { statSync = fs.statSync } = {}
  * @returns {{ok: true} | {ok: false, message: string}}
  */
 function checkOpenTarget(filePath, { statSync = fs.statSync } = {}) {
-  if (typeof filePath !== 'string' || !filePath) return { ok: false, message: '開くファイルが指定されていません。' };
+  if (typeof filePath !== 'string' || !filePath) return { ok: false, message: tr('開くファイルが指定されていません。', 'No file to open was given.') };
   const name = path.basename(filePath);
   let stat;
   try {
     stat = statSync(filePath);
   } catch {
-    return { ok: false, message: `ファイルが見つかりません: ${name}` };
+    return { ok: false, message: tr(`ファイルが見つかりません: ${name}`, `File not found: ${name}`) };
   }
   if (stat.isDirectory()) {
-    return { ok: false, message: `フォルダは開けません: ${name}（文・図のファイルを、選んでください）` };
+    return { ok: false, message: tr(`フォルダは開けません: ${name}（文・図のファイルを、選んでください）`, `Cannot open a folder: ${name} (choose a text or diagram file)`) };
   }
   return { ok: true };
 }

@@ -36,7 +36,7 @@ async function connect() {
 
 async function main() {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'obunzu-window-'));
-  const proc = spawn(electron, [`--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, viewerDir, sample],
+  const proc = spawn(electron, ['--lang=ja', `--remote-debugging-port=${port}`, `--inspect=${inspectPort}`, `--user-data-dir=${userData}`, viewerDir, sample],
     { env: { ...process.env, VIEWER_INACTIVE: '1' }, stdio: 'ignore' });
   let failures = 0;
   let keys = null;
