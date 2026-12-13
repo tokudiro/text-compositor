@@ -11,7 +11,7 @@ import subprocess
 from text_compositor.layout_blocks import LayersMatch
 import hashlib
 import tempfile
-from text_compositor import bizmodel_render, cetz_render, flowchart_render, graphviz_render, host_renderers, pikchr_render, plantuml_include, structurizr_include, sysml_render, svg_trim, vega_render, wavedrom_render, bytefield_render
+from text_compositor import bizmodel_render, cetz_render, diagnostics, flowchart_render, graphviz_render, host_renderers, pikchr_render, plantuml_include, structurizr_include, sysml_render, svg_trim, vega_render, wavedrom_render, bytefield_render
 from text_compositor.deps import D2_RELEASE, MERMAID_JS_SHA256, VEGA_JS_SHA256, VEGA_LITE_JS_SHA256, WAVEDROM_JS_SHA256, WAVEDROM_SKIN_SHA256, BYTEFIELD_JS_SHA256, PLANTUML_JAR_SHA256, STRUCTURIZR_CLI_SHA256, _system_d2_version, bundled_d2_bin, bundled_java_bin, bundled_plantuml_jar, bundled_structurizr_cli_lib, ensure_d2_binary, ensure_sysml_binary, bundled_sysml_bin, find_system_sysml, ensure_mermaid_js, ensure_vega_js, ensure_wavedrom_js, ensure_bytefield_js, ensure_plantuml_jar, ensure_structurizr_cli, ensure_temurin_jre, find_system_d2, find_system_java
 from text_compositor.env_check import _check_d2, _check_isolated_env, _check_plantuml, _check_structurizr
 from text_compositor.log import _error, _hint, _log_info, _log_verbose
@@ -123,7 +123,7 @@ class DiagramMixin:
         self._pending_alt = alt
         try:
             views = self._sysml_split_views(lang, code)
-            if views:   # フェンスのモデルが、ビューを2つ以上宣言するとき（#717）。宣言の順に、すべて描く
+            if views is not None:   # ビューを2つ以上宣言するとき（#717）は、宣言の順に、すべて描く。積み上げたモデルで、ビューが無いフェンス（#718）は、何も描かない
                 parts = []
                 for each in views:
                     self._pending_alt = alt if alt is not None else each.pick   # 図ごとの既定の代替テキストは、ビューの名前
@@ -138,13 +138,23 @@ class DiagramMixin:
         PDF（render）とHTML（render_file）の、両方の入口から呼ぶ。`sysml`が無効なら、何もしない。"""
         self._sysml_groups = sysml_render.fence_groups(text) if self.sysml_enabled else {}
         self.__dict__.pop('_sysml_split_memo', None)   # 覚えたビューの一覧は、前の文書のモデルのもの
+        self._sysml_listed = None
+        if self._sysml_groups:   # 積み上げるときは、モデル全体のビューを、文書ごとに1回だけ調べる
+            files, _, trace = next(iter(self._sysml_groups.values()))
+            try:
+                self._sysml_listed = sysml_render.group_views(self._ensure_sysml_bin(), files, trace)
+            except sysml_render.SysmlError:
+                pass   # 読めないモデルは、描くフェンスのところで、本当のエラーを、原稿の行つきで出す
+            else:
+                if not self._sysml_listed:
+                    diagnostics.warning("The sysml fences of this file declare no view, so no diagram is drawn.", file=self.current_file or None)
 
     def _sysml_split_views(self, lang, code):
         """`sysml`フェンスの描く図ごとの入力（#717・#718）。ビューが2つ以上ある、または文書のフェンスを積み上げるとき。
         そうでなければ、None（今までどおり、1つの図）。
         PDF（_render_diagram_fence）とHTML（_fenced_html）の、両方の入口が使う。
         同じ中身は、`sysml`を1回しか呼ばない（ビューの一覧を覚えておく）。"""
-        if lang != 'sysml' or not self.sysml_enabled:
+        if lang != 'sysml' or not self.sysml_enabled or getattr(code, 'group', None):   # 積み上げ済みのコードは、もう分けない
             return None
         group = None
         if not (getattr(code, 'view', None) or getattr(code, 'entry', None) or getattr(code, 'pick', None)):
@@ -154,7 +164,7 @@ class DiagramMixin:
                getattr(code, 'direction', None), group[1] if group else None)
         if key not in memo:
             target = sysml_render.grouped(code, group) if group else code
-            memo[key] = sysml_render.view_codes(self._ensure_sysml_bin(), target)
+            memo[key] = sysml_render.view_codes(self._ensure_sysml_bin(), target, self.__dict__.get('_sysml_listed'))
         return memo[key]
 
     def _render_diagram_fence_inner(self, lang, code, width, height, trim):

@@ -42,7 +42,7 @@ class OpenSysmlBackend(Backend):
             group = getattr(code, "group", None)   # 積み上げたモデル（#718）は、全フェンスを渡し、診断の行は、このフェンスのファイルで拾う
             diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), group or {"model.sysml": str(code)},
                                                view=getattr(code, "pick", None), direction=direction,
-                                               source=getattr(code, "own", None))
+                                               source=getattr(code, "own", None), trace=getattr(code, "trace", None))
         else:
             try:
                 diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), ctx._sysml_model_files(),
