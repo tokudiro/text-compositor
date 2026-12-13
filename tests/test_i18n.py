@@ -263,3 +263,19 @@ def test_the_cli_progress_follows_the_language(tmp_path, capsys, monkeypatch):
     with i18n.use("en"):
         build._clean_one("text-compositor.config.yaml", include_cache=False)
     assert "Cleaned 0 item(s)" in capsys.readouterr().out
+
+
+def test_a_math_failure_is_not_called_a_diagram(capsys):
+    from text_compositor.renderer import TypstRenderer
+    from text_compositor import diagnostics
+    renderer = TypstRenderer.__new__(TypstRenderer)
+    renderer.current_file = "doc.md"
+    with diagnostics.collect() as sink:
+        renderer._diagram_error("Math", "boom", 3)
+        renderer._diagram_error("Graphviz", "boom", 4)
+        with i18n.use("en"):
+            renderer._diagram_error("Math", "boom", 5)
+    assert [d.message for d in sink.errors] == [
+        "数式を描画できませんでした", "Graphvizの図を描画できませんでした", "Math diagram failed to render"]
+    renderer._diagram_error("Math", "boom", 3)
+    assert "[Error] 数式の描画に失敗しました（doc.md）:\nboom" in capsys.readouterr().out

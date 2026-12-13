@@ -337,6 +337,14 @@ MESSAGES = {
         "ja": "{tool}の描画に失敗しました（{file}）:\n{output}",
         "en": "{tool} rendering failed for {file}:\n{output}",
     },
+    "diagram.failed_math": {
+        "ja": "数式を描画できませんでした",
+        "en": "Math diagram failed to render",
+    },
+    "diagram.failed_math_cli": {
+        "ja": "数式の描画に失敗しました（{file}）:\n{output}",
+        "en": "Math rendering failed for {file}:\n{output}",
+    },
     "diagram.run_failed": {
         "ja": "{program}を実行できませんでした（{file}）:\n{error}",
         "en": "Failed to run {program} for {file}:\n{error}",

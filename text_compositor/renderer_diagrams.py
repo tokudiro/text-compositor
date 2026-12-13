@@ -323,8 +323,13 @@ class DiagramMixin:
         if tool in ("PlantUML", "Structurizr") and ("cannot include" in output or "Cannot open URL" in output):
             # ALLOWLIST（#622）で拒否された取り込みは、PlantUMLの出力だけでは、理由が分かりにくい
             output += "\n\n" + i18n.t("diagram.plantuml_allowlist_hint")
-        self._error_here(i18n.t("diagram.failed", tool=tool), line=line, detail=output or None,
-                         cli_text=i18n.t("diagram.failed_cli", tool=tool, file=self.current_file, output=output))
+        if tool == "Math":   # 数式は「図」ではないため、別の文にする
+            summary = i18n.t("diagram.failed_math")
+            cli_text = i18n.t("diagram.failed_math_cli", file=self.current_file, output=output)
+        else:
+            summary = i18n.t("diagram.failed", tool=tool)
+            cli_text = i18n.t("diagram.failed_cli", tool=tool, file=self.current_file, output=output)
+        self._error_here(summary, line=line, detail=output or None, cli_text=cli_text)
 
     def _ensure_mermaid_page(self):
         """Mermaid描画用のブラウザ・ページを返す（初回のみ起動。詳細はMermaidBrowser.ensure_page）。"""
