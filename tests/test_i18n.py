@@ -160,3 +160,45 @@ def test_a_blocked_image_and_a_long_file_are_noted_in_english(tmp_path, monkeypa
     rows = tmp_path / "rows.csv"
     rows.write_text("a,b\n" * 1000, encoding="utf-8")
     assert "The file is large" in _html(rows, tmp_path, lang="en") and " rows)" in _html(rows, tmp_path, lang="en")
+
+
+# -- コマンドライン（#715） -------------------------------------------------------------
+
+def _cli_error(argv, capsys):
+    from text_compositor import build
+    with pytest.raises(SystemExit) as exc:
+        build.parse_args(argv)
+    assert exc.value.code == 2
+    return capsys.readouterr().err
+
+
+def test_cli_lang_option_switches_error_language(capsys):
+    assert "同時に指定できません" in _cli_error(["-q", "-v"], capsys)
+    err = _cli_error(["--lang", "en", "-q", "-v"], capsys)
+    assert "cannot be given together" in err
+    assert "同時" not in err
+    assert "cannot be given together" in _cli_error(["--lang=en", "-q", "-v"], capsys)
+
+
+def test_cli_lang_option_switches_help_language(capsys):
+    from text_compositor import build
+    for lang, word in (("ja", "メッセージの言語"), ("en", "Language of messages")):
+        with pytest.raises(SystemExit) as exc:
+            build.parse_args(["--lang", lang, "--help"])
+        assert exc.value.code == 0
+        assert word in capsys.readouterr().out
+
+
+def test_cli_lang_option_formats_arguments(capsys):
+    err = _cli_error(["--lang", "en", "a.txt"], capsys)
+    assert "must be a .md or .markdown file: a.txt" in err
+    assert "a.txt" in _cli_error(["a.txt"], capsys)
+
+
+def test_cli_lang_option_rejects_unknown_language(capsys):
+    assert "invalid choice" in _cli_error(["--lang", "fr"], capsys)
+
+
+def test_cli_without_lang_keeps_the_default(capsys):
+    i18n.set_default("en")
+    assert "cannot be given together" in _cli_error(["-q", "-v"], capsys)

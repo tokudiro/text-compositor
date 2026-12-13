@@ -19,6 +19,16 @@
 
 `--clean` は、ビルドせずに出力PDFと `.text-compositor/` 直下の中間ファイルを削除します。図表のキャッシュ（`.text-compositor/cache/`）も消したいときは `--clean-cache` を使います。図表が古いまま更新されないときにも有効です。詳しくは[出力先とテンプレート](03_output_and_template.md)を参照してください。
 
+## メッセージを英語で見たい場合
+
+`--help`の説明と、引数の誤りのメッセージは、`--lang en`を付けると英語になります（`--lang ja`で日本語）。省略すると、OSの言語に合わせます（判定できなければ日本語）。環境変数や設定ファイルでは、指定できません。
+
+```bash
+text-compositor --lang en --help
+```
+
+Python APIでは`lang="en"`、ワーカーでは`params.lang`で指定します（[Python API](13_python_api.md)）。
+
 ## 詳しい状況を見たい場合
 
 エラーメッセージだけでは原因が分からない場合、`-v`/`--verbose`を付けて再実行すると、処理中の章やキャッシュの再利用状況など詳しいログが出ます。生成されたTypstコード自体を確認したい場合は`--keep-temp`を付けると、ビルド成功時も`.text-compositor/temp_build.typ`（中間生成物）が削除されずに残ります（失敗時は元々常に残ります）。

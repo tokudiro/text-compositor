@@ -119,6 +119,7 @@ python build.py --config <path/to/text-compositor.config.yaml>
 * **`--check-env`**: 実行環境の前提（隔離環境（venv/pipx）の使用有無、依存パッケージ、Typstバージョン、キャッシュ済みアセット、Mermaid/PlantUML/D2の前提条件）を、ビルドを実行せずに確認する（[#37](https://github.com/tokudiro/text-compositor/issues/37)、[#113](https://github.com/tokudiro/text-compositor/issues/113)）。
 * **`-q`/`--quiet`・`-v`/`--verbose`**（[#52](https://github.com/tokudiro/text-compositor/issues/52)）: 実行時のログの詳細度を制御する。既定は`[Info]`まで表示、`[Warning]`/`[Error]`/`[Success]`は常に表示する。`-q`は`[Info]`を抑制し、`-v`は処理中の章・キャッシュ再利用状況などの`[Verbose]`ログも追加表示する。同時指定は不可。
 * **GitHub Actions上での警告・エラーのアノテーション**（[#29](https://github.com/tokudiro/text-compositor/issues/29)）: 環境変数`GITHUB_ACTIONS=true`を検出したときだけ、既存の`[Warning]`/`[Error]`行に加えて`::warning file=...,line=...::message`形式のワークフローコマンドも出す。GitHub側がこれをPull Requestの差分上へのアノテーションとして表示する。新しいCLIフラグ・config.yamlの項目は無く、実行環境による自動切り替えのみ。対象は警告・エラーのみ（`[Hint]`/`[Info]`に対応するGitHub側の注釈種別が無いため対象外）。ファイルパスは`GITHUB_WORKSPACE`（チェックアウト先）相対に変換する必要があるため、`GITHUB_WORKSPACE`の外を指す原稿（3章の「ツールとドキュメントの分離」により起こり得る）は、ファイル・行番号無しの`::warning::message`にフォールバックする。
+* **`--lang <ja|en>`**（[#715](https://github.com/tokudiro/text-compositor/issues/715)）: `--help`の説明と、引数の誤りのメッセージの言語。省略すると、OSの言語に合わせる（判定できなければ`ja`）。環境変数・configでは指定しない。Python APIの`lang=`、ワーカーの`params.lang`と同じ考え方で、優先順位は「リクエストの項目・API引数 ＞ コマンドライン引数 ＞ OSの言語」。
 * **`--keep-temp`**（[#52](https://github.com/tokudiro/text-compositor/issues/52)）: ビルド成功時も中間ファイル（`temp_build.typ`等、12章）を削除せずに残す。既定では失敗時のみ残る。
 * **`--watch`**（[#30](https://github.com/tokudiro/text-compositor/issues/30)）: 初回ビルド後も終了せず、保存を検知して自動で再ビルドする。`--check-env`とは同時指定できない。`--config-list`と併用した場合は、config単位で監視し、変更があったconfigだけを再ビルドする。
   * **監視対象**: config自身、`project_dir`配下、`inputs.dir`配下、`.typ`パス指定のテンプレート。ツール同梱テンプレート（名前指定）は対象外。`.`で始まるディレクトリ・ファイル（`.git`・`.text-compositor`・エディタのスワップファイル等）、末尾`~`のファイル、出力先（`output.dir`配下）は無視する。`project_dir`の外にある画像などを`--root`経由で参照している場合、その変更は検知しない。
@@ -697,7 +698,7 @@ with Session() as session:                              # 繰り返すなら（M
 * **出力先の既定は、原稿と同じフォルダの`<ファイル名>.pdf`。** APIの`.text-compositor/preview.pdf`とは違う（APIは、GUIが出力先を必ず指定するため）。`-o`は、ファイルのパスか、既存のフォルダ（または区切り文字で終わる値）。フォルダなら、その中に`<ファイル名>.pdf`を作る。相対パスは、カレントディレクトリが基準（コマンドラインの一般的な慣習）。出力先のフォルダは、なければ作る。
 * **`-t`は、同梱テンプレートの名前（`template`・`slide`・`paper`）か、`.typ`のパス**（相対パスは、カレントディレクトリが基準）。未知の名前は、エラー（終了コード1）。
 * **`--paper`・`--landscape`等は、追加しない。** 「文書の内容は`config.yaml`に一本化する」という#52の方針を維持する。必要なときは、front-matterか、`config.yaml`を使う。
-* **併用できるのは、`-q`・`-v`・`--keep-temp`・`-o`・`-t`だけ。** `--config`・`--config-list`・`--check-env`・`--watch`・`--if-changed`・`--clean`・`--clean-cache`と一緒に指定すると、`argparse`のエラー（終了コード2）。`-o`・`-t`だけを指定した場合も同じ。
+* **併用できるのは、`-q`・`-v`・`--keep-temp`・`-o`・`-t`・`--lang`だけ。** `--config`・`--config-list`・`--check-env`・`--watch`・`--if-changed`・`--clean`・`--clean-cache`と一緒に指定すると、`argparse`のエラー（終了コード2）。`-o`・`-t`だけを指定した場合も同じ。
   * **`--config`・`--config-list`**: どちらが正か、あいまいになるため。
   * **`--watch`・`--if-changed`**: 依存物の判定（`_watch_targets`・`_is_up_to_date`）が、configを起点に作られているため。単一ファイルでも使いたい場合は、`config.yaml`を使う（後から、必要になった時点で、判定を単一ファイルに広げる）。
   * **`--clean`・`--clean-cache`**: 削除対象（configの`output`）が決まらないため。出力PDFと、原稿の隣の`.text-compositor/`を、手で消せば足りる。

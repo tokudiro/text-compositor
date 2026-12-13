@@ -11,56 +11,51 @@ from text_compositor.config import _load_project_config, _output_pdf_path, _read
 from text_compositor.deps import ensure_fonts
 from text_compositor.document import COMMON_TEMPLATE_NAME
 from text_compositor.env_check import check_typst_version, run_env_check
-from text_compositor import log
+from text_compositor import i18n, log
 from text_compositor.log import _error, _log_info, _log_success
 from text_compositor.project import _build_one
 
-def parse_args():
-    parser = argparse.ArgumentParser(description="Markdown -> Typst -> PDF ドキュメントビルダー")
-    parser.add_argument("markdown", nargs="?", metavar="FILE.md",
-                         help="単一のMarkdownファイルを、設定ファイルなしでPDFにする（#179）。出力先の既定は、原稿と同じフォルダの"
-                              "<ファイル名>.pdf。表紙は出さず（先頭の見出しを落とさない）、タイトルはファイル名。"
-                              "--config・--config-list・--check-env・--watch・--if-changed・--cleanとは同時指定できない。")
-    parser.add_argument("-o", "--output", help="FILE.mdを指定したときの、出力PDFのパス（相対パスはカレントディレクトリ基準）。"
-                                               "既存のフォルダ、または区切り文字で終わる値なら、その中に<ファイル名>.pdfを作る。")
-    parser.add_argument("-t", "--template", help="FILE.mdを指定したときのテンプレート。同梱テンプレートの名前（template・slide・paper）、"
-                                                 ".typファイルのパス（相対パスはカレントディレクトリ基準）。既定はtemplate。")
-    parser.add_argument("--config", help="設定ファイル(yaml/json)へのパス。省略時はカレントディレクトリの text-compositor.config.yaml/.json を探す。")
-    parser.add_argument("--config-list", help="ビルド対象のconfigファイルパスを1行1件で列挙したテキストファイル。空行と'#'で始まる行は無視される。--configとは同時指定できない。相対パスはこのファイル自身の置き場所が基準。")
-    parser.add_argument("--check-env", action="store_true",
-                         help="ビルドを実行せず、実行環境の前提（依存パッケージ・Typstバージョン・"
-                              "フォントキャッシュ・mermaid/plantumlに必要なツール）を確認して終了する（#37）。"
-                              "--configと併用するとそのplugins設定を反映する。NGが1件でもあればexit code 1。")
+def _lang_from_argv(argv):
+    """`--lang`の値をargvから先に拾う。argparseの`--help`の文も、その言語で出すため、parserを作る前に必要。
+
+    形は`--lang ja`と`--lang=ja`。値がなければNone（誤りの報告は、argparseに任せる）。
+    """
+    for i, arg in enumerate(argv):
+        if arg == "--lang":
+            return argv[i + 1] if i + 1 < len(argv) else None
+        if arg.startswith("--lang="):
+            return arg[len("--lang="):]
+    return None
+
+def parse_args(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    # 言語の優先順は、コマンドライン引数 > OSの言語（#715）。環境変数・configでは指定しない。
+    lang = _lang_from_argv(argv)
+    if lang:
+        i18n.set_default(lang)
+    t = i18n.t
+    parser = argparse.ArgumentParser(description=t("cli.description"))
+    parser.add_argument("markdown", nargs="?", metavar="FILE.md", help=t("cli.help.markdown"))
+    parser.add_argument("-o", "--output", help=t("cli.help.output"))
+    parser.add_argument("-t", "--template", help=t("cli.help.template"))
+    parser.add_argument("--config", help=t("cli.help.config"))
+    parser.add_argument("--config-list", help=t("cli.help.config_list"))
+    parser.add_argument("--check-env", action="store_true", help=t("cli.help.check_env"))
     # 実行時の振る舞い系オプション（#52）。文書の内容（出力先・用紙設定等）に関わる上書きオプションは
     # 「config.yamlが単一の正」という方針とやや相性が悪いため見送り、ログレベルと中間ファイルの
     # 扱いのみをCLIオプション化した（Issue本文で見送りが推奨されていた）。
-    parser.add_argument("-q", "--quiet", action="store_true",
-                         help="[Info]レベルのログを抑制する（[Warning]/[Error]/[Success]は常に表示）。-vとは同時指定できない。")
-    parser.add_argument("-v", "--verbose", action="store_true",
-                         help="[Info]に加え、処理中の章やキャッシュ再利用状況など[Verbose]レベルの詳細なログも表示する。-qとは同時指定できない。")
-    parser.add_argument("--keep-temp", action="store_true",
-                         help="ビルド成功時も中間ファイル（temp_build.typ等、.text-compositor/配下）を削除せずに残す。"
-                              "既定ではビルド失敗時のみ残る（デバッグ用）。")
-    parser.add_argument("--watch", action="store_true",
-                         help="初回ビルド後も終了せず、config・入力ファイル・テンプレートの保存を検知して自動で再ビルドする（#30）。"
-                              "ビルドが失敗しても終了せず、次の保存を待つ。Ctrl+Cで終了する。--check-envとは同時指定できない。")
-    parser.add_argument("--if-changed", action="store_true",
-                         help="出力PDFが、config・入力ファイル・テンプレート・ツール自身のいずれよりも新しい場合はビルドをスキップする"
-                              "（makeと同様の更新日時による判定、#151）。既定は従来どおり常に再生成する。"
-                              "--clean/--watchとは同時指定できない。")
-    parser.add_argument("--clean", action="store_true",
-                         help="ビルドせず、生成物を削除して終了する（#151）。削除対象は出力PDFと、"
-                              ".text-compositor/配下の中間ファイル（temp_build.typ・_template.typ・_common.typ）。"
-                              "図表キャッシュ（.text-compositor/cache/）は残す（--clean-cacheで削除）。")
-    parser.add_argument("--clean-cache", action="store_true",
-                         help="--cleanの削除対象に、図表キャッシュ（.text-compositor/cache/）も加える。"
-                              "単独で指定しても--cleanを含む。再生成コストが高いため別オプションにしている。")
-    parser.add_argument("--github", action="store_true",
-                         help="PDFを作らず、SysMLの図をMermaidにした、GitHub向けのMarkdownを書き出す（#704）。FILE.mdには"
-                              ".sysmlも指定できる。出力先の既定は<ファイル名>.github.md（-oで変更できる）。原稿は変えない。")
-    args = parser.parse_args()
+    parser.add_argument("-q", "--quiet", action="store_true", help=t("cli.help.quiet"))
+    parser.add_argument("-v", "--verbose", action="store_true", help=t("cli.help.verbose"))
+    parser.add_argument("--keep-temp", action="store_true", help=t("cli.help.keep_temp"))
+    parser.add_argument("--watch", action="store_true", help=t("cli.help.watch"))
+    parser.add_argument("--if-changed", action="store_true", help=t("cli.help.if_changed"))
+    parser.add_argument("--clean", action="store_true", help=t("cli.help.clean"))
+    parser.add_argument("--clean-cache", action="store_true", help=t("cli.help.clean_cache"))
+    parser.add_argument("--github", action="store_true", help=t("cli.help.github"))
+    parser.add_argument("--lang", choices=i18n.LANGUAGES, help=t("cli.help.lang"))
+    args = parser.parse_args(argv)
     if args.github and (not args.markdown or args.template or args.keep_temp):
-        parser.error("--github は FILE と一緒に指定します（-t・--keep-temp とは同時に指定できません）。")
+        parser.error(t("cli.error.github_needs_file"))
     if args.clean_cache:
         args.clean = True
     if args.markdown:
@@ -69,24 +64,24 @@ def parse_args():
         for flag, used in (("--config", args.config), ("--config-list", args.config_list), ("--check-env", args.check_env),
                            ("--watch", args.watch), ("--if-changed", args.if_changed), ("--clean/--clean-cache", args.clean)):
             if used:
-                parser.error(f"FILE.md と {flag} は同時に指定できません（単一ファイルの直接指定は、configを使う機能とは併用できません）。")
+                parser.error(t("cli.error.file_with_flag", flag=flag))
         allowed = (".md", ".markdown", ".sysml") if args.github else (".md", ".markdown")
         if os.path.splitext(args.markdown)[1].lower() not in allowed:
-            parser.error(f"FILE.md には、.md または .markdown のファイルを指定してください: {args.markdown}")
+            parser.error(t("cli.error.file_extension", path=args.markdown))
     elif args.output or args.template:
-        parser.error("-o/--output と -t/--template は、FILE.md を指定したときだけ使えます。")
+        parser.error(t("cli.error.output_template_need_file"))
     if args.quiet and args.verbose:
-        parser.error("-q/--quiet と -v/--verbose は同時に指定できません。")
+        parser.error(t("cli.error.quiet_verbose"))
     if args.config and args.config_list:
-        parser.error("--config と --config-list は同時に指定できません。")
+        parser.error(t("cli.error.config_config_list"))
     if args.check_env and args.config_list:
-        parser.error("--check-env と --config-list は同時に指定できません。")
+        parser.error(t("cli.error.check_env_config_list"))
     if args.check_env and args.watch:
-        parser.error("--check-env と --watch は同時に指定できません。")
+        parser.error(t("cli.error.check_env_watch"))
     if args.clean and (args.check_env or args.watch or args.if_changed):
-        parser.error("--clean/--clean-cache は --check-env・--watch・--if-changed と同時に指定できません。")
+        parser.error(t("cli.error.clean_conflict"))
     if args.if_changed and args.watch:
-        parser.error("--if-changed と --watch は同時に指定できません。")
+        parser.error(t("cli.error.if_changed_watch"))
     return args
 
 def _config_paths_from_args(args):
@@ -94,7 +89,7 @@ def _config_paths_from_args(args):
     if args.config_list:
         config_paths = _read_config_list(args.config_list)
         if not config_paths:
-            _error(f"--config-list {args.config_list} に有効なconfigパスがありません。")
+            _error(i18n.t("cli.error.config_list_empty", path=args.config_list))
             sys.exit(1)
         return config_paths
     return [args.config]
@@ -224,7 +219,7 @@ def build():
     if args.config_list:
         config_paths = _read_config_list(args.config_list)
         if not config_paths:
-            _error(f"--config-list {args.config_list} に有効なconfigパスがありません。")
+            _error(i18n.t("cli.error.config_list_empty", path=args.config_list))
             sys.exit(1)
         if args.watch:
             _watch(tool_dir, repo_root, font_dir, config_paths, keep_temp=args.keep_temp)

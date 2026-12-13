@@ -61,4 +61,146 @@ MESSAGES = {
         "ja": "外部の画像は、既定で読み込みません（設定で許可できます）",
         "en": "External images are not loaded by default (you can allow them in the settings)",
     },
+
+    # -- コマンドライン（build.py）：--helpの説明と、引数の誤り ------------------------------
+    "cli.description": {
+        "ja": "Markdown -> Typst -> PDF ドキュメントビルダー",
+        "en": "Markdown -> Typst -> PDF document builder",
+    },
+    "cli.help.markdown": {
+        "ja": ("単一のMarkdownファイルを、設定ファイルなしでPDFにする（#179）。出力先の既定は、原稿と同じフォルダの"
+               "<ファイル名>.pdf。表紙は出さず（先頭の見出しを落とさない）、タイトルはファイル名。"
+               "--config・--config-list・--check-env・--watch・--if-changed・--cleanとは同時指定できない。"),
+        "en": ("Turn a single Markdown file into a PDF without a configuration file (#179). The output defaults to "
+               "<file name>.pdf in the same folder as the source. No cover page is made (the first heading is kept), "
+               "and the title is the file name. Cannot be combined with --config, --config-list, --check-env, "
+               "--watch, --if-changed or --clean."),
+    },
+    "cli.help.output": {
+        "ja": ("FILE.mdを指定したときの、出力PDFのパス（相対パスはカレントディレクトリ基準）。"
+               "既存のフォルダ、または区切り文字で終わる値なら、その中に<ファイル名>.pdfを作る。"),
+        "en": ("Output PDF path when FILE.md is given (a relative path is based on the current directory). "
+               "If the value is an existing folder or ends with a path separator, <file name>.pdf is made inside it."),
+    },
+    "cli.help.template": {
+        "ja": ("FILE.mdを指定したときのテンプレート。同梱テンプレートの名前（template・slide・paper）、"
+               ".typファイルのパス（相対パスはカレントディレクトリ基準）。既定はtemplate。"),
+        "en": ("Template when FILE.md is given: the name of a bundled template (template, slide, paper) or the path "
+               "of a .typ file (a relative path is based on the current directory). The default is template."),
+    },
+    "cli.help.config": {
+        "ja": "設定ファイル(yaml/json)へのパス。省略時はカレントディレクトリの text-compositor.config.yaml/.json を探す。",
+        "en": "Path to the configuration file (yaml/json). If omitted, text-compositor.config.yaml/.json in the current directory is used.",
+    },
+    "cli.help.config_list": {
+        "ja": ("ビルド対象のconfigファイルパスを1行1件で列挙したテキストファイル。空行と'#'で始まる行は無視される。"
+               "--configとは同時指定できない。相対パスはこのファイル自身の置き場所が基準。"),
+        "en": ("A text file listing the config file paths to build, one per line. Blank lines and lines starting with '#' "
+               "are ignored. Cannot be combined with --config. A relative path is based on the location of this file."),
+    },
+    "cli.help.check_env": {
+        "ja": ("ビルドを実行せず、実行環境の前提（依存パッケージ・Typstバージョン・"
+               "フォントキャッシュ・mermaid/plantumlに必要なツール）を確認して終了する（#37）。"
+               "--configと併用するとそのplugins設定を反映する。NGが1件でもあればexit code 1。"),
+        "en": ("Do not build; check the prerequisites (dependency packages, Typst version, font cache, and the tools "
+               "mermaid/plantuml need) and exit (#37). With --config, its plugins setting is taken into account. "
+               "Exits with code 1 if any check fails."),
+    },
+    "cli.help.quiet": {
+        "ja": "[Info]レベルのログを抑制する（[Warning]/[Error]/[Success]は常に表示）。-vとは同時指定できない。",
+        "en": "Suppress [Info] logs ([Warning]/[Error]/[Success] are always shown). Cannot be combined with -v.",
+    },
+    "cli.help.verbose": {
+        "ja": "[Info]に加え、処理中の章やキャッシュ再利用状況など[Verbose]レベルの詳細なログも表示する。-qとは同時指定できない。",
+        "en": "In addition to [Info], show [Verbose] details such as the chapter being processed and cache reuse. Cannot be combined with -q.",
+    },
+    "cli.help.keep_temp": {
+        "ja": ("ビルド成功時も中間ファイル（temp_build.typ等、.text-compositor/配下）を削除せずに残す。"
+               "既定ではビルド失敗時のみ残る（デバッグ用）。"),
+        "en": ("Keep the intermediate files (such as temp_build.typ, under .text-compositor/) even when the build succeeds. "
+               "By default they are kept only when the build fails (for debugging)."),
+    },
+    "cli.help.watch": {
+        "ja": ("初回ビルド後も終了せず、config・入力ファイル・テンプレートの保存を検知して自動で再ビルドする（#30）。"
+               "ビルドが失敗しても終了せず、次の保存を待つ。Ctrl+Cで終了する。--check-envとは同時指定できない。"),
+        "en": ("Do not exit after the first build; rebuild automatically when the config, input files or template are saved (#30). "
+               "A failed build does not end it; it waits for the next save. Press Ctrl+C to exit. Cannot be combined with --check-env."),
+    },
+    "cli.help.if_changed": {
+        "ja": ("出力PDFが、config・入力ファイル・テンプレート・ツール自身のいずれよりも新しい場合はビルドをスキップする"
+               "（makeと同様の更新日時による判定、#151）。既定は従来どおり常に再生成する。"
+               "--clean/--watchとは同時指定できない。"),
+        "en": ("Skip the build if the output PDF is newer than the config, input files, template and the tool itself "
+               "(judged by modification time, like make; #151). By default it is always regenerated. "
+               "Cannot be combined with --clean or --watch."),
+    },
+    "cli.help.clean": {
+        "ja": ("ビルドせず、生成物を削除して終了する（#151）。削除対象は出力PDFと、"
+               ".text-compositor/配下の中間ファイル（temp_build.typ・_template.typ・_common.typ）。"
+               "図表キャッシュ（.text-compositor/cache/）は残す（--clean-cacheで削除）。"),
+        "en": ("Do not build; delete the generated files and exit (#151). The output PDF and the intermediate files under "
+               ".text-compositor/ (temp_build.typ, _template.typ, _common.typ) are deleted. "
+               "The diagram cache (.text-compositor/cache/) is kept (use --clean-cache to delete it)."),
+    },
+    "cli.help.clean_cache": {
+        "ja": ("--cleanの削除対象に、図表キャッシュ（.text-compositor/cache/）も加える。"
+               "単独で指定しても--cleanを含む。再生成コストが高いため別オプションにしている。"),
+        "en": ("Also delete the diagram cache (.text-compositor/cache/) with --clean. It implies --clean. "
+               "It is a separate option because regenerating the cache is costly."),
+    },
+    "cli.help.github": {
+        "ja": ("PDFを作らず、SysMLの図をMermaidにした、GitHub向けのMarkdownを書き出す（#704）。FILE.mdには"
+               ".sysmlも指定できる。出力先の既定は<ファイル名>.github.md（-oで変更できる）。原稿は変えない。"),
+        "en": ("Do not make a PDF; write Markdown for GitHub in which SysML diagrams are turned into Mermaid (#704). "
+               "FILE.md may also be a .sysml file. The output defaults to <file name>.github.md (change it with -o). "
+               "The source is not modified."),
+    },
+    "cli.help.lang": {
+        "ja": "メッセージの言語（ja・en）。省略すると、OSの言語に合わせる（判定できなければja）。",
+        "en": "Language of messages (ja, en). If omitted, the OS language is used (ja if it cannot be determined).",
+    },
+    "cli.error.github_needs_file": {
+        "ja": "--github は FILE と一緒に指定します（-t・--keep-temp とは同時に指定できません）。",
+        "en": "--github must be given with FILE (it cannot be combined with -t or --keep-temp).",
+    },
+    "cli.error.file_with_flag": {
+        "ja": "FILE.md と {flag} は同時に指定できません（単一ファイルの直接指定は、configを使う機能とは併用できません）。",
+        "en": "FILE.md and {flag} cannot be given together (giving a single file directly cannot be combined with features that use a config).",
+    },
+    "cli.error.file_extension": {
+        "ja": "FILE.md には、.md または .markdown のファイルを指定してください: {path}",
+        "en": "FILE.md must be a .md or .markdown file: {path}",
+    },
+    "cli.error.output_template_need_file": {
+        "ja": "-o/--output と -t/--template は、FILE.md を指定したときだけ使えます。",
+        "en": "-o/--output and -t/--template can be used only when FILE.md is given.",
+    },
+    "cli.error.quiet_verbose": {
+        "ja": "-q/--quiet と -v/--verbose は同時に指定できません。",
+        "en": "-q/--quiet and -v/--verbose cannot be given together.",
+    },
+    "cli.error.config_config_list": {
+        "ja": "--config と --config-list は同時に指定できません。",
+        "en": "--config and --config-list cannot be given together.",
+    },
+    "cli.error.check_env_config_list": {
+        "ja": "--check-env と --config-list は同時に指定できません。",
+        "en": "--check-env and --config-list cannot be given together.",
+    },
+    "cli.error.check_env_watch": {
+        "ja": "--check-env と --watch は同時に指定できません。",
+        "en": "--check-env and --watch cannot be given together.",
+    },
+    "cli.error.clean_conflict": {
+        "ja": "--clean/--clean-cache は --check-env・--watch・--if-changed と同時に指定できません。",
+        "en": "--clean/--clean-cache cannot be given together with --check-env, --watch or --if-changed.",
+    },
+    "cli.error.if_changed_watch": {
+        "ja": "--if-changed と --watch は同時に指定できません。",
+        "en": "--if-changed and --watch cannot be given together.",
+    },
+    "cli.error.config_list_empty": {
+        "ja": "--config-list {path} に有効なconfigパスがありません。",
+        "en": "--config-list {path} has no valid config path.",
+    },
 }
