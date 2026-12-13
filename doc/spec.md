@@ -516,7 +516,7 @@ result = build_markdown("doc.md", "out/doc.pdf")   # 1回だけなら
 
 `import text_compositor`自体は軽く、`Session`等は、使うまで読み込まない（`markdown-it`や`typst`を、ここでは読み込まない）。
 
-* **`Session.build(markdown_path, output_pdf=None, *, template="template", plugins=None, document=None, variables=None, config=None, lint=None, keep_temp=False) -> BuildResult`**:
+* **`Session.build(markdown_path, output_pdf=None, *, template="template", plugins=None, document=None, variables=None, config=None, lint=None, keep_temp=False, lang=None) -> BuildResult`**:
   * **設定は既定値で動く**: 単一のMarkdownを1章とするconfigを、メモリ上で組み立てる。`template`は同梱テンプレートの名前（`template`・`slide`・`paper`）か、Markdownの隣からの`.typ`ファイルのパス。`plugins`（例: `{"mermaid": False}`）・`document`（例: `{"toc": True}`）・`variables`は、config.yamlの同名の設定と同じ形式で上書きする。`config`は、config全体への上書きで、最後に重ねる（上級者向け）。
   * **既定の`document`**: `title`はファイル名（拡張子なし）、`subtitle`・`author`・`date`は空、`toc`は`false`、`cover`は **`markdown`** （テンプレートの表紙を出さず、Markdownの先頭のH1もそのまま出す）。CLIの既定の`cover: none`は、先頭のタイトルを落とすため、プレビューには向かない。
   * **出力先**: `output_pdf`を指定する。省略時は、原稿の隣の`.text-compositor/preview.pdf`。
@@ -569,7 +569,7 @@ result = build_markdown("doc.md", "out/doc.pdf")   # 1回だけなら
 
 * **起動時のイベント**: `{"event": "ready", "protocol": 1, "version": "0.4.9"}`。
 * **依頼**: `{"id": <任意。応答に返る>, "method": <名前>, "params": {...}}`。
-  * `build`: `params`は、`path`（必須）・`output`・`template`・`plugins`・`document`・`variables`・`config`・`keep_temp`（`Session.build`と同じ意味）。未知のキーは、プロトコルエラー。
+  * `build`: `params`は、`path`（必須）・`output`・`template`・`plugins`・`document`・`variables`・`config`・`keep_temp`・`lang`（`Session.build`と同じ意味）。`lang`は`ja`／`en`で、省略時はOSの言語（判定できなければ`ja`）。`render_html`・`export_github`も同じ。未知のキーは、プロトコルエラー。
   * `render_html`: MarkdownをHTMLにする（実験的、#161。前節）。`params`は、`path`（必須）・`output`・`plugins`・`variables`・`config`。
   * `list_chapters`: 設定ファイルの`chapters`を、ファイルの一覧にする（Viewerのサイドバー用、[#373](https://github.com/tokudiro/text-compositor/issues/373)）。`params`は、`path`（必須。設定ファイル）。応答は、`{"ok": true, "result": {"items": [...], "warnings": [...]}}`。`items`は、書いた順序の、`{"kind": "file", "name", "path"}`（`path`は絶対パス。基準は`inputs.dir`。未指定なら`inputs`）と、`{"kind": "section", "name", "children"}`（2階層まで）。`aggregate`の章は、`{"kind": "aggregate", "name", "path"}`（`name`は`title`、無ければフォルダ名。`path`はフォルダの絶対パス。基準は`inputs.dir`）で、書いた順序の位置に出す（[#478](https://github.com/tokudiro/text-compositor/issues/478)）。1つのファイルではなく、Obunzuは、表を出さない（PDFで確認する。方針は#478）ため、Viewerは、名前に「（表）」を付けた、薄い色の、押せない項目（`type: note`。ツールチップで案内。右クリックのメニューも無い）として、章の一覧に出す。章が、黙って消えて、抜けたように見えるのを、避けるため。新しい`kind`は、プロトコルのバージョンを変えない（古い呼び出し側は、知らない`kind`を読み飛ばす）。誤った章は、警告にして飛ばす。読めない設定（存在しない・構文の誤り・`chapters`が無い）は、`error.code`が`bad_config`。ビルドの解析（`sys.exit(1)`で終了する）は流用せず、`text_compositor/chapter_list.py`が、別に持つ（常駐のワーカーが、終了しないため）。章のファイルの中身は読まない（実測: 500章で約10 ms）。
   * `open`・`close_doc`・`watch`・`set_auto_reload`: 開いている文書の変更を検知して、自動で変換し直す（[#284](https://github.com/tokudiro/text-compositor/issues/284)）。設計は、[doc/viewer-engine-architecture.md](viewer-engine-architecture.md)の4章。
@@ -602,7 +602,7 @@ with Session() as session:                              # 繰り返すなら（M
     print(result.ok, result.html_path)                  # 既定の出力先: 原稿の隣の .text-compositor/preview.html
 ```
 
-* **`Session.render_html(markdown_path, output_html=None, *, plugins=None, variables=None, config=None, csv_header=True, cache_dir=None, lint=None) -> HtmlResult`**: `plugins`・`variables`・`config`・`lint`は、`build`と同じ。`cache_dir`は、図のSVGのキャッシュのフォルダ（省略時は、原稿の隣の`.text-compositor/cache/`）。`output_html`とともに指定すると、**原稿のフォルダには、何も書かない**（Viewerが使う。[#258](https://github.com/tokudiro/text-compositor/issues/258)）。`template`・`document`・`keep_temp`は、意味がないため、無い。失敗しても例外は出さず、`ok=False`で返す。標準出力へは何も書かない。
+* **`Session.render_html(markdown_path, output_html=None, *, plugins=None, variables=None, config=None, csv_header=True, cache_dir=None, lint=None, lang=None) -> HtmlResult`**: `plugins`・`variables`・`config`・`lint`は、`build`と同じ。`cache_dir`は、図のSVGのキャッシュのフォルダ（省略時は、原稿の隣の`.text-compositor/cache/`）。`output_html`とともに指定すると、**原稿のフォルダには、何も書かない**（Viewerが使う。[#258](https://github.com/tokudiro/text-compositor/issues/258)）。`template`・`document`・`keep_temp`は、意味がないため、無い。失敗しても例外は出さず、`ok=False`で返す。標準出力へは何も書かない。
 * **`HtmlResult`**: `ok`・`html_path`（成功時のHTMLの絶対パス）・`diagnostics`・`timings_ms`（`total`・`render`）・`dependencies`（原稿が参照している、ローカルのファイル（画像など）の絶対パス。昇順。成功時のみ。存在しないファイルも含み、原稿自体は含まない。変更を検知して、自動で更新する側（Viewer、[#170](https://github.com/tokudiro/text-compositor/issues/170)）が使う）。`errors`・`warnings`・`to_dict()`を持つ（`to_dict()`は、`html_path`を`html`キーにする）。Typstを通す図（Graphviz・Pikchr・フローチャート・CeTZ・Fletcher・timeliney・finite）と数式を含まない文書は、Typstもフォントも使わないため、`build`より、初回が速い（含む文書は、初回に、Typstの準備（約40〜60 ms）が要る）。
 * **対象のファイル**: `.md`・`.markdown`と、図の単体ファイル（`.mmd`・`.puml`・`.plantuml`・`.pu`・`.d2`・`.dot`・`.gv`・`.pikchr`・`.flow`・`.sysml`）。それ以外は、エラー。`.sysml`（[#700](https://github.com/tokudiro/text-compositor/issues/700)。`plugins.sysml: true`が必要。無効なら、ソースをコードブロックで見せる）は、ファイルが宣言するビューを、書かれた順にすべて描き、2つ以上なら、ビューの名前の見出しを付ける。ビューが無ければ、警告して、ソースを見せる。`import`先は、同じフォルダ（直下）の`.sysml`から読む。
 * **出力**: 外部のCSS・JavaScriptを使わない、1ファイルで完結したHTML文書。`<title>`は、最初の見出し（無ければ、ファイル名）。HTMLは、一時ファイルへ書いてから置き換える。図・画像は、HTMLの置き場所からの相対URLで参照する（別のドライブなど、相対にできないときは、`file:`のURL）。図のSVGは、既定では、PDFと同じキャッシュ（`.text-compositor/cache/`）に置く。`cache_dir`を指定すると、そこに置く。

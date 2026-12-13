@@ -35,6 +35,7 @@ with Session() as session:
 | `variables` | `{{KEY}}`の置換表 |
 | `config` | config全体への上書き（上級者向け） |
 | `keep_temp` | 成功時も、中間ファイルを残します（デバッグ用）。 |
+| `lang` | 診断メッセージの言語（`ja`・`en`）。省略すると、OSの言語に合わせます（判定できなければ`ja`）。`render_html`と`export_github`にもあります。 |
 
 既定の`document`は、`title`がファイル名、`cover`が`markdown`です（テンプレートの表紙を出さず、Markdownの先頭のH1もそのまま出します）。CLIの既定の`cover: none`は、先頭のタイトルを落とすため、プレビューには向きません。
 
@@ -57,7 +58,7 @@ with Session() as session:                        # 繰り返す
     print(result.ok, result.html_path)
 ```
 
-- 引数は、`output_html`（出力先）・`plugins`・`variables`・`config`・`csv_header`・`cache_dir`・`lint`です（`template`・`document`は、ありません）。`lint`は、原稿の警告のON/OFF（例: `lint={"bold": False}`）で、`build`にもあります。`cache_dir`は、図のSVGのキャッシュのフォルダです。`output_html`とあわせて指定すると、原稿のフォルダには、何も作りません。戻り値は、`HtmlResult`（`ok`・`html_path`・`diagnostics`・`timings_ms`・`dependencies`）です。`dependencies`は、原稿が参照しているローカルのファイル（画像など）で、変更を検知して自動で更新する側が使います。
+- 引数は、`output_html`（出力先）・`plugins`・`variables`・`config`・`csv_header`・`cache_dir`・`lint`・`lang`です（`template`・`document`は、ありません）。`lint`は、原稿の警告のON/OFF（例: `lint={"bold": False}`）で、`build`にもあります。`cache_dir`は、図のSVGのキャッシュのフォルダです。`output_html`とあわせて指定すると、原稿のフォルダには、何も作りません。戻り値は、`HtmlResult`（`ok`・`html_path`・`diagnostics`・`timings_ms`・`dependencies`）です。`dependencies`は、原稿が参照しているローカルのファイル（画像など）で、変更を検知して自動で更新する側が使います。
 - 出力は、外部のCSSやJavaScriptを使わない、1ファイルのHTMLです。画像と図は、HTMLからの相対パスで参照します。
 - **PDFとの違い**: 用紙サイズ・改ページ・ヘッダなど、ページにだけ意味を持つ指定は、無視します（診断は、警告ではなく`info`です）。画像が見つからなくても、警告にとどめて、続けます。`:::`のレイアウトブロックは、近い見た目のCSSで表示します。
 - **未対応**: `typst-exec`・生のHTMLは、内容をコードブロックで表示して、警告します。Graphviz（`dot`・`graphviz`）は、PDFと同じく、Typstの`diagraph`で図になります（`typst`が要ります）。`shape=record`・図全体の`label`は、描けないため、警告します。数式と、複数ファイルの出力は、ありません。

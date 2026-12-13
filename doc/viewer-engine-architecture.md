@@ -59,7 +59,7 @@ Viewer（Obunzu、[#165](https://github.com/tokudiro/text-compositor/issues/165)
 ← {"id": 1, "ok": true, "html": "...", "diagnostics": [...], "timings_ms": {...}, "dependencies": [...]}
 ```
 
-`doc`は、殻が決める文書の識別子（Electron殻では、タブの番号）。`path`以外の`params`は、現行の`render_html`と同じ（`csv_header`・`lint`・`plugins`・`output`・`cache_dir`・`allow_external_images`など）。応答の形も、`render_html`と同じ。ワーカーは、`doc`ごとに、直近の`open`の`params`を覚える。
+`doc`は、殻が決める文書の識別子（Electron殻では、タブの番号）。`path`以外の`params`は、現行の`render_html`と同じ（`csv_header`・`lint`・`plugins`・`output`・`cache_dir`・`allow_external_images`・`lang`など）。応答の形も、`render_html`と同じ。ワーカーは、`doc`ごとに、直近の`open`の`params`を覚える。
 
 * **文書は`doc`で区別する。** ワーカーは、複数の`doc`を同時に持つ（タブの数だけ）。`doc`ごとに、`path`・直近の`params`・`dependencies`（画像等の参照ファイル）を覚える。
 * **再読み込み（F5）・別ファイルを開く、いずれも同じ`open`を呼ぶだけでよい。** 同じ`doc`で同じパスを開き直すのが再読み込み、別のパスを開くのが切り替えである。切り替えると、その`doc`の監視対象は、新しい`path`と`dependencies`に置き換わる（今のJSの`reload()`が`openFile(tab.file)`を呼ぶだけなのと同じ考え方）。

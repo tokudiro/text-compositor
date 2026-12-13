@@ -27,6 +27,7 @@ from markdown_it.utils import OptionsDict
 
 from text_compositor import sysml_render
 from text_compositor import diagnostics
+from text_compositor import i18n
 from text_compositor import highlight
 from text_compositor import chordpro_render
 from text_compositor.layers_html import LayersHtmlMixin
@@ -395,12 +396,9 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
 
     # -- Markdown・図以外のファイル（#196） -------------------------------------------
 
-    SUPPORTED_FILES_GUIDE = ("Obunzuで開けるのは、Markdown（.md）・図（.mmd・.puml・.d2・.dot・.pikchr・.flow・.bizmodel・.bmv・.sysml など）・"
-                             "テキスト（.txt）・CSV（.csv）・コード譜（.cho・.chordpro・.pro）・画像（.svg・.png・.jpg・.gif・.webp など）・設定ファイルとソースコード（.yaml・.json・.py など）です。")
-
     def _unsupported_file(self, path: str, ext: str) -> None:
         name = os.path.basename(path)
-        detail = self.SUPPORTED_FILES_GUIDE
+        detail = i18n.t("html.supported_files")
         diagnostics.error(f"'{name}' cannot be opened: the file type '{ext or '(no extension)'}' is not supported.",
                           file=path, detail=detail)
         sys.exit(1)
@@ -418,20 +416,20 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
 
         reason = None
         if data.startswith(b"\xef\xbb\xbf"):
-            reason = "BOMつきのUTF-8です。"
+            reason = i18n.t("html.reason.bom")
         elif data.startswith((b"\xff\xfe", b"\xfe\xff")):
-            reason = "UTF-16です。"
+            reason = i18n.t("html.reason.utf16")
         elif b"\x00" in data[:_SNIFF_BYTES]:
             diagnostics.error(f"'{name}' is a binary file, not text, so it cannot be shown.", file=path,
-                              detail="バイナリのファイル（PDFなど）は、開けません。" + self.SUPPORTED_FILES_GUIDE)
+                              detail=i18n.t("html.binary_file") + " " + i18n.t("html.supported_files"))
             sys.exit(1)
         else:
             try:
                 return codecs.getincrementaldecoder("utf-8")("strict").decode(data, final=not truncated), truncated, size
             except UnicodeDecodeError:
-                reason = "UTF-8として読めない文字があります（Shift_JISなどの可能性があります）。"
+                reason = i18n.t("html.reason.not_utf8")
         diagnostics.error(f"'{name}' is not UTF-8 (without BOM), so it cannot be shown.", file=path,
-                          detail=f"{reason}文字コードは、UTF-8（BOMなし）だけに対応しています。UTF-8（BOMなし）で保存し直してください。")
+                          detail=i18n.t("html.not_utf8_detail", reason=reason))
         sys.exit(1)
 
     def _truncation_note(self, path: str, size: int, what: str) -> str:
@@ -439,13 +437,12 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         name = os.path.basename(path)
         limit = f"{TEXT_MAX_BYTES // 1024} KB"
         diagnostics.warning(f"'{name}' is large ({size} bytes); only the first {limit} is shown.", file=path)
-        return (f'<p class="text-note">ファイルが大きいため、先頭の約{limit}（{what}）だけを表示しています'
-                f'（全体は、約{size / 1024 / 1024:.1f} MB）。</p>\n')
+        return f'<p class="text-note">{i18n.t("html.truncated", limit=limit, what=what, size_mb=f"{size / 1024 / 1024:.1f}")}</p>\n'
 
     def _plain_text_html(self, path: str) -> str:
         """`.txt`を、等幅の素のテキストにする。Markdownとしては、解釈しない（`#`や`-`が、見出しやリストに化けないように）。"""
         text, truncated, size = self._read_utf8(path)
-        note = self._truncation_note(path, size, "文字数で約" + f"{len(text):,}" + "文字") if truncated else ""
+        note = self._truncation_note(path, size, i18n.t("html.chars", count=f"{len(text):,}")) if truncated else ""
         return f'{note}<pre class="plain-text">{escapeHtml(text)}</pre>\n'
 
     def _source_file_html(self, path: str, lang: str) -> str:
@@ -453,12 +450,11 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         Pygmentsが無いとき、または、大きさが`HIGHLIGHT_MAX_BYTES`を超えるときは、色を付けずに、`.txt`と同じ素の表示にする。
         HTML（`.html`）は、実行せず、ソースとして表示する。"""
         text, truncated, size = self._read_utf8(path)
-        note = self._truncation_note(path, size, "文字数で約" + f"{len(text):,}" + "文字") if truncated else ""
+        note = self._truncation_note(path, size, i18n.t("html.chars", count=f"{len(text):,}")) if truncated else ""
         name = os.path.basename(path)
         if len(text) > highlight.HIGHLIGHT_MAX_BYTES:
             diagnostics.info(f"'{name}' is large; it is shown without syntax highlighting.", file=path)
-            note += (f'<p class="text-note">ファイルが大きいため、色は付けずに表示しています'
-                     f'（色を付けるのは、約{highlight.HIGHLIGHT_MAX_BYTES // 1024} KBまでです）。</p>\n')
+            note += f'<p class="text-note">{i18n.t("html.no_highlight", limit=highlight.HIGHLIGHT_MAX_BYTES // 1024)}</p>\n'
             return f'{note}<pre class="plain-text">{escapeHtml(text)}</pre>\n'
         html = highlight.highlight_html(text, lang)
         if html is None:
@@ -472,7 +468,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
     def _chordpro_file_html(self, path: str) -> str:
         """`.cho`・`.chordpro`・`.pro`（ChordPro。#440）を、コード譜にする。plugins.chordproがfalseなら、素のコード表示。"""
         text, truncated, size = self._read_utf8(path)
-        note = self._truncation_note(path, size, "文字数で約" + f"{len(text):,}" + "文字") if truncated else ""
+        note = self._truncation_note(path, size, i18n.t("html.chars", count=f"{len(text):,}")) if truncated else ""
         if not self.chordpro_enabled:
             return note + self._code_block(text, 'chordpro')
         return note + self._chordpro_html(text, code_line=1, standalone=True)
@@ -531,9 +527,9 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         if truncated:
             text = text[:text.rfind("\n") + 1] if "\n" in text else text   # 途中で切れた最後の行は、捨てる
         rows = [row for row in csv.reader(io.StringIO(text, newline="")) if row]
-        note = self._truncation_note(path, size, f"{len(rows):,}行") if truncated else ""
+        note = self._truncation_note(path, size, i18n.t("html.rows", count=f"{len(rows):,}")) if truncated else ""
         if not rows:
-            return f'{note}<p class="text-note">空のCSVファイルです。</p>\n'
+            return f'{note}<p class="text-note">{i18n.t("html.empty_csv")}</p>\n'
         width = max(len(row) for row in rows)
         cells = lambda row, tag: "".join(f"<{tag}>{escapeHtml(cell)}</{tag}>" for cell in row + [""] * (width - len(row)))
         if not self.csv_header:   # 見出し行なし（#220）: すべての行が、データ行
@@ -846,7 +842,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         alt_p = f'<p class="blocked-image-alt">{escapeHtml(alt)}</p>' if alt else ''
         return (
             '<div class="blocked-image">\n'
-            '<p class="blocked-image-title">外部の画像は、既定で読み込みません（設定で許可できます）</p>\n'
+            '<p class="blocked-image-title">' + i18n.t("html.blocked_image") + '</p>\n'
             f'{alt_p}'
             f'<p class="blocked-image-src">{escapeHtml(src)}</p>\n'
             '</div>\n'

@@ -37,6 +37,20 @@ describe('WorkerClient', () => {
     assert.equal(await client.ping(), true);
   });
 
+  test('requests carry the display language, unless the caller names one (#715)', async () => {
+    const { setLanguage } = require('../src/i18n');
+    const client = create('lang');
+    try {
+      setLanguage('en-US');
+      assert.equal((await client.renderHtml({ path: 'a.md' })).html, 'lang=en');
+      assert.equal((await client.renderHtml({ path: 'a.md', lang: 'ja' })).html, 'lang=ja');
+      setLanguage('ja');
+      assert.equal((await client.renderHtml({ path: 'a.md' })).html, 'lang=ja');
+    } finally {
+      setLanguage('ja');
+    }
+  });
+
   test('warmUp starts the worker once and later requests reuse it', async () => {
     const client = create('ok');
     await client.warmUp();

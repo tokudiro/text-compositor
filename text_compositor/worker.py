@@ -14,6 +14,8 @@ JSONオブジェクトが返る。文字コードは、UTF-8。ワーカーは�
   - `build`  : Markdownをビルドする。params: `path`（必須）・`output`・`template`・`plugins`・
                `document`・`variables`・`config`・`lint`・`keep_temp`（意味は、`Session.build`と同じ。
                `lint`は、`{lintの名前: 真偽値}`。原稿の警告のON/OFF。例: `{"bold": false}`。#271）。
+               `lang`は、`ja`か`en`。診断の文などの言語（#715）。`render_html`・`open`・`export_github`も同じ。省略時は、
+               OSの言語（日本語以外を明示していれば英語。分からなければ日本語）。
   - `render_html`: Markdown（または図の単体ファイル）をHTMLにする（実験的、#161）。params: `path`（必須）・
                `output`・`plugins`・`variables`・`config`・`csv_header`（意味は、`Session.render_html`と同じ。
                `csv_header`は、真偽値。`.csv`の1行目を見出し行にするか。既定`true`。#220）。
@@ -100,8 +102,8 @@ PROTOCOL_VERSION = 1
 _POLL_INTERVAL = 0.5
 _SETTLE = 0.3
 
-_BUILD_PARAMS = ("output", "template", "plugins", "document", "variables", "config", "lint", "keep_temp")
-_HTML_PARAMS = ("output", "plugins", "variables", "config", "csv_header", "allow_external_images", "cache_dir", "lint")
+_BUILD_PARAMS = ("output", "template", "plugins", "document", "variables", "config", "lint", "keep_temp", "lang")
+_HTML_PARAMS = ("output", "plugins", "variables", "config", "csv_header", "allow_external_images", "cache_dir", "lint", "lang")
 
 
 # 応答とイベント（`rendered`等）が、別のスレッドから同時に書かれても、1行が混ざらないようにする（#284）
@@ -218,7 +220,9 @@ def handle_request(session: Session, request: Any) -> Optional[Dict[str, Any]]:
             return _protocol_error(request_id, "bad_request", "'params.path' (a string) is required.")
         if output is not None and not isinstance(output, str):
             return _protocol_error(request_id, "bad_request", "'params.output' must be a string.")
-        response = session.export_github(path, output).to_dict()
+        if params.get("lang") is not None and not isinstance(params["lang"], str):
+            return _protocol_error(request_id, "bad_request", "'params.lang' must be a string.")
+        response = session.export_github(path, output, lang=params.get("lang")).to_dict()
         response["id"] = request_id
         return response
     if method == "render_html":
@@ -238,6 +242,8 @@ def handle_request(session: Session, request: Any) -> Optional[Dict[str, Any]]:
         bad_lint = _check_lint_param(request_id, params)
         if bad_lint:
             return bad_lint
+        if params.get("lang") is not None and not isinstance(params["lang"], str):
+            return _protocol_error(request_id, "bad_request", "'params.lang' must be a string.")
         options = {k: params[k] for k in _HTML_PARAMS if k in params}
         output = options.pop("output", None)
         result = session.render_html(path, output, **options)
@@ -254,6 +260,8 @@ def handle_request(session: Session, request: Any) -> Optional[Dict[str, Any]]:
         bad_lint = _check_lint_param(request_id, params)
         if bad_lint:
             return bad_lint
+        if params.get("lang") is not None and not isinstance(params["lang"], str):
+            return _protocol_error(request_id, "bad_request", "'params.lang' must be a string.")
         options = {k: params[k] for k in _BUILD_PARAMS if k in params}
         output = options.pop("output", None)
         result = session.build(path, output, **options)
