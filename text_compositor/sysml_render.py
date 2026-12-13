@@ -16,7 +16,6 @@ FORM_D2 = "d2"
 _TIMEOUT = 60
 # 構文・意味の診断。`sysml`は、`error[...]`を出しても、終了コード0で続けることがある（#657）
 _ERROR_RE = re.compile(r"\berror(\[[^\]]*\])?:|\berror\[")
-_LINE_RE = re.compile(r"model\.sysml:(\d+):\d+")
 # フェンスの属性（text-compositorの記法。SysMLの文には、足さない）: `{view="Pkg::name" direction=LR}`
 _ATTR_RE = re.compile(r"""(?<![\w-])(view|direction|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s{}"']+))""")
 DIRECTIONS = ("TB", "LR", "RL", "BT")
@@ -35,7 +34,8 @@ class SysmlError(Exception):
         self.code_line = code_line
 
 
-def _run(sysml_bin, args, cwd):
+def _run(sysml_bin, args, cwd, source="model.sysml"):
+    """source: 診断の行番号を拾うファイル名（フェンスは`model.sysml`、ファイルを直接描くときは、そのファイル名）。"""
     try:
         result = subprocess.run([sysml_bin, *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
                                 text=True, encoding="utf-8", errors="replace", timeout=_TIMEOUT)
@@ -43,7 +43,7 @@ def _run(sysml_bin, args, cwd):
         raise SysmlError(f"Failed to run sysml: {e}") from e
     if result.returncode != 0 or _ERROR_RE.search(result.stderr):
         output = (result.stderr.strip() or result.stdout.strip() or f"sysml exited with {result.returncode}")
-        found = _LINE_RE.search(output)
+        found = re.search(rf"(?<![^\s/\\]){re.escape(source)}:(\d+):\d+", output)
         raise SysmlError(output, int(found.group(1)) if found else None)
     return result.stdout
 
@@ -66,6 +66,8 @@ class FenceCode(str):
     """
     view = None
     direction = None
+    entry = None   # `.sysml`ファイルを直接描くとき（#700）の、そのファイル名。このとき、filesも持つ
+    files = None
 
 
 def fence_code(lang, code, attrs):
@@ -79,6 +81,32 @@ def fence_code(lang, code, attrs):
     result.view = found.get("view")
     result.direction = found.get("direction")
     return result
+
+
+def file_code(path, text, view=None, files=None):
+    """`.sysml`ファイルの1つのビュー（#700）。`import`先は、同じフォルダの`.sysml`から`sysml`が読み込む。"""
+    result = FenceCode(text)
+    result.entry = os.path.basename(path)
+    result.files = files if files is not None else folder_files(path, text)
+    result.view = view
+    return result
+
+
+def folder_files(path, text):
+    """開いたファイルと、同じフォルダ（直下だけ）の`.sysml`を、{名前: 中身}にする。読めないファイルは、飛ばす
+    （`import`していなければ関係がなく、していれば`sysml`が未解決として報告する）。"""
+    folder = os.path.dirname(os.path.abspath(path))
+    found = {os.path.basename(path): text}
+    for name in sorted(os.listdir(folder)):
+        other = os.path.join(folder, name)
+        if name in found or not name.lower().endswith(".sysml") or not os.path.isfile(other):
+            continue
+        try:
+            with open(other, encoding="utf-8-sig") as f:
+                found[name] = f.read()
+        except (OSError, UnicodeDecodeError):
+            continue
+    return found
 
 
 def fence_options(code):
@@ -165,19 +193,43 @@ def _choose_view(listing, wanted=None):
     return views[0]
 
 
-def render_text(sysml_bin, files, form=FORM_D2, view=None, direction=None):
+def _write_model(folder, files):
+    for name, text in files.items():
+        path = os.path.join(folder, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+
+
+def _argument(name):
+    return f"./{name}" if name.startswith("-") else name
+
+
+def list_views(sysml_bin, files, entry):
+    """`entry`のファイルが宣言するビューの名前（書かれた順）。無ければ空。"""
+    with tempfile.TemporaryDirectory(prefix="tc-sysml-") as folder:
+        _write_model(folder, files)
+        listing = _run(sysml_bin, [_argument(entry), "-list", "views", "-list-form", "json"], folder, source=entry)
+    try:
+        items = json.loads(listing) if listing.lstrip().startswith("[") else []
+        views = [item for item in items if item.get("category", "view") == "view"]
+        return [item["name"] for item in sorted(views, key=lambda item: item.get("line", 0))]
+    except (ValueError, TypeError, KeyError, AttributeError) as e:
+        raise SysmlError(f"Could not read the view list from sysml: {e}") from e
+
+
+def render_text(sysml_bin, files, form=FORM_D2, view=None, direction=None, entry=None):
     """モデル（{相対パス: 中身}）の、1つのビューを、`form`の図のテキストにする。viewがNoneなら、ただ1つのビュー。
 
     モデルは「ファイルの集まり」として受け取る（外部ファイルを読む段階への備え）。一時フォルダへ書いて読ませる。
     `sysml`は、同じフォルダの別のモデルを、自動で読み込むことがあるため（#658）、原稿のフォルダは使わない。
     """
     with tempfile.TemporaryDirectory(prefix="tc-sysml-") as folder:
-        for name, text in files.items():
-            path = os.path.join(folder, name)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
-        names = [f"./{name}" if name.startswith("-") else name for name in sorted(files)]
-        chosen = _choose_view(_run(sysml_bin, [*names, "-list", "views", "-list-form", "json"], folder), view)
+        _write_model(folder, files)
+        # entryがあれば、それだけを渡す。`import`先は、`sysml`が同じフォルダから読み込む
+        names = [_argument(entry)] if entry else [_argument(name) for name in sorted(files)]
+        source = entry or "model.sysml"
+        chosen = view if entry else _choose_view(
+            _run(sysml_bin, [*names, "-list", "views", "-list-form", "json"], folder, source=source), view)
         options = ["-render-direction", direction] if direction else []
-        return _run(sysml_bin, [*names, "-render", chosen, "-render-form", form, *options], folder)
+        return _run(sysml_bin, [*names, "-render", chosen, "-render-form", form, *options], folder, source=source)

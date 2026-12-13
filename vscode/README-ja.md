@@ -10,7 +10,17 @@ Obunzu Markdown Viewerと同じ表示のプレビューを、VS Codeで出す拡
 2. 設定画面（`Ctrl+,`）の「VS Codeの拡張」で、「拡張を入れる」を押します。
 3. VS Codeで原稿を開き、コマンド「Obunzu: プレビューを開く」を実行します。
 
+設定画面から入れられない場合は、VS Codeの拡張機能ビュー（`Ctrl+Shift+X`）の右上の「…」から「VSIXからのインストール」を選び、Obunzuのフォルダの`vscode\obunzu-preview.vsix`を指定します。
+
 Python・Playwrightを、別にインストールする必要はありません。拡張は、Obunzuに同梱されたPythonと図のツールを使います。
+
+## 外し方
+
+1. VS Codeの拡張機能ビュー（`Ctrl+Shift+X`）を開きます。
+2. 「インストール済み」の「Obunzu Preview」で、「アンインストール」を押します。
+3. 再起動を促された場合は、従います。
+
+Obunzuのフォルダを削除しても、拡張は残ります。不要になったら、上の手順で外してください。
 
 ## 使い方
 

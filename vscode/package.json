@@ -25,21 +25,21 @@
       "editor/title": [
         {
           "command": "obunzu.openPreview",
-          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|svg)$/i",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|sysml|svg)$/i",
           "group": "navigation"
         }
       ],
       "editor/context": [
         {
           "command": "obunzu.openPreview",
-          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|svg)$/i",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|sysml|svg)$/i",
           "group": "navigation"
         }
       ],
       "explorer/context": [
         {
           "command": "obunzu.openPreview",
-          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|svg)$/i",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown|mmd|puml|plantuml|pu|d2|dot|gv|pikchr|flow|bizmodel|bmv|sysml|svg)$/i",
           "group": "navigation"
         }
       ]

@@ -88,6 +88,7 @@ digraph {
 - `.md`/`.markdown`: Markdownとして変換
 - `.yaml`/`.yml`/`.json`: シンタックスハイライト付きの等幅表示
 - `.dot`/`.gv`・`.mmd`・`.puml`/`.plantuml`/`.pu`・`.d2`・`.pikchr`・`.dsl`: それぞれGraphviz/Mermaid/PlantUML/D2/Pikchr/Structurizrの図として1章分描画（Structurizrは既定オフ。`plugins: { structurizr: true }`が要る。後述）
+- `.sysml`: SysML v2のモデルとして、宣言しているビューの図を描画（ビューが複数なら、名前の見出しを付けて順に並べる。既定オフ。`plugins: { sysml: true }`が要る）
 - `.csv`: Typstのテーブルとして構造化して描画
 - `.cho`/`.chordpro`/`.pro`: ChordProのコード譜として描画（コードが歌詞の真上に並ぶ。` ```chordpro `フェンスと同じ）
 - `.bizmodel`/`.bmv`: ビジネスモデル図（モノ・カネの流れ。`type canvas`でビジネスモデルキャンバス）として描画（` ```bizmodel `フェンスと同じ）

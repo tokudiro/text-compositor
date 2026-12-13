@@ -88,6 +88,7 @@ Files listed in `chapters` are handled differently depending on their extension:
 - `.md`/`.markdown`: converted as Markdown
 - `.yaml`/`.yml`/`.json`: rendered as monospaced text with syntax highlighting
 - `.dot`/`.gv`, `.mmd`, `.puml`/`.plantuml`/`.pu`, `.d2`, `.pikchr`, `.dsl`: each rendered as a one-chapter diagram (Graphviz, Mermaid, PlantUML, D2, Pikchr, Structurizr respectively — Structurizr is off by default, see "Using Structurizr diagrams" below)
+- `.sysml`: a SysML v2 model; each view it declares is drawn (with a heading per view when there are several; off by default, needs `plugins: { sysml: true }`)
 - `.csv`: rendered as a structured Typst table
 - `.cho`/`.chordpro`/`.pro`: rendered as a ChordPro chord sheet (chords above the lyrics; the same as a ` ```chordpro ` fence)
 - `.bizmodel`/`.bmv`: rendered as a business model diagram (the flow of goods and money, or a business model canvas with `type canvas`; the same as a ` ```bizmodel ` fence)

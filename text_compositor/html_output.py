@@ -347,6 +347,8 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
                 if self.variables is not None:
                     text = self._substitute_variables(text, md_path)
                 body = self._render_markdown(text)
+            elif ext == '.sysml':
+                body = self._sysml_file_html(text, md_path)
             else:
                 body = self._diagram_source_html(self.DIAGRAM_FILE_EXTS[ext], text)
         elif ext in chordpro_render.FILE_EXTS:
@@ -392,7 +394,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
 
     # -- Markdown・図以外のファイル（#196） -------------------------------------------
 
-    SUPPORTED_FILES_GUIDE = ("Obunzuで開けるのは、Markdown（.md）・図（.mmd・.puml・.d2・.dot・.pikchr・.flow・.bizmodel・.bmv など）・"
+    SUPPORTED_FILES_GUIDE = ("Obunzuで開けるのは、Markdown（.md）・図（.mmd・.puml・.d2・.dot・.pikchr・.flow・.bizmodel・.bmv・.sysml など）・"
                              "テキスト（.txt）・CSV（.csv）・コード譜（.cho・.chordpro・.pro）・画像（.svg・.png・.jpg・.gif・.webp など）・設定ファイルとソースコード（.yaml・.json・.py など）です。")
 
     def _unsupported_file(self, path: str, ext: str) -> None:
@@ -558,6 +560,19 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
     def _diagram_source_html(self, kind: str, code: str) -> str:
         """図の単体ファイル（.mmd・.puml・.d2）の中身を、図1つのページにする。"""
         return self._fenced_html(kind, code, None, None, code_line=1)
+
+    def _sysml_file_html(self, text: str, path: str) -> str:
+        """`.sysml`ファイル（#700）。宣言しているビューを順に描く。2つ以上なら、名前の見出しを付ける。
+        ビューが無ければ、ソースを見せる（理由は、警告に出る）。"""
+        views = self._sysml_file_views(text, path) if self.sysml_enabled else []
+        if not views:
+            return self._code_block(text, 'sysml')
+        output = []
+        for name, code in views:
+            if len(views) > 1:
+                output.append(f'<h2 id="{escapeHtml(name)}">{escapeHtml(name)}</h2>\n')
+            output.append(self._fenced_html('sysml', code, None, None))
+        return ''.join(output)
 
     # -- Markdown -----------------------------------------------------------
 

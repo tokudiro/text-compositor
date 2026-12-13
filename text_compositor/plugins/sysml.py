@@ -19,6 +19,8 @@ class OpenSysmlBackend(Backend):
 
     def context_version(self, ctx, code):
         version = f"{sysml_render.binary_version(ctx._ensure_sysml_bin())}:{ctx._d2_version()}:pad{ctx._D2_PAD}:{sysml_render.D2_FONT_SIZES}:{sysml_render.D2_LAYOUT_ARGS}"
+        if getattr(code, "entry", None):   # `.sysml`ファイル（#700）。同じフォルダのモデルを直したら、描き直す
+            return version + f":file={code.entry}:view={code.view}:{sysml_render.files_digest(code.files)}"
         view, direction = sysml_render.fence_options(code)
         version += f":view={view}:direction={direction}"   # 属性は、コードの文字列に含まれないため、ここで足す
         if view is not None:   # 外部のモデルを直したら、描き直す
@@ -26,8 +28,11 @@ class OpenSysmlBackend(Backend):
         return version
 
     def render(self, code, ctx, output):
-        view, direction = sysml_render.fence_options(code)
-        if view is None:
+        entry = getattr(code, "entry", None)
+        view, direction = (code.view, None) if entry else sysml_render.fence_options(code)
+        if entry:
+            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), code.files, view=view, entry=entry)
+        elif view is None:
             diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": str(code)}, direction=direction)
         else:
             try:
@@ -49,7 +54,7 @@ class OpenSysmlBackend(Backend):
 PLUGIN = DiagramPlugin(
     name="sysml",
     langs=("sysml",),
-    file_exts=(),               # `.sysml`の章ファイルは、第2段階
+    file_exts=(".sysml",),
     label="SysML",
     backends={OpenSysmlBackend.name: OpenSysmlBackend()},
     default_enabled=False,      # これまで、`sysml`フェンスをコードとして載せていた原稿の、見た目を変えない
