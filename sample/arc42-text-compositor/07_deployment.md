@@ -17,7 +17,7 @@ Deployment_Node(pc, "書き手のPC（pip版）", "Windows / Linux / macOS。Pyt
     ContainerDb(cache1, $cache_name, "~/.cache/text-compositor ほか", "")
 }
 Deployment_Node(win, "Windows PC（ObunzuのZIP）", "Windows 10以降。Pythonは不要") {
-    Deployment_Node(app, "Obunzuのフォルダ", "ZIPを展開したもの。約698 MB") {
+    Deployment_Node(app, "Obunzuのフォルダ", "ZIPを展開したもの。約787 MB") {
         Container(viewer2, $viewer_name, $viewer_tech, "")
         Container(worker2, $worker_name, "python-embed（組込版Python 3.14.10）", "")
         Container(tools2, "同梱の図表ツール", "jre/・plantuml/・d2/・structurizr-cli/・mermaid/・sysml/", "")

@@ -6,7 +6,7 @@
 
 このリポジトリには、2つのツールがあります。
 
-### text-compositor: 図入りのMarkdownをPDFにする
+### text-compositor: Diagram as Code入りのMarkdownをPDFにする
 
 - Mermaid・PlantUML・D2・Graphviz・SysML v2などの図を、1つの原稿に混ぜて書けます。
 - 必要なツールは自動で取得します。Mermaidなど、ブラウザで描く図だけは準備が要ります。
@@ -22,7 +22,7 @@ Python 3.12以上が必要です。WindowsのMicrosoft Store版Pythonは使え�
 
 **[text-compositorの詳しい説明](https://github.com/tokudiro/text-compositor/blob/master/doc/guide-ja.md)**
 
-### Obunzu: Markdownと図を、すぐ見る
+### Obunzu Markdown Viewer: Diagram as Code入りのMarkdownを見る
 
 - Windows用の閲覧専用ビューアです。Pythonのインストールは要りません。
 - Markdownと、`.sysml`などの図のファイルを開けます。保存すると、表示が更新されます。
@@ -37,7 +37,7 @@ Python 3.12以上が必要です。WindowsのMicrosoft Store版Pythonは使え�
 
 This repository has two tools.
 
-### text-compositor: Markdown with diagrams to PDF
+### text-compositor: turn Markdown with Diagram as Code into PDF
 
 - Mix Mermaid, PlantUML, D2, Graphviz, SysML v2 and more in one source.
 - Tools are fetched automatically. Only browser-drawn diagrams such as Mermaid need a setup step.
@@ -53,7 +53,7 @@ Requires Python 3.12+. The Microsoft Store version of Python on Windows is not s
 
 **[More about text-compositor](https://github.com/tokudiro/text-compositor/blob/master/doc/guide.md)**
 
-### Obunzu: view Markdown and diagrams
+### Obunzu Markdown Viewer: view Markdown with Diagram as Code
 
 - A read-only viewer for Windows. No Python installation needed.
 - Opens Markdown and diagram files such as `.sysml`, and updates when you save.
