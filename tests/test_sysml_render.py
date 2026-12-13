@@ -399,3 +399,69 @@ def test_a_sysml_fence_shown_inside_another_fence_is_not_stacked():
 
 def test_an_unclosed_or_other_language_fence_is_not_a_sysml_fence():
     assert sysml_render.fence_groups("```sysml\npackage A {}\n```\n```sysml-x\npackage B {}\n```\n```sysml\npackage C {") == {}
+
+
+# --- 描画の入口（PDF・HTML）が、分けた入力をどう扱うか ---
+
+class _Dispatcher:
+    """`_render_diagram_fence`の振り分けだけを確かめる、最小のレンダラー。"""
+    from text_compositor.renderer_diagrams import DiagramMixin as _Mixin
+    _render_diagram_fence = _Mixin._render_diagram_fence
+
+    def __init__(self, views):
+        self.views, self.drawn, self.alts = views, [], []
+        self._pending_alt = None
+
+    def _sysml_split_views(self, lang, code):
+        return self.views
+
+    def _render_diagram_fence_inner(self, lang, code, width, height, trim):
+        self.drawn.append(getattr(code, "pick", None))
+        self.alts.append(self._pending_alt)
+        return f"[{getattr(code, 'pick', None)}]"
+
+
+def _picked(*names):
+    result = []
+    for name in names:
+        each = sysml_render.FenceCode("m")
+        each.pick = name
+        result.append(each)
+    return result
+
+
+def test_each_split_view_is_drawn_with_its_name_as_the_default_alt():
+    renderer = _Dispatcher(_picked("P::a", "P::b"))
+    assert renderer._render_diagram_fence("sysml", "m") == "[P::a]\n\n[P::b]"
+    assert renderer.alts == ["P::a", "P::b"] and renderer._pending_alt is None
+
+
+def test_an_alt_in_the_fence_is_kept_for_every_view():
+    renderer = _Dispatcher(_picked("P::a", "P::b"))
+    renderer._render_diagram_fence("sysml", "m", alt="説明")
+    assert renderer.alts == ["説明", "説明"]
+
+
+def test_a_fence_without_a_view_in_a_stacked_model_draws_nothing():
+    renderer = _Dispatcher([])
+    assert renderer._render_diagram_fence("sysml", "m") == "" and renderer.drawn == []
+
+
+def test_a_fence_that_is_not_split_is_drawn_as_it_is():
+    renderer = _Dispatcher(None)
+    assert renderer._render_diagram_fence("sysml", "m") == "[None]"
+
+
+def test_only_the_fence_with_the_error_reports_it(monkeypatch):
+    _fake(monkeypatch)
+    first, second = sysml_render.fence_groups(DOC_TWO_FENCES).values()
+    one = sysml_render.grouped("package A { view one {} }", first)
+    two = sysml_render.grouped("package B { view two {} }", second)
+    assert sysml_render.view_codes("sysml", one, None, "fence-002.sysml") == []   # 誤りは、2つ目のフェンスで出す
+    assert sysml_render.view_codes("sysml", two, None, "fence-002.sysml") == [two]
+    assert sysml_render.view_codes("sysml", one, None, None) == [one]   # 持ち主が分からなければ、先に描くフェンスで出す
+
+
+def test_the_fence_of_an_error_is_read_from_the_diagnostic():
+    assert sysml_render.error_owner("x/fence-002.sysml:3:5: error[unresolved]: y") == "fence-002.sysml"
+    assert sysml_render.error_owner("Could not read the view list from sysml: z") is None

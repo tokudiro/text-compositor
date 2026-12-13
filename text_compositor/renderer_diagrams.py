@@ -139,12 +139,14 @@ class DiagramMixin:
         self._sysml_groups = sysml_render.fence_groups(text) if self.sysml_enabled else {}
         self.__dict__.pop('_sysml_split_memo', None)   # 覚えたビューの一覧は、前の文書のモデルのもの
         self._sysml_listed = None
+        self._sysml_failed_owner = None
         if self._sysml_groups:   # 積み上げるときは、モデル全体のビューを、文書ごとに1回だけ調べる
             files, _, trace = next(iter(self._sysml_groups.values()))
             try:
                 self._sysml_listed = sysml_render.group_views(self._ensure_sysml_bin(), files, trace)
-            except sysml_render.SysmlError:
-                pass   # 読めないモデルは、描くフェンスのところで、本当のエラーを、原稿の行つきで出す
+            except sysml_render.SysmlError as e:
+                # 読めないモデルは、誤りのあるフェンスのところで、本当のエラーを、原稿の行つきで出す
+                self._sysml_failed_owner = sysml_render.error_owner(str(e))
             else:
                 if not self._sysml_listed:
                     diagnostics.warning("The sysml fences of this file declare no view, so no diagram is drawn.", file=self.current_file or None)
@@ -164,7 +166,8 @@ class DiagramMixin:
                getattr(code, 'direction', None), group[1] if group else None)
         if key not in memo:
             target = sysml_render.grouped(code, group) if group else code
-            memo[key] = sysml_render.view_codes(self._ensure_sysml_bin(), target, self.__dict__.get('_sysml_listed'))
+            memo[key] = sysml_render.view_codes(self._ensure_sysml_bin(), target, self.__dict__.get('_sysml_listed'),
+                                                self.__dict__.get('_sysml_failed_owner'))
         return memo[key]
 
     def _render_diagram_fence_inner(self, lang, code, width, height, trim):

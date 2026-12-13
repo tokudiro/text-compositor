@@ -62,3 +62,46 @@ def test_different_names_and_unreadable_text_are_left_alone():
 def test_locate_without_a_trace_is_the_identity():
     assert merge.locate(None, "x.sysml", 7) == ("x.sysml", 7)
     assert merge.locate({"y.sysml": []}, "x.sysml", 7) == ("x.sysml", 7)
+
+
+def test_quoted_and_library_package_names_are_merged():
+    first = "standard library package 'My Pkg' {\n    part def A;\n}\n"
+    second = "package 'My Pkg' {\n    part def B;\n}\n"
+    files, _ = merge.merge_packages({"a": first, "b": second})
+    assert list(files) == ["a"] and "part def A;" in files["a"] and "part def B;" in files["a"]
+
+
+def test_a_package_inside_another_or_without_a_body_is_not_merged():
+    nested = {"a": "package Outer {\n    package P { }\n}\n", "b": "package P { }\n"}
+    assert merge.merge_packages(nested) == (nested, None)   # 入れ子は、最上位ではない
+    no_body = {"a": "package P;\n", "b": "package P;\n"}
+    assert merge.merge_packages(no_body) == (no_body, None)
+
+
+def test_two_names_are_merged_independently_and_lines_still_go_back():
+    first = "package P {\n    part def A;\n}\npackage Q {\n    part def C;\n}\n"
+    second = "package Q {\n    part def D;\n}\npackage P {\n    part def B;\n}\n"
+    files, trace = merge.merge_packages({"a": first, "b": second})
+    assert list(files) == ["a"]
+    lines = files["a"].split("\n")
+    for want, fence, line in (("part def A;", "a", 2), ("part def C;", "a", 5), ("part def D;", "b", 2), ("part def B;", "b", 5)):
+        merged_line = next(i for i, text in enumerate(lines, 1) if want in text)
+        assert merge.locate(trace, "a", merged_line) == (fence, line), want
+
+
+def test_code_after_the_package_keeps_its_original_line():
+    first = "package P {\n    part def A;\n}\npart def Z;\n"
+    files, trace = merge.merge_packages({"a": first, "b": SECOND})
+    merged_line = next(i for i, text in enumerate(files["a"].split("\n"), 1) if "part def Z;" in text)
+    assert merge.locate(trace, "a", merged_line) == ("a", 4)
+
+
+def test_crlf_text_is_merged_and_lines_still_go_back():
+    files, trace = merge.merge_packages({"a": FIRST.replace("\n", "\r\n"), "b": SECOND.replace("\n", "\r\n")})
+    merged_line = next(i for i, text in enumerate(files["a"].split("\n"), 1) if "view v" in text)
+    assert merge.locate(trace, "a", merged_line) == ("b", 3)
+
+
+def test_a_package_name_inside_a_comment_or_a_longer_word_is_not_a_package():
+    text = "// package P {\npart def mypackage P { }\n/* package P { */\n"
+    assert merge.top_packages(text) == []

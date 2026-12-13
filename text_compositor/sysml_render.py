@@ -184,14 +184,24 @@ def file_code(path, text, view=None, files=None):
     return result
 
 
-def view_codes(sysml_bin, code, listed=None):
+_FENCE_FILE_RE = re.compile(r"(?<![^\s/\\])(?:[^\s:/\\]+[/\\])*(fence-\d+\.sysml):\d+")
+
+
+def error_owner(message):
+    """積み上げたモデルのエラー（診断は、元のフェンスの行に戻してある）が、どのフェンスのものか。分からなければ、None。"""
+    found = _FENCE_FILE_RE.search(message)
+    return found.group(1) if found else None
+
+
+def view_codes(sysml_bin, code, listed=None, failed_owner=None):
     """モデルをフェンスに書き、描くビューが複数あるとき、ビューごとの描画の入力を、宣言の順に返す（#717）。
 
     積み上げたモデルのフェンス（`code.group`。#718）は、そのフェンス自身のビューだけを返す。1つでも返す
     （ビューが1つでも、積み上げたモデル全体で描かせるため）。ビューが無いフェンスは、空のリスト（何も描かない）。
     listed: 文書の先頭で、積み上げたモデル全体から1回で得た、フェンスごとのビューの名前（group_views）。
     Noneのときは、積み上げたモデルを読めなかった。描画の側が、本当のエラーを、原稿の行つきで出すため、
-    ビューを選ばない入力を1つだけ返す。
+    ビューを選ばない入力を1つだけ返す。誤りのあるフェンス（failed_owner）が分かるときは、そのフェンスだけがそうする。
+    ほかのフェンスは、何も描かない（誤りのあるフェンスのところで、エラーになって止まる）。
 
     積み上げていないときは、次の場合、None（今までどおり、1つの図として描く）。
     - 外部のモデル（`view=`）、`.sysml`ファイル、すでに1つに決めたコード、中身が空
@@ -203,7 +213,7 @@ def view_codes(sysml_bin, code, listed=None):
     group = getattr(code, "group", None)
     if group:
         if listed is None:
-            return [code]
+            return [] if failed_owner and code.own != failed_owner else [code]
         result = []
         for name in listed.get(code.own, []):
             each = FenceCode(code)
