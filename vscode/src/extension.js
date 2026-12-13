@@ -67,7 +67,7 @@ function findObunzu() {
   return recorded && isObunzuDirectory(recorded.directory) ? recorded : null;
 }
 
-async function askForObunzu() {
+async function askForObunzu(uri) {
   const choose = 'フォルダを指定';
   const answer = await vscode.window.showErrorMessage(
     'Obunzuが見つかりません。Obunzu Markdown Viewer（配布版）を一度起動するか、展開したフォルダを指定してください。', choose);
@@ -79,7 +79,7 @@ async function askForObunzu() {
     return;
   }
   await vscode.workspace.getConfiguration('obunzu').update('directory', picked[0].fsPath, vscode.ConfigurationTarget.Global);
-  await openPreview();
+  await openPreview(uri);
 }
 
 function getWorker(obunzu) {
@@ -97,14 +97,18 @@ function getWorker(obunzu) {
   return worker.client;
 }
 
-async function openPreview() {
-  const editor = vscode.window.activeTextEditor;
+/** 右クリックやアイコンからは、対象のファイルの`uri`が渡る。開いていなければ、エディタで開いてから出す。 */
+async function openPreview(uri) {
+  let editor = vscode.window.activeTextEditor;
+  if (uri?.scheme === 'file' && !(editor && samePath(editor.document.uri.fsPath, uri.fsPath))) {
+    editor = await vscode.window.showTextDocument(uri);
+  }
   if (!editor || editor.document.uri.scheme !== 'file') {
     void vscode.window.showInformationMessage('保存してあるファイルを開いてから、実行してください。');
     return;
   }
   const obunzu = findObunzu();
-  if (!obunzu) return askForObunzu();
+  if (!obunzu) return askForObunzu(editor.document.uri);
   const extensionVersion = context.extension.packageJSON.version;
   if (!versionWarned && obunzu.version && obunzu.version !== extensionVersion) {
     versionWarned = true;

@@ -98,6 +98,17 @@ test('拡張が読む共通のモジュールは、.vsixに写す一覧にある
   assert.deepStrictEqual([...new Set(used)].sort(), [...SHARED].sort());
 });
 
+test('右クリックとアイコンは、Obunzuの「文」と「図」の拡張子にだけ出る', () => {
+  const menus = require('../../vscode/package.json').contributes.menus;
+  assert.deepStrictEqual(Object.keys(menus).sort(), ['editor/context', 'editor/title', 'explorer/context']);
+  const { openDialogFilters } = require('../src/targets');
+  const expected = openDialogFilters().filter((f) => f.name === 'Markdown' || f.name.startsWith('図')).flatMap((f) => f.extensions);
+  for (const items of Object.values(menus)) {
+    const listed = items[0].when.match(/\/\^\\\.\((.*)\)\$\/i/)[1].split('|');
+    assert.deepStrictEqual(listed.sort(), [...expected].sort());
+  }
+});
+
 test('拡張のバージョンは、Obunzuと同じ', () => {
   assert.strictEqual(require('../../vscode/package.json').version, require('../package.json').version);
 });

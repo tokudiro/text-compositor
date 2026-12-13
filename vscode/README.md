@@ -12,6 +12,7 @@ You do not need to install Python or Playwright. The extension uses the Python a
 
 ## Usage
 
+- Besides the icon at the top right of the editor, you can open it from the right-click menu of the editor or the file list (Markdown and diagram files).
 - The preview updates when you save the file.
 - The preview follows the editor when you scroll.
 - Double-click in the preview to jump to the matching line in the editor.
