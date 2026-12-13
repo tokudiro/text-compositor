@@ -122,9 +122,29 @@ class DiagramMixin:
         vega/wavedrom/bytefield）の代替テキスト。Typstが描く図（graphviz/pikchr/cetz/fletcher/timeliney/finite）は、画像でないため、PDFでは使わない。"""
         self._pending_alt = alt
         try:
+            views = self._sysml_split_views(lang, code)
+            if views:   # フェンスのモデルが、ビューを2つ以上宣言するとき（#717）。宣言の順に、すべて描く
+                parts = []
+                for each in views:
+                    self._pending_alt = alt if alt is not None else each.pick   # 図ごとの既定の代替テキストは、ビューの名前
+                    parts.append(self._render_diagram_fence_inner(lang, each, width, height, trim))
+                return "\n\n".join(parts)
             return self._render_diagram_fence_inner(lang, code, width, height, trim)
         finally:
             self._pending_alt = None
+
+    def _sysml_split_views(self, lang, code):
+        """`sysml`フェンスのモデルが、ビューを2つ以上宣言していれば、ビューごとの入力（#717）。そうでなければ、None。
+        PDF（_render_diagram_fence）とHTML（_fenced_html）の、両方の入口が使う。
+        同じ中身は、`sysml`を1回しか呼ばない（ビューの一覧を覚えておく）。"""
+        if lang != 'sysml' or not self.sysml_enabled:
+            return None
+        memo = self.__dict__.setdefault('_sysml_split_memo', {})
+        key = (str(code), getattr(code, 'view', None), getattr(code, 'entry', None), getattr(code, 'pick', None),
+               getattr(code, 'direction', None))
+        if key not in memo:
+            memo[key] = sysml_render.view_codes(self._ensure_sysml_bin(), code)
+        return memo[key]
 
     def _render_diagram_fence_inner(self, lang, code, width, height, trim):
         # 登録簿（plugins/）に載せ替えた図種は、ここから先の振り分けを通さない（#474）

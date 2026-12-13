@@ -23,6 +23,9 @@ class OpenSysmlBackend(Backend):
             return version + f":file={code.entry}:view={code.view}:{sysml_render.files_digest(code.files)}"
         view, direction = sysml_render.fence_options(code)
         version += f":view={view}:direction={direction}"   # 属性は、コードの文字列に含まれないため、ここで足す
+        pick = getattr(code, "pick", None)   # 属性の無いフェンスは、FenceCodeでなく、素の文字列
+        if pick:   # 複数のビューのうち、どれを描くか（#717）。同じモデルでも、ビューごとに別の図にする。無いときは、鍵を変えない
+            version += f":pick={pick}"
         if view is not None:   # 外部のモデルを直したら、描き直す
             version += ":" + sysml_render.files_digest(ctx._sysml_model_files())
         return version
@@ -33,7 +36,8 @@ class OpenSysmlBackend(Backend):
         if entry:
             diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), code.files, view=view, entry=entry)
         elif view is None:
-            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": str(code)}, direction=direction)
+            diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), {"model.sysml": str(code)},
+                                               view=getattr(code, "pick", None), direction=direction)
         else:
             try:
                 diagram = sysml_render.render_text(ctx._ensure_sysml_bin(), ctx._sysml_model_files(),

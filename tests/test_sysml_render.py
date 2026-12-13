@@ -131,3 +131,113 @@ def test_fonts_are_enlarged_only_in_known_classes():
     result = sysml_render.enlarge_fonts(diagram)
     assert "font-size: 22; border-radius" in result and "pin: { style: { font-size: 20 }" in result
     assert "other: { style: { font-size: 9 }" in result and 'n0: "font-size: 14"' in result
+
+
+# --- フェンスのモデルが、ビューを2つ以上宣言するとき（#717） ---
+
+# `line`の順が、宣言の順。一覧の並びが違っても、この順で描く
+TWO_VIEWS = ('[{"category": "view", "name": "P::second", "line": 9}, '
+             '{"category": "view", "name": "P::first", "line": 3}]')
+TWO_VIEWS_MODEL = "package P { view first {} view second {} }"
+
+
+def test_several_views_in_a_fence_are_split_in_declaration_order(monkeypatch):
+    _fake(monkeypatch, listing=TWO_VIEWS)
+    code = sysml_render.fence_code("sysml", TWO_VIEWS_MODEL, "{direction=lr}")
+    each = sysml_render.view_codes("sysml", code)
+    assert [c.pick for c in each] == ["P::first", "P::second"]
+    assert all(str(c) == TWO_VIEWS_MODEL and c.direction == code.direction and c.view is None for c in each)
+
+
+def test_a_fence_without_attributes_is_a_plain_string(monkeypatch):
+    # 属性の無いフェンスは、FenceCodeでなく、素の文字列で渡る
+    _fake(monkeypatch, listing=TWO_VIEWS)
+    assert [c.pick for c in sysml_render.view_codes("sysml", TWO_VIEWS_MODEL)] == ["P::first", "P::second"]
+
+
+@pytest.mark.parametrize("listing", [
+    '[{"category": "view", "name": "P::only", "line": 1}]',   # 1つなら、今までどおり
+    "[]",                                                      # 0個は、描画の側が「ビューが無い」と報告する
+    "not json",                                                # 読めないモデルは、描画の側が、原稿の行つきで報告する
+])
+def test_one_view_none_or_unreadable_model_is_not_split(monkeypatch, listing):
+    _fake(monkeypatch, listing=listing)
+    assert sysml_render.view_codes("sysml", TWO_VIEWS_MODEL) is None
+
+
+def test_other_codes_are_not_split(monkeypatch):
+    calls = _fake(monkeypatch, listing=TWO_VIEWS)
+    external = sysml_render.fence_code("sysml", "", '{view="P::first"}')
+    picked = sysml_render.view_codes("sysml", TWO_VIEWS_MODEL)[0]
+    on_file = sysml_render.file_code("/tmp/m.sysml", TWO_VIEWS_MODEL, files={"m.sysml": TWO_VIEWS_MODEL})
+    calls.clear()   # `picked`を作るために、1回呼んでいる
+    for code in (external, picked, on_file, "", "  \n"):
+        assert sysml_render.view_codes("sysml", code) is None
+    assert calls == []   # どれも、`sysml`を呼ばずに決まる
+
+
+def test_the_sysml_call_is_skipped_unless_the_word_view_appears_twice(monkeypatch):
+    calls = _fake(monkeypatch, listing=TWO_VIEWS)
+    assert sysml_render.view_codes("sysml", "package P { view only {} }") is None
+    assert sysml_render.view_codes("sysml", "package P { private import Views::*; }") is None
+    assert calls == []
+
+
+def test_one_view_of_several_is_rendered_by_name(monkeypatch):
+    calls = _fake(monkeypatch, listing=TWO_VIEWS)
+    sysml_render.render_text("sysml", {"model.sysml": TWO_VIEWS_MODEL}, view="P::second", direction="LR")
+    assert calls[-1][-6:] == ["-render", "P::second", "-render-form", "d2", "-render-direction", "LR"]
+    with pytest.raises(sysml_render.SysmlError, match="no view named"):
+        sysml_render.render_text("sysml", {"model.sysml": TWO_VIEWS_MODEL}, view="P::missing")
+
+
+class _Ctx:
+    _D2_PAD = "8"
+
+    def _ensure_sysml_bin(self):
+        return "sysml"
+
+    def _d2_version(self):
+        return "d2"
+
+
+def test_the_picked_view_is_part_of_the_cache_key(monkeypatch):
+    from text_compositor.plugins.sysml import OpenSysmlBackend
+    monkeypatch.setattr(sysml_render, "binary_version", lambda _: "v")
+    key = lambda code: OpenSysmlBackend().context_version(_Ctx(), code)   # noqa: E731
+    first, second = _fake_views(monkeypatch)
+    assert key(first) != key(second)
+    assert key(TWO_VIEWS_MODEL) == key(sysml_render.FenceCode(TWO_VIEWS_MODEL))   # 選ばないときは、これまでの鍵のまま
+    assert ":pick=" not in key(TWO_VIEWS_MODEL)
+
+
+def _fake_views(monkeypatch):
+    _fake(monkeypatch, listing=TWO_VIEWS)
+    return sysml_render.view_codes("sysml", TWO_VIEWS_MODEL)
+
+
+class _Renderer:
+    """`_sysml_split_views`だけを確かめるための、最小のレンダラー。"""
+    from text_compositor.renderer_diagrams import DiagramMixin as _Mixin
+    sysml_enabled = True
+    _sysml_split_views = _Mixin._sysml_split_views
+
+    def _ensure_sysml_bin(self):
+        return "sysml"
+
+
+def test_the_renderer_asks_sysml_once_per_model(monkeypatch):
+    calls = _fake(monkeypatch, listing=TWO_VIEWS)
+    renderer = _Renderer()
+    assert len(renderer._sysml_split_views("sysml", TWO_VIEWS_MODEL)) == 2
+    assert len(renderer._sysml_split_views("sysml", TWO_VIEWS_MODEL)) == 2
+    assert len(calls) == 1
+
+
+def test_the_renderer_leaves_other_languages_and_disabled_plugins_alone(monkeypatch):
+    calls = _fake(monkeypatch, listing=TWO_VIEWS)
+    renderer = _Renderer()
+    assert renderer._sysml_split_views("d2", TWO_VIEWS_MODEL) is None
+    renderer.sysml_enabled = False
+    assert renderer._sysml_split_views("sysml", TWO_VIEWS_MODEL) is None
+    assert calls == []

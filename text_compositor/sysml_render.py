@@ -19,6 +19,7 @@ _ERROR_RE = re.compile(r"\berror(\[[^\]]*\])?:|\berror\[")
 # フェンスの属性（text-compositorの記法。SysMLの文には、足さない）: `{view="Pkg::name" direction=LR}`
 _ATTR_RE = re.compile(r"""(?<![\w-])(view|direction|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s{}"']+))""")
 DIRECTIONS = ("TB", "LR", "RL", "BT")
+_VIEW_WORD_RE = re.compile(r"\bview\b")
 
 # 図を本文の幅に縮めても読めるように、`sysml`の出すD2（部品名14pt・ポート名10pt）を整える（#674）。
 # 文字を大きくし、部品の間隔を詰める。配置エンジンは既定（dagre）のまま（ELKは、状態遷移図の順が崩れた）。
@@ -68,6 +69,7 @@ class FenceCode(str):
     direction = None
     entry = None   # `.sysml`ファイルを直接描くとき（#700）の、そのファイル名。このとき、filesも持つ
     files = None
+    pick = None    # フェンスのモデルが複数のビューを宣言するとき（#717）、このコードが描く1つのビューの名前
 
 
 def fence_code(lang, code, attrs):
@@ -89,6 +91,34 @@ def file_code(path, text, view=None, files=None):
     result.entry = os.path.basename(path)
     result.files = files if files is not None else folder_files(path, text)
     result.view = view
+    return result
+
+
+def view_codes(sysml_bin, code):
+    """モデルをフェンスに書き、ビューが2つ以上あるとき、ビューごとの描画の入力を、宣言の順に返す（#717）。
+
+    次の場合は、None（今までどおり、1つの図として描く）。
+    - 外部のモデル（`view=`）、`.sysml`ファイル、すでに1つに決めたコード、中身が空
+    - ビューが0〜1個
+    - モデルが読めない。ここでは報告しない。描画の側が、原稿の行つきの診断にするため、報告が1か所で済む
+    """
+    if getattr(code, "view", None) or getattr(code, "entry", None) or getattr(code, "pick", None) or not str(code).strip():
+        return None
+    # `view`という語が2回出なければ、2つのビューは宣言できない。`sysml`を呼ぶ手間（約0.07秒）を、大半のフェンスで省く
+    if len(_VIEW_WORD_RE.findall(str(code))) < 2:
+        return None
+    try:
+        names = list_views(sysml_bin, {"model.sysml": str(code)}, "model.sysml")
+    except SysmlError:
+        return None
+    if len(names) < 2:
+        return None
+    result = []
+    for name in names:
+        each = FenceCode(code)
+        each.direction = getattr(code, "direction", None)
+        each.pick = name
+        result.append(each)
     return result
 
 
