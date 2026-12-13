@@ -131,7 +131,7 @@ No Typst compiler binary is bundled; it's obtained from the `typst` package (PyP
 
 ### Keeping up to date
 
-Security and bug fixes ship as new releases. There is no automatic update, so use the latest release: `pipx upgrade text-compositor` (or `pip install -U text-compositor`). For the [Obunzu Markdown Viewer](../viewer/README.md), download the latest ZIP from the [Releases page](https://github.com/tokudiro/text-compositor/releases/latest). The Viewer bundles its own Python, so a new ZIP also updates that Python and the other bundled parts. A guide to using Obunzu (in Japanese) is in [doc/obunzu-guide/](obunzu-guide/); its PDF is attached to each release.
+Security and bug fixes ship as new releases. There is no automatic update, so use the latest release: `pipx upgrade text-compositor` (or `pip install -U text-compositor`).
 
 ## Usage
 
@@ -256,14 +256,7 @@ A workspace must define exactly one view per fence — `structurizr-cli` has no 
 
 ## Obunzu Markdown Viewer
 
-This repository also contains **Obunzu Markdown Viewer** (Obunzu for short), a lightweight, read-only viewer for Markdown and diagrams. It is built on the same conversion engine as text-compositor.
-
-- Opens Markdown files and standalone diagram files (Mermaid, PlantUML, D2, Graphviz, Vega-Lite, SVG and more) in its own window, and shows them as pictures.
-- Updates the view when you save the file, so you can write in your own editor and check the result in Obunzu. When a conversion fails, it shows which line of the source went wrong.
-- Comes as a portable ZIP for Windows (64-bit). Python and the diagram tools are bundled, so there is nothing to install first. Download it from the [Releases page](https://github.com/tokudiro/text-compositor/releases/latest).
-- Does not edit documents and does not produce a PDF. Use text-compositor when you need a PDF.
-
-See [viewer/README.md](../viewer/README.md) for developers, and the [Obunzu guide](obunzu-guide/) (in Japanese) for users.
+For the read-only viewer for Markdown and diagrams, see [Obunzu](obunzu.md).
 
 ## How it differs from other tools
 

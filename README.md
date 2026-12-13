@@ -4,59 +4,65 @@
 
 ## 日本語
 
-図入りのMarkdownを1冊のPDFにするtext-compositorと、すばやく見る閲覧ビューアObunzuです。
+このリポジトリには、2つのツールがあります。
 
-### 特徴
+### text-compositor: 図入りのMarkdownをPDFにする
 
-- **図入りのMarkdownを、1冊のPDFに**: Mermaid・PlantUML・D2・Graphviz・SysML v2などの図を、混ぜて書けます。
-- **環境構築が要らない**: 必要なツールは自動で取得します。Mermaidなど、ブラウザで描く図だけは準備が要ります。
-- **同じ入力から、同じPDF**
-- **PDFを作らずに、すぐ見る**: Windows用の[Obunzu](https://github.com/tokudiro/text-compositor/blob/master/viewer/README-ja.md)は、Pythonが要りません。`.sysml`などの図のファイルも開けます（画面は日本語のみ）。
-- **VS Codeでも同じ表示**: Obunzuの設定画面から、[拡張](https://github.com/tokudiro/text-compositor/blob/master/vscode/README-ja.md)を入れられます。
-- **図に注釈**: SVGの図形や文字を重ねて、注目してほしい所を示せます。
-- **SysMLの図をGitHubで表示**: `--github`で、図をMermaidにしたMarkdownを書き出します。
-
-### 始め方
-
-- **見るだけ**: [Releases](https://github.com/tokudiro/text-compositor/releases/latest)からObunzuのZIPを取得して、展開します。
-- **PDFを作る**（Python 3.12以上）:
+- Mermaid・PlantUML・D2・Graphviz・SysML v2などの図を、1つの原稿に混ぜて書けます。
+- 必要なツールは自動で取得します。Mermaidなど、ブラウザで描く図だけは準備が要ります。
+- 同じ入力から、同じPDFができます。
+- 図の上に、SVGの注釈を重ねられます。
 
 ```bash
 pipx install text-compositor
 text-compositor design.md
 ```
 
-WindowsのMicrosoft Store版Pythonは使えません。[python.org](https://www.python.org/downloads/)版を使ってください。
+Python 3.12以上が必要です。WindowsのMicrosoft Store版Pythonは使えないため、[python.org](https://www.python.org/downloads/)版を使ってください。
 
-**[詳しい説明を読む](https://github.com/tokudiro/text-compositor/blob/master/doc/guide-ja.md)**
+**[text-compositorの詳しい説明](https://github.com/tokudiro/text-compositor/blob/master/doc/guide-ja.md)**
+
+### Obunzu: Markdownと図を、すぐ見る
+
+- Windows用の閲覧専用ビューアです。Pythonのインストールは要りません。
+- Markdownと、`.sysml`などの図のファイルを開けます。保存すると、表示が更新されます。
+- VS Codeの拡張でも、同じ表示ができます。
+- 画面は日本語のみです。
+
+[ZIPをダウンロード](https://github.com/tokudiro/text-compositor/releases/latest)して、展開します。
+
+**[Obunzuの詳しい説明](https://github.com/tokudiro/text-compositor/blob/master/doc/obunzu-ja.md)**
 
 ## English
 
-text-compositor turns Markdown with diagrams into one PDF. Obunzu is a viewer for reading it quickly.
+This repository has two tools.
 
-### Features
+### text-compositor: Markdown with diagrams to PDF
 
-- **Markdown with diagrams into one PDF**: mix Mermaid, PlantUML, D2, Graphviz, SysML v2 and more.
-- **No toolchain setup**: tools are fetched automatically. Only browser-drawn diagrams such as Mermaid need a setup step.
-- **Same input, same PDF**
-- **View without building a PDF**: [Obunzu](https://github.com/tokudiro/text-compositor/blob/master/viewer/README.md), a viewer for Windows, needs no Python and also opens diagram files such as `.sysml` (the UI is currently Japanese only).
-- **The same preview in VS Code**: install the [extension](https://github.com/tokudiro/text-compositor/blob/master/vscode/README.md) from Obunzu's settings.
-- **Annotations**: lay SVG shapes and text over a diagram.
-- **SysML diagrams on GitHub**: `--github` writes Markdown with them converted to Mermaid.
-
-### Getting started
-
-- **Just viewing**: download the Obunzu ZIP from [Releases](https://github.com/tokudiro/text-compositor/releases/latest) and extract it.
-- **Building a PDF** (Python 3.12+):
+- Mix Mermaid, PlantUML, D2, Graphviz, SysML v2 and more in one source.
+- Tools are fetched automatically. Only browser-drawn diagrams such as Mermaid need a setup step.
+- The same input gives the same PDF.
+- Lay SVG annotations over a diagram.
 
 ```bash
 pipx install text-compositor
 text-compositor design.md
 ```
 
-The Microsoft Store version of Python on Windows is not supported; use the one from [python.org](https://www.python.org/downloads/).
+Requires Python 3.12+. The Microsoft Store version of Python on Windows is not supported; use the one from [python.org](https://www.python.org/downloads/).
 
-**[Read the full guide](https://github.com/tokudiro/text-compositor/blob/master/doc/guide.md)**
+**[More about text-compositor](https://github.com/tokudiro/text-compositor/blob/master/doc/guide.md)**
+
+### Obunzu: view Markdown and diagrams
+
+- A read-only viewer for Windows. No Python installation needed.
+- Opens Markdown and diagram files such as `.sysml`, and updates when you save.
+- A VS Code extension shows the same preview.
+- The UI is currently Japanese only.
+
+[Download the ZIP](https://github.com/tokudiro/text-compositor/releases/latest) and extract it.
+
+**[More about Obunzu](https://github.com/tokudiro/text-compositor/blob/master/doc/obunzu.md)**
 
 ## License / ライセンス
 

@@ -131,7 +131,7 @@ Typstコンパイラ本体はバイナリを同梱せず、上記の `pip instal
 
 ### 最新版を使う
 
-セキュリティ修正やバグ修正は、新しい版として出します。自動更新はないため、最新版を使ってください。pipの場合は、`pipx upgrade text-compositor`（または`pip install -U text-compositor`）です。[Obunzu Markdown Viewer](../viewer/README-ja.md)は、[Releasesのページ](https://github.com/tokudiro/text-compositor/releases/latest)から、最新のZIPを取得します。Viewerは、Pythonを同梱しているため、新しいZIPで、そのPythonと、ほかの同梱物も更新されます。Obunzuの使い方は、[Obunzu使い方ガイド](obunzu-guide/)（Releasesに、PDFを添付しています）を参照してください。
+セキュリティ修正やバグ修正は、新しい版として出します。自動更新はないため、最新版を使ってください。pipの場合は、`pipx upgrade text-compositor`（または`pip install -U text-compositor`）です。
 
 ## 使い方
 
@@ -256,14 +256,7 @@ Mermaid/PlantUML/D2と異なり、`plugins.structurizr`は既定`false`です。
 
 ## Obunzu Markdown Viewer
 
-このリポジトリには、**Obunzu Markdown Viewer**（略称はObunzu）も入っています。Markdownと図を表示する、軽量な、閲覧専用のViewerです。text-compositorと、同じ変換の仕組みの上に作っています。
-
-- Markdownのファイルと、図の単体ファイル（Mermaid・PlantUML・D2・Graphviz・Vega-Lite・SVGなど）を、専用のウィンドウで開き、絵にして表示します。
-- ファイルを保存すると、表示が更新されます。お使いのエディタで書きながら、Obunzuで見た目を確かめられます。変換に失敗したときは、原稿の何行目で問題が起きたかを示します。
-- Windows（64ビット）向けの、ポータブルなZIPで配布します。Pythonと図のツールを同梱しているため、先にインストールするものはありません。[Releasesのページ](https://github.com/tokudiro/text-compositor/releases/latest)から、ダウンロードしてください。
-- 文書の編集と、PDFの出力は、できません。PDFが必要なときは、text-compositorを使ってください。
-
-開発する人向けの情報は[viewer/README-ja.md](../viewer/README-ja.md)に、使う人向けの説明は[Obunzuの説明書](obunzu-guide/)にあります。
+Markdownと図をすばやく見る閲覧専用のViewerは、[Obunzuの説明](obunzu-ja.md)を参照してください。
 
 ## ほかのツールとの違い
 
