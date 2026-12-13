@@ -17,7 +17,7 @@
 | R7 | `diagraph`が、Graphvizの一部の記法（`shape=record`・`Mrecord`・図全体の`label`・HTMLラベルのはみ出し）を、描けない。PDFも、Obunzuも、同じ | 高 | 低 | `record`と、図全体の`label`は、警告する。使い方は、`doc/usage/08_diagrams.md`に書いた | ADR-1 |
 | R8 | CIで、ElectronのGUIの起動・展開した配布物・各図の実際の描画を、確認していない。クリーンなWindowsでの確認は、1台・1版（v0.3.8）で、Mermaidの表示だけが記録に残る | 中 | 中 | 手元で、`check-dist.js`と`check-*.js`を実行する。クリーンな環境で問題が出たら、報告を受けて直す。Windows Sandboxでの確認を、検討している（[#552](https://github.com/tokudiro/text-compositor/issues/552)） | 7.3、Q2 |
 | R9 | 図表ツールを足すたびに、手で同期する場所が、多い（9つのファイル）。ツールを足すほど、収拾がつかなくなる | 高 | 中 | `renderer_options.py`の表（#488）で、設定の部分は、1行になった。描画本体を、1か所に集める設計を、段階的に進める（[#474](https://github.com/tokudiro/text-compositor/issues/474)） | Q4、S4、D1 |
-| R10 | Adoptiumが、Temurin 21.0.13+9のWindows ARM向けJREを、配布していない | 中 | 低 | `deps.py`の`TEMURIN_JRE_RELEASE_OVERRIDES`で、ARMだけ、21.0.12.1+1のままにする。ARM向けが出たら、この例外を外す。`check-pins.py`は、この例外を報告しない | 8.6 |
+| R10 | Adoptiumが、Temurin 21.0.13.1+2のWindows ARM向けJREを、配布していない | 中 | 低 | `deps.py`の`TEMURIN_JRE_RELEASE_OVERRIDES`で、ARMだけ、21.0.12.1+1のままにする。ARM向けが出たら、この例外を外す。`check-pins.py`は、この例外を報告しない | 8.6 |
 
 <!-- pagebreak -->
 
