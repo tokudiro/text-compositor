@@ -207,8 +207,8 @@ def test_cli_without_lang_keeps_the_default(capsys):
 # -- 英語だけだった文を、日本語でも出す（#722） --------------------------------------------
 
 # 文を、すべて`i18n.t`で出すようにしたモジュール。段階的に増やす（#722）
-TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py")
-_DIAGNOSTIC_CALLS = {"_error", "_warn", "_hint", "_log_info", "_log_verbose", "_log_success",
+TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py", "renderer_diagrams.py")
+_DIAGNOSTIC_CALLS = {"_error", "_warn", "_hint", "_log_info", "_log_verbose", "_log_success", "_error_here", "_warn_here",
                      "error", "warning", "hint", "info", "emit"}
 
 
@@ -239,7 +239,7 @@ def test_translated_modules_write_no_message_outside_the_catalog(name):
         called = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
         if called not in _DIAGNOSTIC_CALLS:
             continue
-        if isinstance(func, ast.Attribute) and not (isinstance(func.value, ast.Name) and func.value.id == "diagnostics"):
+        if isinstance(func, ast.Attribute) and not (isinstance(func.value, ast.Name) and func.value.id in ("diagnostics", "self")):
             continue
         text = _literal_text(node.args[0])
         if text is not None and re.search(r"[A-Za-z぀-ヿ一-鿿]", text):
@@ -263,3 +263,19 @@ def test_the_cli_progress_follows_the_language(tmp_path, capsys, monkeypatch):
     with i18n.use("en"):
         build._clean_one("text-compositor.config.yaml", include_cache=False)
     assert "Cleaned 0 item(s)" in capsys.readouterr().out
+
+
+def test_a_math_failure_is_not_called_a_diagram(capsys):
+    from text_compositor.renderer import TypstRenderer
+    from text_compositor import diagnostics
+    renderer = TypstRenderer.__new__(TypstRenderer)
+    renderer.current_file = "doc.md"
+    with diagnostics.collect() as sink:
+        renderer._diagram_error("Math", "boom", 3)
+        renderer._diagram_error("Graphviz", "boom", 4)
+        with i18n.use("en"):
+            renderer._diagram_error("Math", "boom", 5)
+    assert [d.message for d in sink.errors] == [
+        "数式を描画できませんでした", "Graphvizの図を描画できませんでした", "Math diagram failed to render"]
+    renderer._diagram_error("Math", "boom", 3)
+    assert "[Error] 数式の描画に失敗しました（doc.md）:\nboom" in capsys.readouterr().out

@@ -354,7 +354,7 @@ def test_a_file_whose_fences_declare_no_view_gets_a_warning(monkeypatch):
     warnings = []
     monkeypatch.setattr("text_compositor.renderer_diagrams.diagnostics.warning", lambda message, **kw: warnings.append(message))
     _Renderer()._sysml_set_groups(DOC_TWO_FENCES)
-    assert len(warnings) == 1 and "no view" in warnings[0]
+    assert len(warnings) == 1 and "ビューを宣言していない" in warnings[0]
 
 
 def test_same_named_packages_of_two_fences_are_stacked_as_one(monkeypatch):

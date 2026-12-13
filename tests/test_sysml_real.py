@@ -159,4 +159,4 @@ def test_an_error_in_a_merged_fence_is_reported_at_its_own_line(tools, tmp_path,
 def test_fences_without_any_view_give_a_warning_and_no_figure(tools, tmp_path, monkeypatch):
     result, alts = _html(tmp_path, monkeypatch, tools, "```sysml\npackage A { part def X; }\n```\n\n```sysml\npackage B { part def Y; }\n```\n")
     assert result.ok and alts == []
-    assert any("declare no view" in d.message for d in result.diagnostics if d.severity == "warning")
+    assert any("ビューを宣言していない" in d.message for d in result.diagnostics if d.severity == "warning")

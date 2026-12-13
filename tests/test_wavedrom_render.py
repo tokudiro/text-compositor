@@ -98,14 +98,14 @@ class TestRenderWithFakePage:
         result, _ = convert_html(tmp_path, "# T\n\n```wavedrom\n{}\n```\n")
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "WaveDrom diagram failed to render" and error.line == 3
+        assert error.message == "WaveDromの図を描画できませんでした" and error.line == 3
         assert "'signal' array" in error.detail
         assert fake_page.calls == []
 
     def test_broken_json_is_an_error_with_the_fence_line(self, tmp_path, fake_page):
         result, _ = convert_html(tmp_path, "# T\n\n```wavedrom\n{oops\n```\n")
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "WaveDrom diagram failed to render" and "Invalid JSON" in error.detail
+        assert error.message == "WaveDromの図を描画できませんでした" and "Invalid JSON" in error.detail
 
     def test_a_rendering_failure_drops_the_internal_prefix_and_stack(self, tmp_path, monkeypatch):
         page = FakeWaveDromPage(error=RuntimeError("Page.evaluate: Error: WaveDrom could not draw this spec.\n    at eval (<anonymous>:1:1)"))

@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from text_compositor import graphviz_render
+from text_compositor import graphviz_render, i18n
 from text_compositor.deps import find_system_browser
 from text_compositor.renderer import TypstRenderer
 import subprocess
@@ -425,7 +425,7 @@ class TestFences:
         result, _ = convert(tmp_path, "a\n\n```dot\ngraph {\n a -- b --\n}\n```\n")
         assert not result.ok
         error = result.errors[0]
-        assert error.message == "Graphviz diagram failed to render"
+        assert error.message == "Graphvizの図を描画できませんでした"
         assert error.line == 5 and "syntax error in line 2" in error.detail
 
     def test_a_graphviz_error_without_a_dot_line_points_at_the_fence(self, tmp_path, graphviz_host):
@@ -505,7 +505,7 @@ class TestGraphvizReal:
         result, _ = convert(tmp_path, "a\n\n```dot\ngraph { a -- b -- }\n```\n")
         assert not result.ok
         error = result.errors[0]
-        assert error.message == "Graphviz diagram failed to render"
+        assert error.message == "Graphvizの図を描画できませんでした"
         assert error.line == 4 and "syntax error in line 1" in error.detail
 
     def test_the_dot_is_passed_as_data_so_typst_and_quote_characters_are_harmless(self, tmp_path):
@@ -750,7 +750,7 @@ class TestDiagramFailures:
         result, _ = convert(tmp_path, "# T\n\n本文。\n\n```d2\nx -> \n```\n", plugins={"mermaid": False, "plantuml": False, "d2": True})
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "d2 diagram failed to render"
+        assert error.message == "d2の図を描画できませんでした"
         assert error.line == 5 and error.file.endswith("doc.md")
         assert "syntax error at line 1" in error.detail
 
@@ -763,14 +763,17 @@ class TestDiagramFailures:
         result, _ = convert(tmp_path, "```mermaid\ngraph TD\n  A --> \n```\n", plugins={"mermaid": True, "plantuml": False, "d2": False})
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "mermaid diagram failed to render" and error.line == 1
+        assert error.message == "mermaidの図を描画できませんでした" and error.line == 1
         assert "Parse error on line 3" in error.detail and "Parser.parse" not in error.detail
 
-    def test_the_cli_text_keeps_the_previous_wording(self, tmp_path, monkeypatch, capsys):
+    def test_the_cli_text_keeps_the_previous_wording_in_english(self, tmp_path, monkeypatch, capsys):
         renderer = TypstRenderer.__new__(TypstRenderer)
         renderer.current_file = "doc.md"
-        renderer._diagram_error("d2", "boom\n", None)
+        with i18n.use("en"):
+            renderer._diagram_error("d2", "boom\n", None)
         assert "[Error] d2 rendering failed for doc.md:\nboom" in capsys.readouterr().out
+        renderer._diagram_error("d2", "boom\n", None)
+        assert "[Error] d2の描画に失敗しました（doc.md）:\nboom" in capsys.readouterr().out
 
 
 def _has_browser():

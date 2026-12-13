@@ -78,7 +78,7 @@ class TestHtmlOutput:
         result, _ = _html(tmp_path, 'a\n\n```pikchr\nbox "ok"\nbox "unterminated\n```\n')
         assert not result.ok
         error = result.errors[0]
-        assert error.message == "Pikchr diagram failed to render"
+        assert error.message == "Pikchrの図を描画できませんでした"
         assert error.line == 5 and "unrecognized token" in error.detail
 
     def test_a_syntax_error_in_a_source_file_is_reported_at_the_line_of_the_file(self, tmp_path):
@@ -123,7 +123,7 @@ class TestPdfCode:
             with pytest.raises(SystemExit):
                 renderer.render('a\n\n```pikchr\nbox "ok"\nbox "unterminated\n```\n', filepath="doc.md")
         errors = sink.errors
-        assert errors and errors[0].message == "Pikchr diagram failed to render"
+        assert errors and errors[0].message == "Pikchrの図を描画できませんでした"
         assert errors[0].line == 5 and "unrecognized token" in errors[0].detail
 
     def test_the_plugin_setting_leaves_a_plain_code_block(self):
