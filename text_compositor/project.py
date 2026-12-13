@@ -2,7 +2,7 @@
 import os
 import time
 from text_compositor.changes import _is_up_to_date
-from text_compositor.chapters import ChapterDefaults, _chapter_code_block_style, _expand_chapters, _parse_chapter_entry, _parse_csv_header, _render_aggregate_chapter, _render_markdown_chapter, _render_section_heading
+from text_compositor.chapters import ChapterDefaults, _chapter_code_block_style, _expand_chapters, _parse_chapter_entry, _parse_csv_header, _render_aggregate_chapter, _render_markdown_chapter, _render_section_heading, parse_pagebreak_before
 from text_compositor.code_block_style import parse_code_block
 from text_compositor.compiler import _compile_and_cleanup
 from text_compositor.config import _load_project_config, _resolve_line_mapping, _resolve_project_dirs, _resolve_variables, find_config_in_cwd
@@ -90,7 +90,8 @@ def _build_project(tool_dir, repo_root, font_dir, project_dir, config, chapters,
         landscape=global_landscape, paper=global_paper, header=effective_global_header, footer=global_footer,
         paginate=global_paginate, background=global_background, logo=global_logo,
         table_header=global_table_header, heading_offset=0,
-        code_block=parse_code_block(config.get("document", {}).get("code_block"), "document"))
+        code_block=parse_code_block(config.get("document", {}).get("code_block"), "document"),
+        pagebreak_before=parse_pagebreak_before(config.get("document", {}).get("pagebreak_before"), "document"))
     entries = _expand_chapters(chapters, root_defaults, project_dir, typst_root)
 
     # PlantUML/Structurizrの図を、通常の描画ループより前にまとめて1回のJVM起動で描画しておく
@@ -127,6 +128,9 @@ def _build_project(tool_dir, repo_root, font_dir, project_dir, config, chapters,
             ch_file, ch_dict, ch_type = _parse_chapter_entry(ch)
             _log_verbose(f"Processing chapter ({ch_type}): {ch_file}")
             renderer.code_block_style = _chapter_code_block_style(d, ch_dict, ch_file)   # 章ごと（#511）
+            # その前で改ページする見出しレベル（#629）。章の指定 ＞ section ＞ document: の順（空のリストは、打ち消し）
+            renderer.pagebreak_before = (parse_pagebreak_before(ch_dict["pagebreak_before"], f"chapter {ch_file!r}")
+                                         if "pagebreak_before" in ch_dict else d.pagebreak_before)
             # 章の既定値（d）は、section配下ならsectionの指定で上書き済みの値。最上位の章では
             # 従来どおりdocument.*の実効値そのもの。
             if ch_type == "aggregate":

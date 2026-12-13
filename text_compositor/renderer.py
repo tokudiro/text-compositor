@@ -154,6 +154,10 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
         # 見出しレベルのオフセット（#68）。section配下の章で、Markdown本来のH1をH2以下へずらし、
         # sectionの章見出し（H1）の配下に入れるために使う。章ごとに_render_markdown_chapterが設定する。
         self.heading_offset = 0
+        # その前で改ページする見出しレベル（#629。PDF上のレベル。heading_offset適用後）。章ごとに、project.pyが設定する。
+        self.pagebreak_before = ()
+        # 導入の段落を、図と同じページへ送るstickyのブロックを、開いている間はTrue（#629）。
+        self._sticky_paragraph_open = False
         # variables: {{KEY}}プレースホルダの置換表（#72）。Noneなら置換機構自体を無効にし、
         # 本文中の{{...}}には一切触れない（configに`variables:`が無い既存プロジェクトの互換性維持）。
         self.variables = variables

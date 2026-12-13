@@ -212,5 +212,6 @@ chapters:
 - **見出し**: section の見出しはH1、配下の章の見出しは既定で1段下がります（Markdown内のH1がH2、H2がH3）。`heading_offset` で段数を変えられます（0〜5の整数）。目次（`document.toc: true`）は、見出しレベルに応じて「section → 章 → 節」と階層化されます。
 - **設定の継承**: section には `header`/`footer`/`paginate`/`landscape`/`paper_size`/`background`/`logo`/`table_header`/`code_block` を指定でき、配下の全章に適用されます。優先順位は「章（`file:`）の指定 ＞ front-matter ＞ section ＞ `document:`」です。section の設定はその section の中だけに効き、次の section や、section の外の章には引き継がれません。
 - **`heading_offset` は章にも指定できます**: `- file: "a.md"` に `heading_offset: 1` を書くと、section なしでも、その章の見出しだけを下げられます。section 配下の章に書くと、section の値より優先されます。
+- **`pagebreak_before` も、章と section に指定できます**: 「その前で改ページする見出しレベル」を、章（`file:`）や section ごとに上書きできます（`[]` で、その章だけ打ち消し）。優先順位は「章 ＞ section ＞ `document:`」です（[#629](https://github.com/tokudiro/text-compositor/issues/629)。詳しくは「document: 文書全体の設定」の章）。
 - **制約**: section の入れ子はできません（目次は2階層までです）。`section:` と `file:`/`aggregate:` を同じ要素には書けません。設定に誤りがあると、ビルドの最初にエラーで止まります。
 - **`document.cover: replace`/`none` との関係**: 先頭の章のタイトルを表紙に置き換える（または落とす）動作は、先頭の要素が section の場合は行いません。section の見出しが先頭に出力され、配下の最初の章のタイトルもそのまま残ります。

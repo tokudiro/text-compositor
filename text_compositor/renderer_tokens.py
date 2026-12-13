@@ -165,14 +165,25 @@ class TokenMixin:
             if t.type == 'heading_open':
                 self._emit_srcmap(result, t)
                 level = int(t.tag[1:]) + self.heading_offset
+                if level in self.pagebreak_before:
+                    # weak: すでにページの先頭なら、空のページを作らない（直前の改ページ・章の区切りと重なっても、1回だけ）
+                    result.append('#pagebreak(weak: true)\n')
                 result.append('=' * level + ' ')
             elif t.type == 'heading_close':
                 result.append('\n\n')
             elif t.type == 'paragraph_open':
                 self._emit_srcmap(result, t)
+                if self._is_lead_in_to_figure(tokens, i):
+                    # 見出し→導入の1段落→図、の並び（#629）。見出しだけでなく導入の段落も、図と同じページへ送る
+                    # （見出しのstickyは、直後の1ブロックにしか効かないため、段落だけがページ末尾に残り、図が次のページへ行く）。
+                    result.append('#block(sticky: true)[')
+                    self._sticky_paragraph_open = True
             elif t.type == 'paragraph_close':
+                if self._sticky_paragraph_open:
+                    self._sticky_paragraph_open = False
+                    result.append(']\n\n')
                 # 【修正】タイトなリスト内の暗黙段落(hidden)で空行を出さない（loose化防止）
-                if not t.hidden:
+                elif not t.hidden:
                     result.append('\n\n')
             elif t.type == 'blockquote_open':
                 self._emit_srcmap(result, t)
@@ -280,6 +291,24 @@ class TokenMixin:
                 result.append('\n  ')
             i += 1
         return "".join(result)
+
+    # 導入の段落が、直後の図と同じページに載るべき「図」のフェンス（#629）。図種の一覧は、render_tokensのフェンス分岐と同じ
+    FIGURE_FENCE_LANGS = frozenset((
+        'mermaid', 'plantuml', 'dot', 'graphviz', 'svg', 'd2', 'structurizr', 'pikchr', 'flowchart', 'cetz', 'fletcher',
+        'timeliney', 'finite', 'vega-lite', 'vega', 'wavedrom', 'bytefield', 'bizmodel', 'sysml'))
+
+    def _is_lead_in_to_figure(self, tokens, i):
+        """tokens[i]（paragraph_open）が、「見出しの直後の1段落で、その次が図のフェンス」かを返す（#629）。
+        対象を、この並びだけに絞る理由は、他の段落の組版（ページの切れ目）を変えないため。"""
+        if i < 1 or i + 3 >= len(tokens) or tokens[i - 1].type != 'heading_close':
+            return False
+        if tokens[i + 1].type != 'inline' or tokens[i + 2].type != 'paragraph_close':
+            return False
+        nxt = tokens[i + 3]
+        if nxt.type != 'fence':
+            return False
+        parts = nxt.info.strip().split(None, 1)
+        return bool(parts) and parts[0] in self.FIGURE_FENCE_LANGS
 
     def _line_of(self, t):
         """トークンtの、原稿での行番号（1始まり）。インライントークンは行を持たないため、直近のブロックの
