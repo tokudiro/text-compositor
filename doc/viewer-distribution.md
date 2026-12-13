@@ -9,7 +9,7 @@ Pythonをインストールしていない環境でも動く、Obunzu（Viewer�
 - コード署名は、していない。そのため、Windowsの「SmartScreen」が、初回の起動で、警告を出す可能性がある（推測）。署名は、必要が出たときに、別に検討する。
 
 ```text
-Obunzu-Markdown-Viewer-0.4.8-win-x64/
+Obunzu-Markdown-Viewer-0.4.9-win-x64/
   obunzu-markdown-viewer.exe                 Electronのアプリ（アイコン・バージョン情報つき）
   resources/app.asar         Viewerのコード（src/・assets/）
   python-embed/              組込版Python（python.orgのembeddable package）
@@ -205,12 +205,14 @@ text-compositor本体のテスト（`test.yml`）とは、別のワークフロ�
 
 ### リリースの手順（通常）
 
-1. 版を上げる。次の**8か所**を、同じ値にする（旧版の数字は、`git grep`で探す。`pyproject.toml`と`viewer/package.json`・`viewer/package-lock.json`の一致は、`tests/test_viewer_version.py`が確認する）。
+1. 版を上げる。次の**10か所**を、同じ値にする（旧版の数字は、`git grep`で探す。`pyproject.toml`と`viewer/package.json`・`viewer/package-lock.json`の一致は、`tests/test_viewer_version.py`が確認する）。
    - `pyproject.toml`
    - `viewer/package.json`、`viewer/package-lock.json`（2か所）
    - `text_compositor/worker.py`（先頭の説明にある、起動時のイベントの例）
    - `doc/spec.md`（起動時のイベント）、`doc/usage/13_python_api.md`（同じイベント）
    - `doc/viewer-distribution.md`（配布物のフォルダ名の例）、`doc/obunzu-guide/01_about.md`（説明書が基準にした版）
+   - `vscode/package.json`（VS Codeの拡張。`viewer/test/vscode-extension.test.js`が、一致を確認する）
+   - `sample/arc42-text-compositor/`（対象の版を書いている4ファイル）
 
    版上げだけのPRでも、`viewer/package.json`を触るため、Viewerのワークフローは動く。一方、`test.yml`は動かない（`development.md`）。ローカルで`pytest`を実行する。
 2. 事前に、Actionsの「Viewer release」を、手動で実行する（`gh workflow run "Viewer release" --ref master`）。テストと、配布物のビルドが通り、成果物（`obunzu-markdown-viewer-win-x64`）として、ZIPを取得できる。Releaseは、作られない。
