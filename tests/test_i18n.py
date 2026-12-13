@@ -207,8 +207,8 @@ def test_cli_without_lang_keeps_the_default(capsys):
 # -- 英語だけだった文を、日本語でも出す（#722） --------------------------------------------
 
 # 文を、すべて`i18n.t`で出すようにしたモジュール。段階的に増やす（#722）
-TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py")
-_DIAGNOSTIC_CALLS = {"_error", "_warn", "_hint", "_log_info", "_log_verbose", "_log_success",
+TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py", "renderer_diagrams.py")
+_DIAGNOSTIC_CALLS = {"_error", "_warn", "_hint", "_log_info", "_log_verbose", "_log_success", "_error_here", "_warn_here",
                      "error", "warning", "hint", "info", "emit"}
 
 
@@ -239,7 +239,7 @@ def test_translated_modules_write_no_message_outside_the_catalog(name):
         called = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
         if called not in _DIAGNOSTIC_CALLS:
             continue
-        if isinstance(func, ast.Attribute) and not (isinstance(func.value, ast.Name) and func.value.id == "diagnostics"):
+        if isinstance(func, ast.Attribute) and not (isinstance(func.value, ast.Name) and func.value.id in ("diagnostics", "self")):
             continue
         text = _literal_text(node.args[0])
         if text is not None and re.search(r"[A-Za-z぀-ヿ一-鿿]", text):

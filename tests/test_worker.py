@@ -647,7 +647,7 @@ class TestHostMermaid:
         responses, _ = self._drive(tmp_path, monkeypatch, on_event)
         assert responses[0]["ok"] is False
         error = [d for d in responses[0]["diagnostics"] if d["severity"] == "error"][0]
-        assert error["message"] == "mermaid diagram failed to render"
+        assert error["message"] == "mermaidの図を描画できませんでした"
         assert error["line"] == 5 and "Parse error on line 3" in error["detail"]
 
     def test_lines_that_are_not_the_awaited_reply_are_ignored(self, tmp_path, monkeypatch):
@@ -717,7 +717,7 @@ class TestHostVega:
         responses, _ = self._drive(tmp_path, monkeypatch, on_event, doc=self.FENCE_DOC)
         assert responses[0]["ok"] is False
         error = [d for d in responses[0]["diagnostics"] if d["severity"] == "error"][0]
-        assert error["message"] == "Vega-Lite diagram failed to render" and error["line"] == 3
+        assert error["message"] == "Vega-Liteの図を描画できませんでした" and error["line"] == 3
         assert error["detail"] == "Unrecognized function: nosuchfn"
 
     def test_an_external_reference_never_reaches_the_host(self, tmp_path, monkeypatch):
@@ -770,7 +770,7 @@ class TestHostWaveDrom:
         responses, _ = self._drive(tmp_path, monkeypatch, on_event, doc=self.FENCE_DOC)
         assert responses[0]["ok"] is False
         error = [d for d in responses[0]["diagnostics"] if d["severity"] == "error"][0]
-        assert error["message"] == "WaveDrom diagram failed to render" and error["line"] == 3
+        assert error["message"] == "WaveDromの図を描画できませんでした" and error["line"] == 3
         assert error["detail"] == "WaveDrom could not draw this spec."
 
     def test_a_spec_that_cannot_be_drawn_never_reaches_the_host(self, tmp_path, monkeypatch):
@@ -820,7 +820,7 @@ class TestHostBytefield:
         responses, _ = self._drive(tmp_path, monkeypatch, on_event, doc=self.FENCE_DOC)
         assert responses[0]["ok"] is False
         error = [d for d in responses[0]["diagnostics"] if d["severity"] == "error"][0]
-        assert error["message"] == "Bytefield diagram failed to render" and error["line"] == 3
+        assert error["message"] == "Bytefieldの図を描画できませんでした" and error["line"] == 3
         assert error["detail"] == "Could not resolve symbol: foo [at line 1, column 2]"
 
     def test_an_empty_source_never_reaches_the_host(self, tmp_path, monkeypatch):

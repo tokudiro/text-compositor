@@ -153,7 +153,7 @@ $$ (eq-frac)
         assert not res_single.ok
         assert len(res_single.errors) == 1
         assert res_single.errors[0].line == 3
-        assert "Math diagram failed to render" in res_single.errors[0].message
+        assert "Mathの図を描画できませんでした" in res_single.errors[0].message
 
         # 複数行の$$...$$ブロック（行1は$$、中身は行2）のエラー行番号が2になること
         md_multi = tmp_path / "bad_multi.md"

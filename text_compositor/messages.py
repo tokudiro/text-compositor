@@ -327,4 +327,136 @@ MESSAGES = {
         "ja": "--keep-temp: 中間ファイルを残します（{typ}、{template}）",
         "en": "--keep-temp: keeping intermediate files ({typ}, {template})",
     },
+
+    # -- 図の描画（renderer_diagrams.py）（#722）。ツールの出力そのものは、原文のまま --------------
+    "diagram.failed": {
+        "ja": "{tool}の図を描画できませんでした",
+        "en": "{tool} diagram failed to render",
+    },
+    "diagram.failed_cli": {
+        "ja": "{tool}の描画に失敗しました（{file}）:\n{output}",
+        "en": "{tool} rendering failed for {file}:\n{output}",
+    },
+    "diagram.run_failed": {
+        "ja": "{program}を実行できませんでした（{file}）:\n{error}",
+        "en": "Failed to run {program} for {file}:\n{error}",
+    },
+    "diagram.plantuml_allowlist_hint": {
+        "ja": ("ヒント: PlantUMLは、PLANTUML_SECURITY_PROFILE=ALLOWLIST で動かしています（#622）。!include で読めるのは、"
+               "原稿のフォルダの中のファイルと、同梱の標準ライブラリ（例: `!include <C4/C4_Container>`）だけです。"
+               "URLと、原稿のフォルダの外のファイルは、読めません。"),
+        "en": ("Hint: PlantUML runs with PLANTUML_SECURITY_PROFILE=ALLOWLIST (#622), so "
+               "!include can read only files inside the manuscript folder and the bundled standard "
+               "library (for example `!include <C4/C4_Container>`). URLs and files outside the "
+               "manuscript folder are blocked."),
+    },
+    "diagram.column": {
+        "ja": "（{column}桁目）",
+        "en": " (column {column})",
+    },
+    "diagram.plugin_disabled": {
+        "ja": "plugins.{plugin} が無効のため、```{fence} のフェンスは、素のコードのまま出します（最初は {file}）。",
+        "en": "plugins.{plugin} is disabled; leaving ```{fence} fences as plain code (first seen in {file}).",
+    },
+    "diagram.rendering": {
+        "ja": "{label}の図を描画します（{via}） -> {file}",
+        "en": "Rendering {label} diagram via {via} -> {file}",
+    },
+    "diagram.rendering_plain": {
+        "ja": "{label}の図を描画します -> {file}",
+        "en": "Rendering {label} diagram -> {file}",
+    },
+    "diagram.rendering_math": {
+        "ja": "数式を描画します（Typst（mitex）） -> {file}",
+        "en": "Rendering math via Typst (mitex) -> {file}",
+    },
+    "diagram.via.host": {
+        "ja": "呼び出し元のアプリ",
+        "en": "the host application",
+    },
+    "diagram.via.browser": {
+        "ja": "ヘッドレスブラウザ",
+        "en": "headless browser",
+    },
+    "diagram.via.local_java": {
+        "ja": "ローカルのJava",
+        "en": "local Java",
+    },
+    "diagram.via.local_d2": {
+        "ja": "ローカルのD2",
+        "en": "local D2",
+    },
+    "diagram.reusing": {
+        "ja": "キャッシュした{label}の図を使います: {file}",
+        "en": "Reusing cached {label} diagram: {file}",
+    },
+    "diagram.reusing_math": {
+        "ja": "キャッシュした数式を使います: {file}",
+        "en": "Reusing cached math: {file}",
+    },
+    "diagram.tool_bundled": {
+        "ja": "{tool}の描画に、同梱の{program}を使います: {path}",
+        "en": "Using bundled {program} for {tool} rendering: {path}",
+    },
+    "diagram.tool_system": {
+        "ja": "{tool}の描画に、システムの{program}を使います: {path}",
+        "en": "Reusing system {program} for {tool} rendering: {path}",
+    },
+    "diagram.no_java": {
+        "ja": ("Java 11以上が見つからないため、{tool}の図を描画できません。Java 11以上を入れるか、"
+               "plugins.{plugin}_auto_download: true（Eclipse Temurin JREを取得します。約50MB）か、"
+               "plugins.{plugin}: false にしてください。"),
+        "en": ("No local Java 11+ found; required to render {tool} diagrams. "
+               "Install Java 11+, or set plugins.{plugin}_auto_download: true "
+               "(downloads Eclipse Temurin JRE, approx. 50MB), or set plugins.{plugin}: false."),
+    },
+    "diagram.no_d2": {
+        "ja": ("D2が見つからないため、d2の図を描画できません。D2（https://d2lang.com）を入れるか、"
+               "plugins.d2_auto_download: true（D2のCLIを取得します。約13MB）か、plugins.d2: false にしてください。"),
+        "en": ("No local D2 found; required to render d2 diagrams. "
+               "Install D2 (https://d2lang.com), or set plugins.d2_auto_download: true "
+               "(downloads the D2 CLI binary, approx. 13MB), or set plugins.d2: false."),
+    },
+    "diagram.no_sysml": {
+        "ja": ("sysmlが見つからないため、SysMLの図を描画できません。OpenSysML（https://github.com/Open-MBEE/OpenSysML）を"
+               "入れるか、plugins.sysml_auto_download: true か、plugins.sysml: false にしてください。"),
+        "en": ("No local sysml found; required to render SysML diagrams. Install OpenSysML "
+               "(https://github.com/Open-MBEE/OpenSysML), or set plugins.sysml_auto_download: true, "
+               "or set plugins.sysml: false."),
+    },
+    "diagram.prerender_one": {
+        "ja": "PlantUML/Structurizrの図{count}個を、1つのJavaのプロセスで、先に描画します...",
+        "en": "Pre-rendering {count} PlantUML/Structurizr diagram(s) via a single Java process...",
+    },
+    "diagram.prerender_many": {
+        "ja": "PlantUML/Structurizrの図{count}個を、{processes}個のJavaのプロセスで、先に描画します（ファイルを取り込む原稿のフォルダごとに1つ）...",
+        "en": ("Pre-rendering {count} PlantUML/Structurizr diagram(s) via {processes} Java processes "
+               "(one per manuscript folder that includes files)..."),
+    },
+    "diagram.trim_failed": {
+        "ja": "{label}: 図の余白を切り詰められないため、そのまま使います（{error}）。",
+        "en": "{label}: could not trim the diagram's margin; keeping it as-is ({error}).",
+    },
+    "diagram.trim_needs_packages": {
+        "ja": "plugins.diagram_trim: true には、'resvg_py' と 'Pillow' のパッケージが要ります。pip install resvg_py Pillow で入れてください。",
+        "en": "plugins.diagram_trim: true requires the 'resvg_py' and 'Pillow' packages. Install them with: pip install resvg_py Pillow",
+    },
+    "diagram.sysml_fences_no_view": {
+        "ja": "このファイルの sysml のフェンスは、ビューを宣言していないため、図を描きません。",
+        "en": "The sysml fences of this file declare no view, so no diagram is drawn.",
+    },
+    "diagram.sysml_model_no_view": {
+        "ja": ("このSysMLのモデルは、ビューを宣言していないため、ソースのまま表示します。たとえば、次のように足してください: "
+               "private import Views::*; view internal {{ expose Pkg::part::**; render asInterconnectionDiagram; }}"),
+        "en": ("This SysML model declares no view, so it is shown as source. Add one, for example: "
+               "private import Views::*; view internal {{ expose Pkg::part::**; render asInterconnectionDiagram; }}"),
+    },
+    "diagram.data_uri_unsupported": {
+        "ja": "data: URIの画像に対応していません（{file} から参照）。対応するのは、base64で符号化した {types} だけです。",
+        "en": "Unsupported data: URI image (referenced from {file}): only base64-encoded {types} are supported.",
+    },
+    "diagram.data_uri_bad_base64": {
+        "ja": "data: URIの画像のbase64が正しくありません（{file} から参照）。",
+        "en": "Invalid base64 in data: URI image (referenced from {file}).",
+    },
 }

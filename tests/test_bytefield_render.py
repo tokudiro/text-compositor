@@ -80,7 +80,7 @@ class TestRenderWithFakePage:
         result, _ = convert_html(tmp_path, "# T\n\n```bytefield\n \n```\n")
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "Bytefield diagram failed to render" and error.line == 3
+        assert error.message == "Bytefieldの図を描画できませんでした" and error.line == 3
         assert "empty" in error.detail
         assert fake_page.calls == []
 

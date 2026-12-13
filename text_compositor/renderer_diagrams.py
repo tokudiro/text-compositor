@@ -149,7 +149,7 @@ class DiagramMixin:
                 self._sysml_failed_owner = sysml_render.error_owner(str(e))
             else:
                 if not self._sysml_listed:
-                    diagnostics.warning("The sysml fences of this file declare no view, so no diagram is drawn.", file=self.current_file or None)
+                    diagnostics.warning(i18n.t("diagram.sysml_fences_no_view"), file=self.current_file or None)
 
     def _sysml_split_views(self, lang, code):
         """`sysml`フェンスの描く図ごとの入力（#717・#718）。ビューが2つ以上ある、または文書のフェンスを積み上げるとき。
@@ -245,9 +245,7 @@ class DiagramMixin:
             folder = os.path.dirname(os.path.abspath(filepath))
             dependencies.update(os.path.join(folder, name) for name in files if name != os.path.basename(filepath))
         if not names:
-            self._warn_here("This SysML model declares no view, so it is shown as source. Add one, for example: "
-                            "private import Views::*; view internal { expose Pkg::part::**; "
-                            "render asInterconnectionDiagram; }", line=1)
+            self._warn_here(i18n.t("diagram.sysml_model_no_view"), line=1)
         return [(name, sysml_render.file_code(filepath, text, view=name, files=files)) for name in names]
 
     def _render_sysml(self, text):
@@ -281,23 +279,23 @@ class DiagramMixin:
         構文・意味のエラーは、仕様9章のFail-fast方針で、原稿の行つきで、即エラーにする。"""
         if not self.bizmodel_enabled:
             if not getattr(self, '_bizmodel_disabled_warned', False):   # 初回だけ知らせる
-                _log_info(f"plugins.bizmodel is disabled; leaving ```bizmodel fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="bizmodel", fence="bizmodel", file=self.current_file))
                 self._bizmodel_disabled_warned = True
             return None
         svg_path, _ = self._diagram_cache_path("bizmodel", bizmodel_render.CACHE_VERSION, code)
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering bizmodel diagram -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering_plain", label="bizmodel", file=os.path.basename(svg_path)))
             try:
                 svg = bizmodel_render.render_svg(code)
             except bizmodel_render.BizModelError as e:
                 # 図の中の行を、原稿の行にする
                 at = code_line + e.line - 1 if (code_line and e.line) else line
-                self._diagram_error("bizmodel", f"{e.code}: {e.message}" + (f" (column {e.column})" if e.column else ""), at)
+                self._diagram_error("bizmodel", f"{e.code}: {e.message}" + (i18n.t("diagram.column", column=e.column) if e.column else ""), at)
                 sys.exit(1)
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached bizmodel diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label="bizmodel", file=os.path.basename(svg_path)))
         return svg_path
 
     def _render_figure(self, kind, code, width=None, height=None):
@@ -324,12 +322,9 @@ class DiagramMixin:
         output = (output or "").strip()
         if tool in ("PlantUML", "Structurizr") and ("cannot include" in output or "Cannot open URL" in output):
             # ALLOWLIST（#622）で拒否された取り込みは、PlantUMLの出力だけでは、理由が分かりにくい
-            output += ("\n\nHint: PlantUML runs with PLANTUML_SECURITY_PROFILE=ALLOWLIST (#622), so "
-                       "!include can read only files inside the manuscript folder and the bundled standard "
-                       "library (for example `!include <C4/C4_Container>`). URLs and files outside the "
-                       "manuscript folder are blocked.")
-        self._error_here(f"{tool} diagram failed to render", line=line, detail=output or None,
-                         cli_text=f"{tool} rendering failed for {self.current_file}:\n{output}")
+            output += "\n\n" + i18n.t("diagram.plantuml_allowlist_hint")
+        self._error_here(i18n.t("diagram.failed", tool=tool), line=line, detail=output or None,
+                         cli_text=i18n.t("diagram.failed_cli", tool=tool, file=self.current_file, output=output))
 
     def _ensure_mermaid_page(self):
         """Mermaid描画用のブラウザ・ページを返す（初回のみ起動。詳細はMermaidBrowser.ensure_page）。"""
@@ -393,13 +388,13 @@ class DiagramMixin:
         mime = (m.group('mime') or '').lower() if m else ''
         ext = self._DATA_URI_EXTS.get(mime)
         if not m or m.group('enc') != 'base64' or not ext:
-            self._error_here(f"Unsupported data: URI image (referenced from {self.current_file}): "
-                             f"only base64-encoded {', '.join(sorted(self._DATA_URI_EXTS))} are supported.")
+            self._error_here(i18n.t("diagram.data_uri_unsupported", file=self.current_file,
+                                    types=", ".join(sorted(self._DATA_URI_EXTS))))
             sys.exit(1)
         try:
             raw = base64.b64decode(m.group('data'), validate=True)
         except Exception:
-            self._error_here(f"Invalid base64 in data: URI image (referenced from {self.current_file}).")
+            self._error_here(i18n.t("diagram.data_uri_bad_base64", file=self.current_file))
             sys.exit(1)
         digest = hashlib.sha256(raw).hexdigest()[:16]
         path = os.path.join(self._diagram_cache_dir(), f"datauri_{digest}.{ext}")
@@ -443,11 +438,10 @@ class DiagramMixin:
         try:
             return svg_trim.trim_svg(svg)
         except svg_trim.TrimError as e:
-            _log_info(f"{label}: could not trim the diagram's margin; keeping it as-is ({e}).")
+            _log_info(i18n.t("diagram.trim_failed", label=label, error=e))
             return svg
         except ImportError:
-            _error("plugins.diagram_trim: true requires the 'resvg_py' and 'Pillow' packages. "
-                  "Install them with: pip install resvg_py Pillow")
+            _error(i18n.t("diagram.trim_needs_packages"))
             sys.exit(1)
 
     def _render_mermaid(self, code, width=None, height=None, trim=None):
@@ -479,7 +473,7 @@ class DiagramMixin:
         label = vega_render.LABELS[lang]
         if not self.vega_enabled:
             if not self._vega_disabled_warned:
-                _log_info(f"plugins.vega is disabled; leaving ```vega-lite / ```vega fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="vega", fence="vega-lite / ```vega", file=self.current_file))
                 self._vega_disabled_warned = True
             return None
 
@@ -499,7 +493,7 @@ class DiagramMixin:
 
         if not os.path.exists(svg_path):
             host = host_renderers._vega_host_renderer
-            _log_info(f"Rendering {label} diagram via {'the host application' if host else 'headless browser'} -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label=label, via=i18n.t("diagram.via.host" if host else "diagram.via.browser"), file=os.path.basename(svg_path)))
             try:
                 if host:
                     # 描画は、呼び出し元（ViewerのElectron）が行う。JSの取得・検証は、こちらで行い、パスを渡す。
@@ -519,7 +513,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached {label} diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label=label, file=os.path.basename(svg_path)))
         return svg_path
 
     def _render_wavedrom(self, code, width=None, height=None):
@@ -539,7 +533,7 @@ class DiagramMixin:
         label = wavedrom_render.LABEL
         if not self.wavedrom_enabled:
             if not self._wavedrom_disabled_warned:
-                _log_info(f"plugins.wavedrom is disabled; leaving ```wavedrom fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="wavedrom", fence="wavedrom", file=self.current_file))
                 self._wavedrom_disabled_warned = True
             return None
 
@@ -555,7 +549,7 @@ class DiagramMixin:
 
         if not os.path.exists(svg_path):
             host = host_renderers._wavedrom_host_renderer
-            _log_info(f"Rendering {label} diagram via {'the host application' if host else 'headless browser'} -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label=label, via=i18n.t("diagram.via.host" if host else "diagram.via.browser"), file=os.path.basename(svg_path)))
             try:
                 if host:
                     # 描画は、呼び出し元（ViewerのElectron）が行う。JSの取得・検証と、描画スクリプトは、こちらから渡す（#392）
@@ -574,7 +568,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached {label} diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label=label, file=os.path.basename(svg_path)))
         return svg_path
 
     def _render_bytefield(self, code, width=None, height=None):
@@ -594,7 +588,7 @@ class DiagramMixin:
         label = bytefield_render.LABEL
         if not self.bytefield_enabled:
             if not self._bytefield_disabled_warned:
-                _log_info(f"plugins.bytefield is disabled; leaving ```bytefield fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="bytefield", fence="bytefield", file=self.current_file))
                 self._bytefield_disabled_warned = True
             return None
 
@@ -610,7 +604,7 @@ class DiagramMixin:
 
         if not os.path.exists(svg_path):
             host = host_renderers._bytefield_host_renderer
-            _log_info(f"Rendering {label} diagram via {'the host application' if host else 'headless browser'} -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label=label, via=i18n.t("diagram.via.host" if host else "diagram.via.browser"), file=os.path.basename(svg_path)))
             try:
                 if host:
                     # 描画は、呼び出し元（ViewerのElectron）が行う。JSの取得・検証と、描画スクリプトは、こちらから渡す（#300）
@@ -628,7 +622,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached {label} diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label=label, file=os.path.basename(svg_path)))
         return svg_path
 
     def _vega_data_loader(self, used_files):
@@ -684,7 +678,7 @@ class DiagramMixin:
         line: 失敗したときの診断に付ける、原稿でのフェンスの行（分かる場合）。"""
         if not self.mermaid_enabled:
             if not self._mermaid_disabled_warned:
-                _log_info(f"plugins.mermaid is disabled; leaving ```mermaid fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="mermaid", fence="mermaid", file=self.current_file))
                 self._mermaid_disabled_warned = True
             return None
 
@@ -698,7 +692,7 @@ class DiagramMixin:
 
         if not os.path.exists(svg_path):
             host = host_renderers._mermaid_host_renderer
-            _log_info(f"Rendering mermaid diagram via {'the host application' if host else 'headless browser'} -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label="mermaid", via=i18n.t("diagram.via.host" if host else "diagram.via.browser"), file=os.path.basename(svg_path)))
             try:
                 if host:
                     # 描画は、呼び出し元（ViewerのElectron）が行う。mermaid.min.jsの取得・検証は、こちらで行い、パスを渡す
@@ -722,7 +716,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached mermaid diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label="mermaid", file=os.path.basename(svg_path)))
         return svg_path
 
     def _graphviz_svg_path(self, code, line=None, code_line=None):
@@ -737,7 +731,7 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path("graphviz", version, code)
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering Graphviz diagram via diagraph (Typst) -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label="Graphviz", via="diagraph (Typst)", file=os.path.basename(svg_path)))
             try:
                 svg = graphviz_render.render_svg(code)
             except graphviz_render.GraphvizRenderError as e:
@@ -751,7 +745,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached Graphviz diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label="Graphviz", file=os.path.basename(svg_path)))
         return svg_path
 
     def _pikchr_svg_path(self, code, line=None, code_line=None):
@@ -779,7 +773,7 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path(plugin.name, version, code)
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering {plugin.label} diagram via {backend.name} -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label=plugin.label, via=backend.name, file=os.path.basename(svg_path)))
             try:
                 svg = backend.render(code, self, OUTPUT_SVG).svg
             except Exception as e:
@@ -794,7 +788,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached {plugin.label} diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label=plugin.label, file=os.path.basename(svg_path)))
         return svg_path
 
     def _figure_svg_path(self, kind, code, line=None, code_line=None):
@@ -810,7 +804,7 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path(kind, version, code)
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering {label} diagram via Typst -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label=label, via="Typst", file=os.path.basename(svg_path)))
             try:
                 svg = cetz_render.render_svg(kind, code)
             except cetz_render.FigureCodeError as e:
@@ -827,7 +821,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached {label} diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label=label, file=os.path.basename(svg_path)))
         return svg_path
 
     def _math_svg_path(self, code, display_mode=False, line=None, code_line=None):
@@ -843,7 +837,7 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path(kind, version, code)
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering math via Typst (mitex) -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering_math", file=os.path.basename(svg_path)))
             try:
                 svg = math_render.render_svg(code, kind)
             except math_render.MathRenderError as e:
@@ -857,7 +851,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached math: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing_math", file=os.path.basename(svg_path)))
         return svg_path
 
 
@@ -872,17 +866,15 @@ class DiagramMixin:
         if self._plantuml_java_bin is None:
             java_bin = bundled_java_bin()
             if java_bin:
-                _log_info(f"Using bundled Java for PlantUML rendering: {java_bin}")
+                _log_info(i18n.t("diagram.tool_bundled", program="Java", tool="PlantUML", path=java_bin))
             else:
                 java_bin = find_system_java()
                 if java_bin:
-                    _log_info(f"Reusing system Java for PlantUML rendering: {java_bin}")
+                    _log_info(i18n.t("diagram.tool_system", program="Java", tool="PlantUML", path=java_bin))
                 elif self.plantuml_auto_download:
                     java_bin = ensure_temurin_jre()
                 else:
-                    _error("No local Java 11+ found; required to render PlantUML diagrams. "
-                          "Install Java 11+, or set plugins.plantuml_auto_download: true "
-                          "(downloads Eclipse Temurin JRE, approx. 50MB), or set plugins.plantuml: false.")
+                    _error(i18n.t("diagram.no_java", tool="PlantUML", plugin="plantuml"))
                     sys.exit(1)
             self._plantuml_java_bin = java_bin
         if self._plantuml_jar_path is None:
@@ -941,7 +933,7 @@ class DiagramMixin:
         plugins.plantuml: falseなら、何も作らずNoneを返す。line: 失敗時の診断に付ける行。"""
         if not self.plantuml_enabled:
             if not self._plantuml_disabled_warned:
-                _log_info(f"plugins.plantuml is disabled; leaving ```plantuml fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="plantuml", fence="plantuml", file=self.current_file))
                 self._plantuml_disabled_warned = True
             return None
 
@@ -957,12 +949,12 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path("plantuml", version, code)
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering PlantUML diagram via local Java -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label="PlantUML", via=i18n.t("diagram.via.local_java"), file=os.path.basename(svg_path)))
             java_bin, jar_path = self._ensure_plantuml_tools()
             try:
                 result = self._run_plantuml_jar(java_bin, jar_path, code, include_dir=self._plantuml_include_dir(includes, origin_dir))
             except OSError as e:
-                self._error_here(f"Failed to run PlantUML for {self.current_file}:\n{e}")
+                self._error_here(i18n.t("diagram.run_failed", program="PlantUML", file=self.current_file, error=e))
                 # 隔離環境（venv/pipx）外での実行が原因の可能性が高い（#113、ファイルが
                 # 存在するように見えてもサブプロセスから見えない既知の問題）ため優先して案内する。
                 for diag in (_check_isolated_env(), _check_plantuml(self.plantuml_enabled, self.plantuml_auto_download)):
@@ -977,7 +969,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached PlantUML diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label="PlantUML", file=os.path.basename(svg_path)))
         return svg_path
 
     def _plantuml_includes(self, code, origin_dir, line=None):
@@ -1011,17 +1003,15 @@ class DiagramMixin:
         if self._structurizr_java_bin is None:
             java_bin = bundled_java_bin()
             if java_bin:
-                _log_info(f"Using bundled Java for Structurizr rendering: {java_bin}")
+                _log_info(i18n.t("diagram.tool_bundled", program="Java", tool="Structurizr", path=java_bin))
             else:
                 java_bin = find_system_java()
                 if java_bin:
-                    _log_info(f"Reusing system Java for Structurizr rendering: {java_bin}")
+                    _log_info(i18n.t("diagram.tool_system", program="Java", tool="Structurizr", path=java_bin))
                 elif self.structurizr_auto_download:
                     java_bin = ensure_temurin_jre()
                 else:
-                    _error("No local Java 11+ found; required to render Structurizr diagrams. "
-                          "Install Java 11+, or set plugins.structurizr_auto_download: true "
-                          "(downloads Eclipse Temurin JRE, approx. 50MB), or set plugins.structurizr: false.")
+                    _error(i18n.t("diagram.no_java", tool="Structurizr", plugin="structurizr"))
                     sys.exit(1)
             self._structurizr_java_bin = java_bin
         if self._structurizr_lib_dir is None:
@@ -1084,7 +1074,7 @@ class DiagramMixin:
                      "export", "-workspace", dsl_path, "-format", "plantuml", "-output", out_dir],
                     capture_output=True, text=True, encoding="utf-8", timeout=60)
             except OSError as e:
-                self._error_here(f"Failed to run structurizr-cli for {self.current_file}:\n{e}")
+                self._error_here(i18n.t("diagram.run_failed", program="structurizr-cli", file=self.current_file, error=e))
                 for diag in (_check_isolated_env(), _check_structurizr(self.structurizr_enabled, self.structurizr_auto_download)):
                     if diag.status != "OK":
                         _hint(f"[{diag.status}] {diag.name}: {diag.message}")
@@ -1110,7 +1100,7 @@ class DiagramMixin:
         何も作らずNoneを返す。line: 失敗時の診断に付ける行。"""
         if not self.structurizr_enabled:
             if not self._structurizr_disabled_warned:
-                _log_info(f"plugins.structurizr is disabled; leaving ```structurizr fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="structurizr", fence="structurizr", file=self.current_file))
                 self._structurizr_disabled_warned = True
             return None
 
@@ -1123,13 +1113,13 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path("structurizr", version, self._structurizr_cache_code(code, self.current_dir or self.base_dir, line))
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering Structurizr diagram via local Java -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label="Structurizr", via=i18n.t("diagram.via.local_java"), file=os.path.basename(svg_path)))
             puml_code = self._structurizr_dsl_to_plantuml(code, line)
             java_bin, _, jar_path = self._ensure_structurizr_tools()
             try:
                 result = self._run_plantuml_jar(java_bin, jar_path, puml_code)
             except OSError as e:
-                self._error_here(f"Failed to run PlantUML for {self.current_file}:\n{e}")
+                self._error_here(i18n.t("diagram.run_failed", program="PlantUML", file=self.current_file, error=e))
                 sys.exit(1)
             if result.returncode != 0:
                 self._diagram_error("Structurizr", result.stderr, line)
@@ -1138,7 +1128,7 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(svg)
         else:
-            _log_verbose(f"Reusing cached Structurizr diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label="Structurizr", file=os.path.basename(svg_path)))
         return svg_path
 
     def prefetch_plantuml_diagrams(self, file_texts):
@@ -1216,10 +1206,9 @@ class DiagramMixin:
         for cache_path, target in targets.items():
             groups.setdefault(target[4], []).append(cache_path)
         if len(groups) == 1:
-            _log_info(f"Pre-rendering {len(targets)} PlantUML/Structurizr diagram(s) via a single Java process...")
+            _log_info(i18n.t("diagram.prerender_one", count=len(targets)))
         else:
-            _log_info(f"Pre-rendering {len(targets)} PlantUML/Structurizr diagram(s) via {len(groups)} Java processes "
-                      "(one per manuscript folder that includes files)...")
+            _log_info(i18n.t("diagram.prerender_many", count=len(targets), processes=len(groups)))
         for include_dir, cache_paths in groups.items():
             self._render_plantuml_group(java_bin, jar_path, include_dir, cache_paths, targets)
 
@@ -1229,7 +1218,7 @@ class DiagramMixin:
         try:
             returncode, parts, _stderr = self._run_plantuml_batch(java_bin, jar_path, codes, include_dir=include_dir)
         except OSError as e:
-            self._error_here(f"Failed to run PlantUML for {self.current_file}:\n{e}")
+            self._error_here(i18n.t("diagram.run_failed", program="PlantUML", file=self.current_file, error=e))
             sys.exit(1)
 
         if returncode == 0 and len(parts) == len(cache_paths):
@@ -1246,7 +1235,7 @@ class DiagramMixin:
             try:
                 result = self._run_plantuml_jar(java_bin, jar_path, code, include_dir=include_dir)
             except OSError as e:
-                self._error_here(f"Failed to run PlantUML for {self.current_file}:\n{e}")
+                self._error_here(i18n.t("diagram.run_failed", program="PlantUML", file=self.current_file, error=e))
                 sys.exit(1)
             if result.returncode != 0:
                 self._diagram_error(label, result.stderr, line)
@@ -1262,17 +1251,15 @@ class DiagramMixin:
         if self._d2_bin is None:
             d2_bin = bundled_d2_bin()
             if d2_bin:
-                _log_info(f"Using bundled D2 for d2 rendering: {d2_bin}")
+                _log_info(i18n.t("diagram.tool_bundled", program="D2", tool="d2", path=d2_bin))
             else:
                 d2_bin = find_system_d2()
                 if d2_bin:
-                    _log_info(f"Reusing system D2 for d2 rendering: {d2_bin}")
+                    _log_info(i18n.t("diagram.tool_system", program="D2", tool="d2", path=d2_bin))
                 elif self.d2_auto_download:
                     d2_bin = ensure_d2_binary()
                 else:
-                    _error("No local D2 found; required to render d2 diagrams. "
-                          "Install D2 (https://d2lang.com), or set plugins.d2_auto_download: true "
-                          "(downloads the D2 CLI binary, approx. 13MB), or set plugins.d2: false.")
+                    _error(i18n.t("diagram.no_d2"))
                     sys.exit(1)
             self._d2_bin = d2_bin
         return self._d2_bin
@@ -1294,13 +1281,11 @@ class DiagramMixin:
             bundled = bundled_sysml_bin()
             sysml_bin = bundled or find_system_sysml()
             if sysml_bin:
-                _log_info(f"{'Using bundled' if bundled else 'Reusing system'} sysml for SysML rendering: {sysml_bin}")
+                _log_info(i18n.t("diagram.tool_bundled" if bundled else "diagram.tool_system", program="sysml", tool="SysML", path=sysml_bin))
             elif self.sysml_auto_download:
                 sysml_bin = ensure_sysml_binary()
             else:
-                _error("No local sysml found; required to render SysML diagrams. Install OpenSysML "
-                       "(https://github.com/Open-MBEE/OpenSysML), or set plugins.sysml_auto_download: true, "
-                       "or set plugins.sysml: false.")
+                _error(i18n.t("diagram.no_sysml"))
                 sys.exit(1)
             self._sysml_bin = sysml_bin
         return self._sysml_bin
@@ -1326,7 +1311,7 @@ class DiagramMixin:
         plugins.d2: falseなら、何も作らずNoneを返す。line: 失敗時の診断に付ける行。"""
         if not self.d2_enabled:
             if not self._d2_disabled_warned:
-                _log_info(f"plugins.d2 is disabled; leaving ```d2 fences as plain code (first seen in {self.current_file}).")
+                _log_info(i18n.t("diagram.plugin_disabled", plugin="d2", fence="d2", file=self.current_file))
                 self._d2_disabled_warned = True
             return None
 
@@ -1338,14 +1323,14 @@ class DiagramMixin:
         svg_path, _ = self._diagram_cache_path("d2", version, code)
 
         if not os.path.exists(svg_path):
-            _log_info(f"Rendering d2 diagram via local D2 -> {os.path.basename(svg_path)}")
+            _log_info(i18n.t("diagram.rendering", label="d2", via=i18n.t("diagram.via.local_d2"), file=os.path.basename(svg_path)))
             d2_bin = self._ensure_d2_bin()
             try:
                 result = subprocess.run(
                     [d2_bin, "--pad", self._D2_PAD, "-", "-"],
                     input=code, capture_output=True, text=True, encoding="utf-8", timeout=60)
             except OSError as e:
-                self._error_here(f"Failed to run D2 for {self.current_file}:\n{e}")
+                self._error_here(i18n.t("diagram.run_failed", program="D2", file=self.current_file, error=e))
                 # 隔離環境（venv/pipx）外での実行が原因の可能性が高い（#113、ファイルが
                 # 存在するように見えてもサブプロセスから見えない既知の問題）ため優先して案内する。
                 for diag in (_check_isolated_env(), _check_d2(self.d2_enabled, self.d2_auto_download)):
@@ -1360,5 +1345,5 @@ class DiagramMixin:
             with open(svg_path, "w", encoding="utf-8") as f:
                 f.write(result_stdout)
         else:
-            _log_verbose(f"Reusing cached d2 diagram: {os.path.basename(svg_path)}")
+            _log_verbose(i18n.t("diagram.reusing", label="d2", file=os.path.basename(svg_path)))
         return svg_path

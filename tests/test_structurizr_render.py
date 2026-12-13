@@ -35,7 +35,7 @@ class TestDisabledByDefault:
         renderer = TypstRenderer(line_mapping="off", structurizr_enabled=False)
         renderer.render('```structurizr\na\n```\n\n```structurizr\nb\n```\n', filepath="doc.md")
         out = capsys.readouterr().out
-        assert out.count("plugins.structurizr is disabled") == 1
+        assert out.count("plugins.structurizr が無効") == 1
 
 
 class TestCacheKey:

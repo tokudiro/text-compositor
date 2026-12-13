@@ -150,7 +150,7 @@ class TestHtmlOutput:
         result, _ = _html(tmp_path, 'a\n\n```fletcher\nnode((0, 0), [A]\n```\n')
         assert not result.ok
         error = result.errors[0]
-        assert error.message == "Fletcher diagram failed to render"
+        assert error.message == "Fletcherの図を描画できませんでした"
         assert error.line == 3 and "unclosed delimiter" in error.detail
 
     def test_import_is_reported_at_the_line_in_the_manuscript(self, tmp_path):

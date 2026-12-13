@@ -112,14 +112,14 @@ class TestRenderWithFakePage:
         result, _ = convert_html(tmp_path, "# T\n\n```vega-lite\n" + bad + "\n```\n")
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "Vega-Lite diagram failed to render" and error.line == 3
+        assert error.message == "Vega-Liteの図を描画できませんでした" and error.line == 3
         assert "External resources are not supported" in error.detail and "$.layer[0].mark.url" in error.detail
         assert fake_page.calls == []
 
     def test_broken_json_is_an_error_with_the_fence_line(self, tmp_path, fake_page):
         result, _ = convert_html(tmp_path, "# T\n\n```vega\n{oops\n```\n")
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "Vega diagram failed to render" and "Invalid JSON" in error.detail
+        assert error.message == "Vegaの図を描画できませんでした" and "Invalid JSON" in error.detail
 
     def test_a_rendering_failure_drops_the_internal_prefix_and_stack(self, tmp_path, monkeypatch):
         page = FakeVegaPage(error=RuntimeError("Page.evaluate: Error: Unrecognized function: nosuchfn\n    at eval (<anonymous>:1:1)"))
@@ -268,7 +268,7 @@ class TestDataFiles:
     def test_the_error_points_at_the_fence_line(self, project, fake_page):
         result = self.render(project, "nope/x.csv")
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.line == 3 and error.message == "Vega-Lite diagram failed to render"
+        assert error.line == 3 and error.message == "Vega-Liteの図を描画できませんでした"
 
     def test_a_file_that_is_too_large_or_not_utf8_is_rejected(self, project, fake_page, monkeypatch):
         (project / "data" / "sjis.csv").write_bytes("月,売上".encode("cp932"))
