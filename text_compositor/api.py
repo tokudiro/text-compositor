@@ -31,7 +31,7 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional
 
-from text_compositor import diagnostics
+from text_compositor import diagnostics, i18n
 from text_compositor.diagnostics import Diagnostic
 
 
@@ -201,13 +201,13 @@ class Session:
 
     # -- 公開 ------------------------------------------------------------
 
-    def export_github(self, path: str, output: Optional[str] = None) -> ExportResult:
+    def export_github(self, path: str, output: Optional[str] = None, *, lang: Optional[str] = None) -> ExportResult:
         """`sysml`のフェンス（または`.sysml`ファイル）を`mermaid`にした、GitHub向けのMarkdownを書き出す（#704）。
 
         原稿は変えない。出力先の既定は、原稿と同じフォルダの`名前.github.md`。図にできないものが1つでもあれば、
         何も書き出さず、`ok=False`で返す。例外は出さず、標準出力へは何も書かない。
         """
-        with self._lock, diagnostics.collect() as collected:
+        with self._lock, diagnostics.collect() as collected, i18n.use(lang):
             written = _export_github(path, output)
         return ExportResult(ok=written is not None, output_path=written, diagnostics=list(collected.items))
 
@@ -218,7 +218,8 @@ class Session:
               variables: Optional[Mapping[str, Any]] = None,
               config: Optional[Mapping[str, Any]] = None,
               lint: Optional[Mapping[str, Any]] = None,
-              keep_temp: bool = False) -> BuildResult:
+              keep_temp: bool = False,
+              lang: Optional[str] = None) -> BuildResult:
         """Markdownファイルを、PDFにする。失敗しても例外は出さず、`ok=False`の結果を返す。
 
         markdown_path: 対象のMarkdownファイル。画像等の相対パスは、このファイルの場所が基準。
@@ -231,10 +232,11 @@ class Session:
         lint: 原稿の警告（lint）のON/OFF。例: `{"bold": False}`。書かなかったlintは、既定（ON）。名前は、
             `text_compositor.lints.LINTS`（#271）。未知の名前・真偽値でない値は、エラーの診断になる。
         keep_temp: 成功時も、中間ファイル（`temp_build.typ`等）を残す（デバッグ用）。
+        lang: メッセージの言語（`ja`か`en`。#715）。省略時は、OSの言語（日本語以外を明示していれば英語。分からなければ日本語）。
         """
         started = time.perf_counter()
         timings: Dict[str, float] = {}
-        with self._lock, diagnostics.collect() as collected:
+        with self._lock, diagnostics.collect() as collected, i18n.use(lang):
             ok, pdf_path = self._build_locked(
                 markdown_path, output_pdf, template, plugins, document, variables, config, keep_temp, timings,
                 lint=lint)
@@ -249,7 +251,8 @@ class Session:
                     csv_header: bool = True,
                     allow_external_images: bool = False,
                     cache_dir: Optional[str] = None,
-                    lint: Optional[Mapping[str, Any]] = None) -> HtmlResult:
+                    lint: Optional[Mapping[str, Any]] = None,
+                    lang: Optional[str] = None) -> HtmlResult:
         """Markdownファイル（または、図の単体ファイル`.mmd`・`.puml`・`.d2`）を、HTMLにする（#161、実験的）。
         失敗しても例外は出さず、`ok=False`の結果を返す。
 
@@ -269,10 +272,11 @@ class Session:
         cache_dir: 図のSVGのキャッシュのフォルダ。省略時は、原稿の隣の`.text-compositor/cache/`。`output_html`と
             ともに指定すると、原稿のフォルダには、何も書かない（Viewerが使う。#258）。
         lint: 原稿の警告（lint）のON/OFF。`build`と同じ（例: `{"bold": False}`。#271）。
+        lang: メッセージの言語。`build`と同じ（#715）。
         """
         started = time.perf_counter()
         timings: Dict[str, float] = {}
-        with self._lock, diagnostics.collect() as collected:
+        with self._lock, diagnostics.collect() as collected, i18n.use(lang):
             ok, html_path, dependencies = self._render_html_locked(
                 markdown_path, output_html, plugins, variables, config, timings, csv_header=bool(csv_header),
                 allow_external_images=bool(allow_external_images), cache_dir=cache_dir, lint=lint)

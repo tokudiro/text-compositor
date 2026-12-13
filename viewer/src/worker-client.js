@@ -8,7 +8,10 @@
 
 const { spawn } = require('node:child_process');
 const readline = require('node:readline');
-const { tr } = require('./i18n');
+const { tr, language } = require('./i18n');
+
+// 診断などの文の言語（#715）を渡す依頼。画面の言語（`i18n.js`）と同じにする。呼び出し元が`lang`を書いていれば、それを優先する
+const LANG_METHODS = new Set(['render_html', 'open', 'build', 'export_github']);
 
 class WorkerError extends Error {
   constructor(message, options) {
@@ -208,7 +211,8 @@ class WorkerClient {
       });
     });
     try {
-      proc.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
+      const sent = LANG_METHODS.has(method) ? { lang: language(), ...params } : params;
+      proc.stdin.write(`${JSON.stringify({ id, method, params: sent })}\n`);
     } catch (error) {
       this._pending.get(id)?.reject(new WorkerError(tr('ワーカーへの書き込みに失敗しました。', 'Writing to the worker failed.') + this._tail(), { cause: error }));
       this._pending.delete(id);

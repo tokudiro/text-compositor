@@ -50,3 +50,13 @@ def _no_github_actions_env(monkeypatch):
     CI上だけ落ちる、という不安定な状態になる。個別のテストがmonkeypatch.setenvで上書きすればよい。"""
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.delenv("GITHUB_WORKSPACE", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _japanese_messages():
+    """メッセージの言語を、日本語に固定する（#715）。指定が無いときの言語は、OSの言語なので、
+    テストが走るマシンの言語に、結果が左右されないようにする。英語を確かめるテストは、`i18n.use("en")`で切り替える。"""
+    from text_compositor import i18n
+    i18n.set_default("ja")
+    yield
+    i18n.set_default(None)

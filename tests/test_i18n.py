@@ -1,0 +1,162 @@
+"""メッセージの言語（#715）。指定の優先順位、OSの言語、文の一覧表、ワーカーとAPIへの受け渡し。"""
+import pytest
+
+from text_compositor import i18n, worker
+from text_compositor.api import render_html
+from text_compositor.messages import MESSAGES
+
+from tests.test_worker import FakeSession
+
+PLAIN = {"mermaid": False, "plantuml": False, "d2": False}
+
+
+@pytest.fixture
+def os_language(monkeypatch):
+    """OSの言語を、環境変数で決めて、`os_language()`を呼ぶ。conftestが決めた既定の言語は、外す。"""
+    i18n.set_default(None)
+
+    def pick(**env):
+        for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+            monkeypatch.delenv(name, raising=False)
+        for name, value in env.items():
+            monkeypatch.setenv(name, value)
+        return i18n.os_language()
+    return pick
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("ja", "ja"), ("ja-JP", "ja"), ("ja_JP.UTF-8", "ja"), ("JA", "ja"), ("en", "en"), ("en-US", "en"),
+    ("fr", "en"), ("de_DE.UTF-8", "en"), ("", None), ("  ", None), (None, None),
+])
+def test_normalize(value, expected):
+    assert i18n.normalize(value) == expected
+
+
+@pytest.mark.parametrize("env, expected", [
+    ({"LANG": "ja_JP.UTF-8"}, "ja"),
+    ({"LANG": "en_US.UTF-8"}, "en"),
+    ({"LANG": "fr_FR.UTF-8"}, "en"),      # 日本語以外を明示したら、英語
+    ({"LANG": "C"}, "ja"),                # 分からないときは、日本語
+    ({"LANG": "C.UTF-8"}, "ja"),
+    ({"LANG": "POSIX"}, "ja"),
+    ({}, "ja"),                           # 未設定
+    ({"LC_ALL": "en_US.UTF-8", "LANG": "ja_JP.UTF-8"}, "en"),   # LC_ALLが先
+    ({"LC_MESSAGES": "ja_JP.UTF-8", "LANG": "en_US.UTF-8"}, "ja"),
+    ({"LC_ALL": "C", "LANG": "en_US.UTF-8"}, "ja"),             # LC_ALLがCなら、LANGは見ない
+])
+def test_os_language(os_language, monkeypatch, env, expected):
+    monkeypatch.setattr(i18n.sys, "platform", "linux")
+    assert os_language(**env) == expected
+
+
+def test_the_order_is_use_then_default_then_os(os_language):
+    assert os_language(LANG="en_US.UTF-8") == "en" and i18n.language() == "en"   # 指定が無ければ、OSの言語
+    i18n.set_default("ja")
+    assert i18n.language() == "ja"                                                # 既定（--lang）が、OSより先
+    with i18n.use("en"):
+        assert i18n.language() == "en"                                            # 処理ごとの指定が、さらに先
+        with i18n.use(None):
+            assert i18n.language() == "en"                                        # 指定なしは、何も変えない
+    assert i18n.language() == "ja"
+
+
+def test_the_language_does_not_leak_between_threads():
+    import threading
+    seen = []
+    with i18n.use("en"):
+        thread = threading.Thread(target=lambda: seen.append(i18n.language()))
+        thread.start()
+        thread.join()
+    assert seen == ["ja"]   # `use()`は、そのスレッドの中だけ（conftestの既定の日本語）
+
+
+def test_t_fills_the_arguments_in_the_current_language():
+    assert i18n.t("html.rows", count="12") == "12行"
+    with i18n.use("en"):
+        assert i18n.t("html.rows", count="12") == "12 rows"
+
+
+def test_t_falls_back_to_japanese_when_a_language_has_no_text(monkeypatch):
+    monkeypatch.setitem(MESSAGES, "test.only_ja", {"ja": "日本語のみ"})
+    with i18n.use("en"):
+        assert i18n.t("test.only_ja") == "日本語のみ"
+
+
+def test_an_unknown_id_is_an_error():
+    with pytest.raises(KeyError):
+        i18n.t("no.such.message")
+
+
+def test_the_catalog_has_both_languages_and_the_same_arguments():
+    assert i18n.problems() == []
+    assert MESSAGES   # 空でない
+
+
+def test_problems_finds_a_missing_language_and_different_arguments(monkeypatch):
+    monkeypatch.setitem(MESSAGES, "test.missing", {"ja": "あ"})
+    monkeypatch.setitem(MESSAGES, "test.args", {"ja": "{a}と{b}", "en": "{a} and {c}"})
+    found = i18n.problems()
+    assert any("test.missing" in p and "en" in p for p in found)
+    assert any("test.args" in p and "placeholders" in p for p in found)
+
+
+# --- ワーカーとAPI ---------------------------------------------------------------
+
+@pytest.mark.parametrize("method", ["build", "render_html"])
+def test_the_worker_passes_lang_to_the_session(method):
+    session = FakeSession()
+    worker.handle_request(session, {"id": 1, "method": method, "params": {"path": "a.md", "lang": "en"}})
+    calls = session.calls if method == "build" else session.html_calls
+    assert calls[0][2]["lang"] == "en"
+
+
+def test_the_worker_rejects_a_lang_that_is_not_a_string():
+    for method in ("build", "render_html", "export_github"):
+        response = worker.handle_request(FakeSession(), {"id": 1, "method": method, "params": {"path": "a.md", "lang": 3}})
+        assert response["error"]["code"] == "bad_request" and "lang" in response["error"]["message"]
+
+
+def test_the_api_writes_the_page_notes_in_the_requested_language(tmp_path):
+    empty = tmp_path / "empty.csv"
+    empty.write_text("", encoding="utf-8")
+    for lang, text in (("ja", "空のCSVファイルです"), ("en", "The CSV file is empty"), (None, "空のCSVファイルです")):
+        result = render_html(str(empty), plugins=PLAIN, lang=lang, cache_dir=str(tmp_path / "cache"))
+        assert result.ok
+        with open(result.html_path, encoding="utf-8") as f:
+            assert text in f.read(), lang
+
+
+def test_the_api_writes_errors_in_the_requested_language(tmp_path):
+    path = tmp_path / "bom.txt"
+    path.write_bytes(b"\xef\xbb\xbfabc")
+    ja = render_html(str(path), plugins=PLAIN).errors[0]
+    en = render_html(str(path), plugins=PLAIN, lang="en").errors[0]
+    assert "BOMつきのUTF-8" in ja.detail and "文字コードは" in ja.detail
+    assert "UTF-8 with a BOM" in en.detail and "Save the file again" in en.detail
+    assert en.message == ja.message   # 要約（もともと英語）は、変えない
+
+
+def _html(path, tmp_path, **options):
+    result = render_html(str(path), plugins=PLAIN, cache_dir=str(tmp_path / "cache"), **options)
+    assert result.ok, [d.message for d in result.diagnostics]
+    with open(result.html_path, encoding="utf-8") as f:
+        return f.read()
+
+
+def test_a_blocked_image_and_a_long_file_are_noted_in_english(tmp_path, monkeypatch):
+    import text_compositor.html_output as html_output
+    image = tmp_path / "doc.md"
+    image.write_text("![alt](https://example.com/a.png)\n", encoding="utf-8")
+    assert "外部の画像は、既定で読み込みません" in _html(image, tmp_path)
+    assert "External images are not loaded by default" in _html(image, tmp_path, lang="en")
+
+    monkeypatch.setattr(html_output, "TEXT_MAX_BYTES", 2048)
+    big = tmp_path / "big.txt"
+    big.write_text("abc\n" * 2000, encoding="utf-8")
+    assert "ファイルが大きいため、先頭の約2 KB" in _html(big, tmp_path)
+    english = _html(big, tmp_path, lang="en")
+    assert "The file is large, so only the first 2 KB" in english and "about 2,0" in english   # 約2,0xx文字
+
+    rows = tmp_path / "rows.csv"
+    rows.write_text("a,b\n" * 1000, encoding="utf-8")
+    assert "The file is large" in _html(rows, tmp_path, lang="en") and " rows)" in _html(rows, tmp_path, lang="en")

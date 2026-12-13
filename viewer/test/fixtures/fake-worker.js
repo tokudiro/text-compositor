@@ -23,6 +23,11 @@ if (mode === 'no-ready') {
       return;
     }
     if (request.method === 'shutdown') process.exit(0);
+    // 依頼の`lang`（診断などの文の言語。#715）を、そのまま返す
+    if (mode === 'lang' && request.method === 'render_html') {
+      say({ id: request.id, ok: true, html: `lang=${request.params.lang}`, diagnostics: [], timings_ms: {}, dependencies: [] });
+      return;
+    }
     if (mode === 'mermaid' && request.method === 'render_html') {
       const callback = 41;
       const event = request.params.event ?? 'render_mermaid';
