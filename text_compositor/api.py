@@ -143,7 +143,7 @@ def _neighbor_sysml_model(markdown_path: str):
         inputs = loaded.get("inputs") if isinstance(loaded, dict) else None
         return inputs.get("sysml_model") if isinstance(inputs, dict) else None
     except Exception as e:
-        diagnostics.warning(f"Could not read inputs.sysml_model from {path}: {e}", file=path)
+        diagnostics.warning(i18n.t("api.sysml_model_unreadable", path=path, error=e), file=path)
         return None
 
 
@@ -307,11 +307,11 @@ class Session:
         from text_compositor.project import _build_project
 
         if self._closed:
-            diagnostics.error("The session is closed.")
+            diagnostics.error(i18n.t("api.session_closed"))
             return False, None
         md_path = os.path.abspath(markdown_path)
         if not os.path.isfile(md_path):
-            diagnostics.error(f"Markdown file not found: {md_path}", file=md_path)
+            diagnostics.error(i18n.t("file.markdown_not_found", path=md_path), file=md_path)
             return False, None
 
         project_dir = os.path.dirname(md_path)
@@ -337,10 +337,10 @@ class Session:
         except SystemExit as e:
             # 既存のビルド処理は、エラーを出した後に、sys.exit(1)で止まる。エラーは、診断に入っている。
             if not diagnostics_has_error():
-                diagnostics.error(f"The build was aborted (exit code {e.code}).")
+                diagnostics.error(i18n.t("api.build_aborted", code=e.code))
             return False, None
         except Exception as e:  # 想定外の例外でも、常駐プロセスを落とさない
-            diagnostics.error(f"Unexpected error: {type(e).__name__}: {e}", detail=traceback.format_exc())
+            diagnostics.error(i18n.t("api.unexpected_error", error=f"{type(e).__name__}: {e}"), detail=traceback.format_exc())
             return False, None
         finally:
             # ブラウザの起動に失敗した等で、途中の状態が残っていれば、片付けて次回に備える
@@ -357,11 +357,11 @@ class Session:
         from text_compositor.renderer_options import plugin_flags_from_config
 
         if self._closed:
-            diagnostics.error("The session is closed.")
+            diagnostics.error(i18n.t("api.session_closed"))
             return False, None, []
         md_path = os.path.abspath(markdown_path)
         if not os.path.isfile(md_path):
-            diagnostics.error(f"File not found: {md_path}", file=md_path)
+            diagnostics.error(i18n.t("file.not_found", path=md_path), file=md_path)
             return False, None, []
 
         project_dir = os.path.dirname(md_path)
@@ -391,10 +391,10 @@ class Session:
             return True, out_html, sorted(renderer.dependencies)
         except SystemExit as e:
             if not diagnostics_has_error():
-                diagnostics.error(f"The conversion was aborted (exit code {e.code}).")
+                diagnostics.error(i18n.t("api.conversion_aborted", code=e.code))
             return False, None, []
         except Exception as e:  # 想定外の例外でも、常駐プロセスを落とさない
-            diagnostics.error(f"Unexpected error: {type(e).__name__}: {e}", detail=traceback.format_exc())
+            diagnostics.error(i18n.t("api.unexpected_error", error=f"{type(e).__name__}: {e}"), detail=traceback.format_exc())
             return False, None, []
         finally:
             if renderer is not None:
@@ -417,20 +417,20 @@ def _export_github(path: str, output: Optional[str]) -> Optional[str]:
     name = os.path.basename(source)
     ext = os.path.splitext(source)[1].lower()
     if not os.path.isfile(source):
-        diagnostics.error(f"File not found: {source}", file=source)
+        diagnostics.error(i18n.t("file.not_found", path=source), file=source)
         return None
     if ext not in github_export.SOURCE_EXTS:
-        diagnostics.error(f"'{name}' cannot be exported: only Markdown (.md) and .sysml files can.", file=source)
+        diagnostics.error(i18n.t("github.not_exportable", name=name), file=source)
         return None
     target = os.path.abspath(output) if output else github_export.default_output(source)
     if os.path.normcase(target) == os.path.normcase(source):
-        diagnostics.error("The output would overwrite the source file. Choose another name.", file=source)
+        diagnostics.error(i18n.t("github.overwrite_source"), file=source)
         return None
 
     def model_files():
         model = _neighbor_sysml_model(source)
         if model is None:
-            raise sysml_render.SysmlError('view="..." needs an external model: set inputs.sysml_model in the config.')
+            raise sysml_render.SysmlError(i18n.t("sysml.needs_model"))
         return sysml_render.model_files(model, os.path.dirname(source))
 
     try:
@@ -444,17 +444,17 @@ def _export_github(path: str, output: Optional[str]) -> Optional[str]:
         _write_text_atomically(target, converted)
     except github_export.ExportError as e:
         for line, message in e.problems:
-            diagnostics.error("SysML diagram failed to convert", file=source, line=line, detail=message)
+            diagnostics.error(i18n.t("github.diagram_failed"), file=source, line=line, detail=message)
         return None
     except SystemExit as e:
         if not diagnostics_has_error():
-            diagnostics.error(f"The conversion was aborted (exit code {e.code}).")
+            diagnostics.error(i18n.t("api.conversion_aborted", code=e.code))
         return None
     except Exception as e:  # 想定外の例外でも、常駐プロセスを落とさない
-        diagnostics.error(f"Unexpected error: {type(e).__name__}: {e}", file=source, detail=traceback.format_exc())
+        diagnostics.error(i18n.t("api.unexpected_error", error=f"{type(e).__name__}: {e}"), file=source, detail=traceback.format_exc())
         return None
     if count == 0:
-        diagnostics.warning("There is no sysml fence in this file, so the output is the same as the source.", file=source)
+        diagnostics.warning(i18n.t("github.no_sysml_fence"), file=source)
     return target
 
 

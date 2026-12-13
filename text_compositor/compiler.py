@@ -10,6 +10,7 @@ from text_compositor.env_check import _check_typst_env
 from text_compositor.log import _error, _hint, _log_info, _log_success, _warn
 from text_compositor.renderer import TypstRenderer
 from text_compositor.fonts import font_paths
+from text_compositor import i18n
 from text_compositor.typst_runtime import TYPST_PACKAGES_ENV, typst_lib, typst_package_options  # noqa: F401（テスト・ベンチマークが、ここから参照する）
 
 # `typst`の遅延読み込みと、同梱パッケージの置き場所は、typst_runtime.py（HTML出力のGraphvizと共有。#264）。
@@ -101,7 +102,7 @@ def _compile_with_reused_compiler(temp_typ_path, out_pdf, typst_root, font_dir, 
     for w in warnings:
         text = getattr(w, "diagnostic", None) or str(w)
         location = _first_error_location(text, src_map)
-        _warn(f"Typst: {getattr(w, 'message', None) or w}",
+        _warn(i18n.t("compile.typst_warning", message=getattr(w, 'message', None) or w),
               file=location[0] if location else None, line=location[1] if location else None,
               detail=_annotate_typst_error(text, src_map))
     _write_pdf_atomically(out_pdf, pdf_bytes)
@@ -136,7 +137,7 @@ def _compile_and_cleanup(typst_code, work_dir, outputs_dir, config, typst_root, 
                                ignore_system_fonts=True, **typst_package_options())
         else:
             _compile_with_reused_compiler(temp_typ_path, out_pdf, typst_root, font_dir, compiler_cache, src_map)
-        _log_success(f"Generated PDF: {out_pdf}")
+        _log_success(i18n.t("compile.generated", path=out_pdf))
     except typst_lib.TypstError as e:
         # str(e)はe.message（例: "unknown variable: foo"）のみで位置情報を持たない。
         # ファイル:行:列を含む整形済み診断（`┌─ temp_build.typ:32:1`形式）はe.diagnosticに
@@ -144,15 +145,15 @@ def _compile_and_cleanup(typst_code, work_dir, outputs_dir, config, typst_root, 
         diagnostic_text = getattr(e, "diagnostic", None) or str(e)
         annotated = _annotate_typst_error(diagnostic_text, src_map)
         location = _first_error_location(diagnostic_text, src_map)
-        _error(f"Compile failed: {e}", file=location[0] if location else None,
+        _error(i18n.t("compile.failed", error=e), file=location[0] if location else None,
                line=location[1] if location else None, detail=annotated,
-               cli_text=f"Compile failed:\n{annotated}")
+               cli_text=i18n.t("compile.failed_detail", detail=annotated))
         sys.exit(1)
     except PermissionError as e:
-        _error(f"Cannot write the PDF (is it open in another program?): {out_pdf} ({e})")
+        _error(i18n.t("compile.cannot_write_pdf", path=out_pdf, error=e))
         sys.exit(1)
     except Exception as e:
-        _error(f"Execution failed: {e}")
+        _error(i18n.t("compile.execution_failed", error=e))
         # 原因が記述ミスではなく環境不備（typstのバージョン不一致等）の可能性があるため、
         # 関連するチェックだけを再実行して診断ヒントを出す（#37。全項目は--check-env参照）。
         diag = _check_typst_env(repo_root)
@@ -164,7 +165,7 @@ def _compile_and_cleanup(typst_code, work_dir, outputs_dir, config, typst_root, 
     # mermaidキャッシュ(cache/)は次回以降のビルドで再利用するため対象外。
     # 失敗時は温存し、生成されたTypstコードをそのままデバッグに使えるようにする。
     if keep_temp:
-        _log_info(f"--keep-temp: keeping intermediate files ({temp_typ_path}, {template_copy_path})")
+        _log_info(i18n.t("compile.keep_temp", typ=temp_typ_path, template=template_copy_path))
     else:
         os.remove(temp_typ_path)
         os.remove(template_copy_path)

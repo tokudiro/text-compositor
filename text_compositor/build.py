@@ -107,19 +107,19 @@ def _clean_one(config_path, include_cache):
     for path in targets:
         if os.path.isfile(path):
             os.remove(path)
-            _log_info(f"Removed: {path}")
+            _log_info(i18n.t("cli.removed", path=path))
             removed += 1
     cache_dir = os.path.join(work_dir, "cache")
     if include_cache and os.path.isdir(cache_dir):
         shutil.rmtree(cache_dir)
-        _log_info(f"Removed: {cache_dir}")
+        _log_info(i18n.t("cli.removed", path=cache_dir))
         removed += 1
     # 空になった作業ディレクトリは残さない（他のファイルがあれば削除されない）
     try:
         os.rmdir(work_dir)
     except OSError:
         pass
-    _log_success(f"Cleaned {removed} item(s): {project_dir}")
+    _log_success(i18n.t("cli.cleaned", count=removed, path=project_dir))
 
 def _clean_all(config_paths, include_cache):
     for config_path in config_paths:
@@ -139,7 +139,7 @@ def _export_github(path, output):
             print(f"[Warning] {where}{d.message}", file=sys.stderr)
     if not result.ok:
         sys.exit(1)
-    _log_success(f"Wrote {result.output_path}")
+    _log_success(i18n.t("cli.wrote", path=result.output_path))
 
 
 _BUNDLED_TEMPLATES = ("template", "slide", "paper")
@@ -164,7 +164,7 @@ def _build_single_markdown(tool_dir, repo_root, font_dir, markdown, output, temp
 
     md_path = os.path.abspath(markdown)
     if not os.path.isfile(md_path):
-        _error(f"Markdown file not found: {md_path}")
+        _error(i18n.t("file.markdown_not_found", path=md_path))
         sys.exit(1)
     out_pdf = _single_markdown_output(md_path, output)
     if template is None:
@@ -172,7 +172,7 @@ def _build_single_markdown(tool_dir, repo_root, font_dir, markdown, output, temp
     elif template.endswith(".typ"):
         template = os.path.abspath(template)   # コマンドラインの相対パスは、カレントディレクトリ基準
     elif template not in _BUNDLED_TEMPLATES:
-        _error(f"Unknown template: {template!r} (expected {' / '.join(_BUNDLED_TEMPLATES)}, or the path of a .typ file)")
+        _error(i18n.t("cli.error.unknown_template", template=repr(template), expected=" / ".join(_BUNDLED_TEMPLATES)))
         sys.exit(1)
     config = _single_markdown_config(md_path, template, None, None, None, None)
     try:
@@ -182,8 +182,7 @@ def _build_single_markdown(tool_dir, repo_root, font_dir, markdown, output, temp
     except PermissionError as e:
         # 読み取り専用の場所の原稿（作業用の.text-compositor/を原稿の隣に作れない）や、出力先に書けない場合。
         # 別の場所へ出すには-oを使えるが、作業用のフォルダは原稿の隣にできるため、原稿を書き込める場所へ写す必要がある
-        _error(f"Permission denied: {e.filename or e}. The work folder (.text-compositor/) is created next to the "
-               f"manuscript, and the PDF is written to the output path; both must be writable.")
+        _error(i18n.t("cli.error.permission_denied", path=e.filename or e))
         sys.exit(1)
 
 def build():
@@ -232,7 +231,7 @@ def build():
     elif args.watch:
         config_path = os.path.abspath(args.config) if args.config else find_config_in_cwd()
         if not config_path:
-            _error("--config not specified, and no text-compositor.config.yaml/.json found in the current directory.")
+            _error(i18n.t("cli.error.no_config"))
             sys.exit(1)
         _watch(tool_dir, repo_root, font_dir, [config_path], keep_temp=args.keep_temp)
     else:
@@ -256,7 +255,7 @@ def _build_guarded(tool_dir, repo_root, font_dir, config_path, keep_temp):
     except SystemExit as e:
         return e.code in (0, None)
     except Exception as e:
-        _error(f"Build crashed: {e}")
+        _error(i18n.t("cli.error.build_crashed", error=e))
         return False
 
 def _watch(tool_dir, repo_root, font_dir, config_paths, keep_temp=False):
@@ -270,7 +269,7 @@ def _watch(tool_dir, repo_root, font_dir, config_paths, keep_temp=False):
             watched[config_path] = (targets, _watch_snapshot(*targets))
             print(f"[Build] {config_path}")
             _build_guarded(tool_dir, repo_root, font_dir, config_path, keep_temp)
-        _log_info("Watching for changes... (Ctrl+C to stop)")
+        _log_info(i18n.t("cli.watching"))
 
         while True:
             time.sleep(_WATCH_POLL_SECONDS)
@@ -288,15 +287,15 @@ def _watch(tool_dir, repo_root, font_dir, config_paths, keep_temp=False):
                 changed = sorted(p for p in current if baseline.get(p) != current[p]) + \
                           sorted(p for p in baseline if p not in current)
                 shown = ", ".join(os.path.basename(p) for p in changed[:3])
-                _log_info(f"Change detected ({shown}{', ...' if len(changed) > 3 else ''}); rebuilding...")
+                _log_info(i18n.t("cli.change_detected", files=shown + (", ..." if len(changed) > 3 else "")))
                 # configの変更でinputs.dir等が変わり得るため、再ビルドのたびに監視対象を解決し直す
                 targets = _watch_targets(tool_dir, config_path)
                 watched[config_path] = (targets, _watch_snapshot(*targets))
                 print(f"[Build] {config_path}")
                 _build_guarded(tool_dir, repo_root, font_dir, config_path, keep_temp)
-                _log_info("Watching for changes... (Ctrl+C to stop)")
+                _log_info(i18n.t("cli.watching"))
     except KeyboardInterrupt:
-        _log_info("Watch stopped.")
+        _log_info(i18n.t("cli.watch_stopped"))
 
 
 if __name__ == "__main__":

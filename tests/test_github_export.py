@@ -70,7 +70,7 @@ def test_the_output_is_next_to_the_source(calls, tmp_path):
 
 
 @pytest.mark.parametrize("name, output, message", [
-    ("a.md", "a.md", "overwrite"), ("a.txt", None, "cannot be exported"), ("missing.md", None, "not found")])
+    ("a.md", "a.md", "元のファイルと同じ"), ("a.txt", None, "書き出せません"), ("missing.md", None, "見つかりません")])
 def test_requests_that_cannot_be_served(tmp_path, name, output, message):
     if name != "missing.md":
         (tmp_path / name).write_text("x", encoding="utf-8")

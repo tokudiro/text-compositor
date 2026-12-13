@@ -169,7 +169,7 @@ class TestClean:
         tmp_path, cfg, pdf = project
         os.remove(pdf)
         build._clean_one(cfg, include_cache=True)
-        assert "Cleaned 0 item(s)" in capsys.readouterr().out
+        assert "0件を削除しました" in capsys.readouterr().out
 
 
 class TestArgs:
