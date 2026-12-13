@@ -2,7 +2,7 @@
   "name": "obunzu-preview",
   "displayName": "Obunzu Preview",
   "description": "Obunzu Markdown Viewerと同じ表示のプレビューを、VS Codeで出します。",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "publisher": "tokudiro",
   "license": "MIT",
   "private": true,
