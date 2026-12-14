@@ -11,7 +11,7 @@ const readline = require('node:readline');
 const { tr, language } = require('./i18n');
 
 // 診断などの文の言語（#715）を渡す依頼。画面の言語（`i18n.js`）と同じにする。呼び出し元が`lang`を書いていれば、それを優先する
-const LANG_METHODS = new Set(['render_html', 'open', 'build', 'export_github']);
+const LANG_METHODS = new Set(['render_html', 'open', 'build', 'export_github', 'list_chapters']);
 
 class WorkerError extends Error {
   constructor(message, options) {

@@ -120,7 +120,7 @@ class TestBuildOneSkips:
         monkeypatch.setattr(project_mod, "_is_up_to_date", lambda *a: (True, pdf))
         # スキップ時はrepo_root/font_dirを使わない。触ればNoneで即座に失敗する。
         _build_one(tool_dir, None, None, cfg, if_changed=True)
-        assert "Skipped (up to date)" in capsys.readouterr().out
+        assert "変更がないため、飛ばしました" in capsys.readouterr().out
         assert not (tmp_path / ".text-compositor").exists()
 
     def test_without_flag_never_checks_freshness(self, project, tool_dir, monkeypatch):

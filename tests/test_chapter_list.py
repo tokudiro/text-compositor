@@ -63,7 +63,7 @@ class TestListChapters:
         config = write_config(tmp_path, f"chapters:\n  - a.md\n  - aggregate: {value}\n")
         result = list_chapters(config)
         assert names(result["items"]) == ["a.md"]
-        assert len(result["warnings"]) == 1 and "Invalid chapter entry" in result["warnings"][0]
+        assert len(result["warnings"]) == 1 and "章の指定が正しくありません" in result["warnings"][0]
 
     def test_a_section_holds_its_chapters(self, tmp_path):
         config = write_config(tmp_path, "chapters:\n  - a.md\n  - section: Maintenance\n    chapters:\n      - b.md\n      - file: c.md\n")
@@ -72,7 +72,7 @@ class TestListChapters:
     def test_nested_sections_are_skipped_with_a_warning(self, tmp_path):
         config = write_config(tmp_path, "chapters:\n  - section: A\n    chapters:\n      - section: B\n        chapters: [x.md]\n      - y.md\n")
         result = list_chapters(config)
-        assert names(result["items"]) == [("A", ["y.md"])] and "Nested sections" in result["warnings"][0]
+        assert names(result["items"]) == [("A", ["y.md"])] and "入れ子" in result["warnings"][0]
 
     @pytest.mark.parametrize("entry", ["42", "{}", "{section: '', chapters: [a.md]}", "{section: S}", "[a.md]"])
     def test_invalid_entries_are_skipped_with_a_warning_and_do_not_stop_the_rest(self, tmp_path, entry):
@@ -91,7 +91,7 @@ class TestListChapters:
             list_chapters(write_config(tmp_path, text))
 
     def test_a_missing_config_raises(self, tmp_path):
-        with pytest.raises(ChapterListError, match="not found"):
+        with pytest.raises(ChapterListError, match="見つかりません"):
             list_chapters(str(tmp_path / "none.yaml"))
 
     def test_the_chapter_files_are_never_read(self, tmp_path):

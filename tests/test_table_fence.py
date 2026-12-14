@@ -83,9 +83,9 @@ class TestQuotedValues:
 
     @pytest.mark.parametrize("attrs", ['{x="a b}', "{x='a b}", '{x=a"b}', '{x="a{b}"}'])
     def test_an_unclosed_or_invalid_quote_is_an_error(self, attrs):
-        with pytest.raises(TableFenceError, match="quote"):
+        with pytest.raises(TableFenceError, match="引用符"):
             parse_table_attrs(attrs)
 
     def test_a_quoted_value_does_not_hide_an_unknown_option(self):
-        with pytest.raises(TableFenceError, match="unknown option 'caption'"):
+        with pytest.raises(TableFenceError, match="使えない指定です: 'caption'"):
             parse_table_fence("a\n", '{caption="a long title"}')

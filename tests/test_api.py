@@ -161,7 +161,7 @@ class TestFailures:
         write(str(md), "# T\n")
         result = session.build(str(md), str(tmp_path / "o.pdf"), template="no_such_template", plugins=PLAIN)
         assert not result.ok
-        assert any("Template not found" in d.message for d in result.errors)
+        assert any("テンプレートが見つかりません" in d.message for d in result.errors)
 
     def test_compile_error_points_at_the_markdown_line(self, session, tmp_path):
         md = tmp_path / "doc.md"

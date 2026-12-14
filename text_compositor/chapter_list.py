@@ -7,6 +7,7 @@
 import json
 import os
 
+from text_compositor import i18n
 from text_compositor.config import yaml
 
 DEFAULT_INPUTS_DIR = "inputs"
@@ -18,23 +19,23 @@ class ChapterListError(Exception):
 
 def _read_config(config_path):
     if not os.path.isfile(config_path):
-        raise ChapterListError(f"Config file not found: {config_path}")
+        raise ChapterListError(i18n.t("config.not_found", path=config_path))
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             if config_path.endswith((".yaml", ".yml")):
                 if yaml is None:
-                    raise ChapterListError("PyYAML is not installed; cannot read a .yaml config file.")
+                    raise ChapterListError(i18n.t("config.no_yaml"))
                 loaded = yaml.safe_load(f)
             else:
                 loaded = json.load(f)
     except ChapterListError:
         raise
     except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError if yaml else ValueError) as e:
-        raise ChapterListError(f"Cannot read the config file: {e}") from e
+        raise ChapterListError(i18n.t("chapter_list.cannot_read", error=e)) from e
     if loaded is None:
         loaded = {}
     if not isinstance(loaded, dict):
-        raise ChapterListError("The config file must be a mapping (key: value).")
+        raise ChapterListError(i18n.t("chapter_list.not_mapping"))
     return loaded
 
 
@@ -49,7 +50,7 @@ def _aggregate_item(ch, inputs_dir, warnings):
     `name`は、`title`（文字列のとき）、無ければ、フォルダ名。`path`は、フォルダ（案内のための情報で、開かない）。"""
     folder = ch["aggregate"]
     if not isinstance(folder, str) or not folder:
-        warnings.append(f"Invalid chapter entry: {ch!r}")
+        warnings.append(i18n.t("chapter_list.invalid_entry", entry=ch))
         return None
     title = ch.get("title")
     name = title if isinstance(title, str) and title.strip() else folder
@@ -65,9 +66,9 @@ def _entries(chapters, inputs_dir, warnings, in_section):
             title = ch["section"]
             children = ch.get("chapters")
             if in_section:
-                warnings.append(f"Nested sections are not supported: {title!r}.")
+                warnings.append(i18n.t("chapter_list.nested_section", title=title))
             elif not isinstance(title, str) or not title.strip() or not isinstance(children, list):
-                warnings.append(f"Invalid section: {ch!r}")
+                warnings.append(i18n.t("chapter_list.invalid_section", entry=ch))
             else:
                 items.append({"kind": "section", "name": title, "children": _entries(children, inputs_dir, warnings, True)})
         elif isinstance(ch, dict) and "aggregate" in ch:
@@ -77,7 +78,7 @@ def _entries(chapters, inputs_dir, warnings, in_section):
         elif isinstance(ch, dict) and isinstance(ch.get("file"), str) and ch["file"]:
             items.append(_file_item(ch["file"], inputs_dir))
         else:
-            warnings.append(f"Invalid chapter entry: {ch!r}")
+            warnings.append(i18n.t("chapter_list.invalid_entry", entry=ch))
     return items
 
 
@@ -90,11 +91,11 @@ def list_chapters(config_path):
     loaded = _read_config(config_path)
     chapters = loaded.get("chapters")
     if not isinstance(chapters, list) or not chapters:
-        raise ChapterListError("No chapters are configured in the config file.")
+        raise ChapterListError(i18n.t("chapter_list.no_chapters"))
     inputs = loaded.get("inputs")
     inputs_name = (inputs.get("dir") if isinstance(inputs, dict) else None) or DEFAULT_INPUTS_DIR
     if not isinstance(inputs_name, str):
-        raise ChapterListError("'inputs.dir' must be a string.")
+        raise ChapterListError(i18n.t("chapter_list.inputs_dir"))
     inputs_dir = os.path.normpath(os.path.join(os.path.dirname(config_path), inputs_name))
     warnings = []
     return {"items": _entries(chapters, inputs_dir, warnings, False), "warnings": warnings}

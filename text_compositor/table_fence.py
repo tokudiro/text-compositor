@@ -7,6 +7,8 @@ import io
 import re
 from dataclasses import dataclass
 
+from text_compositor import i18n
+
 # renderer_layout.FENCE_ATTR_REの拡張。rendererを取り込むと循環するため、ここに持つ。
 # 値は、`"…"`・`'…'`で囲むと、空白を含められる（#569。図のalt="…"と同じ書き方）。囲まない値は、これまでどおり、
 # 空白・`{}`・引用符を含まない。囲みの中にも、`{}`と、同じ種類の引用符は、書けない。
@@ -38,9 +40,9 @@ def _int_attr(attrs, key, default, minimum=0):
     try:
         n = int(val)
     except ValueError:
-        raise TableFenceError(f"table fence: {key}={val} is not an integer.")
+        raise TableFenceError(i18n.t("table.not_integer", name=key, value=val))
     if n < minimum:
-        raise TableFenceError(f"table fence: {key} must be {minimum} or greater, got {n}.")
+        raise TableFenceError(i18n.t("table.too_small", name=key, minimum=minimum, value=n))
     return n
 
 
@@ -53,10 +55,10 @@ def parse_table_attrs(attrs_str):
     for match in _ATTR_RE.finditer(attrs_str):
         attrs[match.group(1)] = next(v for v in match.groups()[1:] if v is not None)
     if re.search(r'''["']''', _ATTR_RE.sub('', attrs_str)):
-        raise TableFenceError("table fence: an option value has an unclosed quote, or contains a quote, '{' or '}' inside quotes.")
+        raise TableFenceError(i18n.t("table.bad_quote"))
     for key in attrs:
         if key not in _KNOWN_ATTRS:
-            raise TableFenceError(f"table fence: unknown option {key!r}; expected one of {', '.join(_KNOWN_ATTRS)}.")
+            raise TableFenceError(i18n.t("table.unknown_option", name=key, allowed=', '.join(_KNOWN_ATTRS)))
     return attrs
 
 
@@ -65,7 +67,7 @@ def parse_table_fence(content, attrs_str=''):
     attrs = parse_table_attrs(attrs_str)
     delim_name = attrs.get('delimiter', 'comma')
     if delim_name not in _DELIMITERS:
-        raise TableFenceError(f"table fence: delimiter={delim_name} is invalid; expected comma or tab.")
+        raise TableFenceError(i18n.t("table.delimiter", value=delim_name))
     header_rows = _int_attr(attrs, 'header_rows', 1)
     header_cols = _int_attr(attrs, 'header_cols', 0)
 
@@ -82,14 +84,14 @@ def parse_table_fence(content, attrs_str=''):
             rows.append(row)
             starts.append(start)
     if not rows:
-        raise TableFenceError("table fence: the table is empty.")
+        raise TableFenceError(i18n.t("table.empty"))
 
     cols = len(rows[0])
     for row, start in zip(rows[1:], starts[1:]):
         if len(row) != cols:
-            raise TableFenceError(f"table fence: expected {cols} columns (from the first row), got {len(row)}.", line=start)
+            raise TableFenceError(i18n.t("table.column_count", expected=cols, actual=len(row)), line=start)
     if header_rows > len(rows):
-        raise TableFenceError(f"table fence: header_rows={header_rows} exceeds the number of rows ({len(rows)}).")
+        raise TableFenceError(i18n.t("table.header_rows", value=header_rows, rows=len(rows)))
     if header_cols > cols:
-        raise TableFenceError(f"table fence: header_cols={header_cols} exceeds the number of columns ({cols}).")
+        raise TableFenceError(i18n.t("table.header_cols", value=header_cols, cols=cols))
     return TableSpec(rows=rows, cols=cols, header_rows=header_rows, header_cols=header_cols)

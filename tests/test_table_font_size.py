@@ -27,7 +27,7 @@ def test_invalid_value_stops(value, capsys):
     with pytest.raises(SystemExit):
         _table_font_size_rule(value)
     captured = capsys.readouterr()
-    assert "table_font_size must look like" in captured.out + captured.err
+    assert "table_font_sizeは、" in captured.out + captured.err
 
 
 def test_key_is_allowed_in_document(capsys):

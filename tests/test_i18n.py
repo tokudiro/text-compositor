@@ -207,9 +207,11 @@ def test_cli_without_lang_keeps_the_default(capsys):
 # -- 英語だけだった文を、日本語でも出す（#722） --------------------------------------------
 
 # 文を、すべて`i18n.t`で出すようにしたモジュール。段階的に増やす（#722）
-TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py", "renderer_diagrams.py", "deps.py", "aggregate_join.py")
+TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py", "renderer_diagrams.py", "deps.py", "aggregate_join.py",
+                      "chapter_list.py", "chapters.py", "config.py", "document.py", "table_fence.py", "fonts.py", "project.py")
 _DIAGNOSTIC_CALLS = {"_error", "_warn", "_hint", "_log_info", "_log_verbose", "_log_success", "_error_here", "_warn_here",
-                     "error", "warning", "hint", "info", "emit"}
+                     "error", "warning", "hint", "info", "emit",
+                     "ChapterListError", "TableFenceError"}
 
 
 def _literal_text(node):
@@ -317,3 +319,33 @@ def test_an_aggregate_setting_error_follows_the_language(capsys):
     out = capsys.readouterr().out
     assert "chapter 'tc': columns[1]: widthは、'auto'か、'1fr'・'2fr'のような比率にしてください（'wide'になっています）。" in out
     assert "chapter 'tc': columns[1]: width must be 'auto' or a fraction such as '1fr' or '2fr' (got 'wide')." in out
+
+
+def test_a_config_error_follows_the_language(tmp_path, capsys):
+    from text_compositor.config import load_config_file
+    for lang in ("ja", "en"):
+        with i18n.use(lang), pytest.raises(SystemExit):
+            load_config_file(str(tmp_path / "none.yaml"))
+    out = capsys.readouterr().out
+    assert "設定ファイルが見つかりません: " in out and "Config file not found: " in out
+
+
+def test_the_worker_lists_chapters_in_the_requested_language(tmp_path):
+    from text_compositor import worker
+    config = tmp_path / "c.yaml"
+    config.write_text("chapters:\n  - 5\n", encoding="utf-8")
+    for lang, expected in (("ja", "章の指定が正しくありません: 5"), ("en", "Invalid chapter entry: 5")):
+        response = worker.handle_request(None, {"id": 1, "method": "list_chapters",
+                                                "params": {"path": str(config), "lang": lang}})
+        assert response["result"]["warnings"] == [expected]
+
+
+def test_a_missing_glyph_warning_follows_the_language(monkeypatch):
+    from text_compositor import diagnostics, fonts
+    monkeypatch.setattr(fonts, "covered_codepoints", lambda font_dir: frozenset())
+    with diagnostics.collect() as sink:
+        fonts.warn_missing_glyphs("한" * 1, "a.md", font_dir="unused")
+        with i18n.use("en"):
+            fonts.warn_missing_glyphs("한", "a.md", font_dir="unused")
+    ja, en = [d.message for d in sink.of("warning")]
+    assert ja.startswith("ハングルの1文字が") and en.startswith("1 Hangul character(s)")

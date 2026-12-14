@@ -687,4 +687,249 @@ MESSAGES = {
         "ja": "aggregateのフォルダが見つかりません: {path}",
         "en": "Aggregate directory not found: {path}",
     },
+    # -- 設定と原稿の読み込み（#722） ----------------------------------------------------
+    "chapter_list.inputs_dir": {
+        "ja": "'inputs.dir'は、文字列にしてください。",
+        "en": "'inputs.dir' must be a string.",
+    },
+    "chapter_list.no_chapters": {
+        "ja": "設定ファイルに、章がありません。",
+        "en": "No chapters are configured in the config file.",
+    },
+    "chapter_list.invalid_entry": {
+        "ja": "章の指定が正しくありません: {entry!r}",
+        "en": "Invalid chapter entry: {entry!r}",
+    },
+    "chapter_list.invalid_section": {
+        "ja": "sectionの指定が正しくありません: {entry!r}",
+        "en": "Invalid section: {entry!r}",
+    },
+    "chapter_list.nested_section": {
+        "ja": "sectionの入れ子には、対応していません: {title!r}。",
+        "en": "Nested sections are not supported: {title!r}.",
+    },
+    "chapter_list.not_mapping": {
+        "ja": "設定ファイルは、マッピング（キー: 値）にしてください。",
+        "en": "The config file must be a mapping (key: value).",
+    },
+    "chapter_list.cannot_read": {
+        "ja": "設定ファイルを読み込めません: {error}",
+        "en": "Cannot read the config file: {error}",
+    },
+    "config.no_yaml": {
+        "ja": "PyYAMLが入っていないため、.yamlの設定ファイルを読めません。",
+        "en": "PyYAML is not installed; cannot read a .yaml config file.",
+    },
+    "config.not_found": {
+        "ja": "設定ファイルが見つかりません: {path}",
+        "en": "Config file not found: {path}",
+    },
+    "chapters.file_not_found": {
+        "ja": "章のファイルが見つかりません: {path}",
+        "en": "Chapter file not found: {path}",
+    },
+    "chapters.aggregate_only": {
+        "ja": "{where}: '{option}'は、'aggregate'の章だけで使えます。",
+        "en": "{where}: '{option}' can only be used with 'aggregate'.",
+    },
+    "chapters.nested_section": {
+        "ja": "section {title!r}: sectionの入れ子には、対応していません（中にsection {child!r}があります）。",
+        "en": "section {title!r}: nested sections are not supported (found section {child!r} inside it).",
+    },
+    "chapters.section_chapters": {
+        "ja": "section {title!r}: 'chapters'は、空でないリストにしてください。",
+        "en": "section {title!r}: 'chapters' must be a non-empty list.",
+    },
+    "chapters.section_with_file": {
+        "ja": "section {title!r}: 'section'は、'file'・'aggregate'と一緒に書けません。ファイルは、'chapters:'の下に並べてください。",
+        "en": "section {title!r}: 'section' cannot be combined with 'file'/'aggregate'; list the files under 'chapters:'.",
+    },
+    "chapters.section_heading": {
+        "ja": "sectionの指定が正しくありません（見出しは、空でない文字列にしてください）: {entry!r}",
+        "en": "Invalid section (the heading must be a non-empty string): {entry!r}",
+    },
+    "chapters.heading_offset": {
+        "ja": "{where}: heading_offsetは、0から5の整数にしてください（{value!r}になっています）。",
+        "en": "{where}: heading_offset must be an integer from 0 to 5 (got {value!r}).",
+    },
+    "chapters.csv_header": {
+        "ja": "{where}: csv_headerは、trueかfalseにしてください（{value!r}になっています）。",
+        "en": "{where}: csv_header must be true or false (got {value!r}).",
+    },
+    "chapters.pagebreak_before": {
+        "ja": "{where}: pagebreak_beforeは、見出しレベルか、見出しレベルのリスト（[2]のような正の整数）にしてください（{value!r}になっています）。",
+        "en": "{where}: pagebreak_before must be a heading level or a list of heading levels (positive integers, such as [2]) (got {value!r}).",
+    },
+    "chapters.entry_no_file": {
+        "ja": "章の指定が正しくありません（'file'か'aggregate'のキーがありません）: {entry!r}",
+        "en": "Invalid chapter entry (no 'file' or 'aggregate' key): {entry!r}",
+    },
+    "chapters.entry_type": {
+        "ja": "章の指定が正しくありません（文字列かマッピングにしてください）: {entry!r}",
+        "en": "Invalid chapter entry (must be a string or a mapping): {entry!r}",
+    },
+    "config.line_mapping": {
+        "ja": "document.diagnostics.line_mapping: {value!r}には、まだ対応していません。'block'を使います。",
+        "en": "document.diagnostics.line_mapping: {value!r} is not supported yet; falling back to 'block'.",
+    },
+    "config.no_chapters": {
+        "ja": "config.yamlに章がないため、中止します。",
+        "en": "No chapters configured in config.yaml. Aborting.",
+    },
+    "config.no_config": {
+        "ja": "--configの指定が無く、現在のフォルダにtext-compositor.config.yaml/.jsonもありません。",
+        "en": "--config not specified, and no text-compositor.config.yaml/.json found in the current directory.",
+    },
+    "config.image_not_found": {
+        "ja": "{label}の画像が見つかりません: {path}",
+        "en": "{label} image not found: {path}",
+    },
+    "config.variable_multiline": {
+        "ja": "variables.{name}: 値は、1行にしてください。",
+        "en": "variables.{name}: the value must be a single line.",
+    },
+    "config.variable_list": {
+        "ja": "variables.{name}: リストは使えません。値を1つ書くか、{{env: NAME}}を使ってください。",
+        "en": "variables.{name}: a list is not supported; use a scalar or {{env: NAME}}.",
+    },
+    "config.variable_env_unset": {
+        "ja": "variables.{name}: 環境変数{env}が設定されておらず、'default'もありません。",
+        "en": "variables.{name}: environment variable {env} is not set and no 'default' is given.",
+    },
+    "config.variable_keys": {
+        "ja": "variables.{name}: マッピングの値には、'env'が必要です（ほかに使えるのは'default'だけです）。書かれているキーは{keys}です。",
+        "en": "variables.{name}: a mapping value must have 'env' (and optionally 'default'); got keys {keys}.",
+    },
+    "config.variable_name": {
+        "ja": "variables.{name}: キーは、英字・数字・'_'で書いてください（先頭に数字は使えません）。",
+        "en": "variables.{name}: the key must consist of letters, digits and '_' (and not start with a digit).",
+    },
+    "config.variables_mapping": {
+        "ja": "'variables'は、KEY: 値 のマッピングにしてください。",
+        "en": "'variables' must be a mapping of KEY: value.",
+    },
+    "document.cover": {
+        "ja": "document.coverが正しくありません: {value!r}（template / replace / markdown / none）。",
+        "en": "Invalid document.cover: {value!r} (expected template / replace / markdown / none)",
+    },
+    "document.table_font_size": {
+        "ja": "document.table_font_sizeは、'9pt'や'8.5pt'の形にしてください（{value!r}になっています）。",
+        "en": "document.table_font_size must look like '9pt' or '8.5pt' (got {value!r}).",
+    },
+    "document.binding_side": {
+        "ja": "document.binding_sideが正しくありません: {value!r}（left / right）。",
+        "en": "Invalid document.binding_side: {value!r} (expected left / right).",
+    },
+    "document.binding_margin": {
+        "ja": "document.binding_marginが正しくありません: {value!r}（\"1cm\"や\"8mm\"のように、単位を付けた長さにしてください）。",
+        "en": "Invalid document.binding_margin: {value!r} (expected a length with a unit, such as \"1cm\" or \"8mm\").",
+    },
+    "document.binding_side_alone": {
+        "ja": "document.binding_sideを使うには、document.binding_marginが必要です（例: \"1cm\"）。",
+        "en": "document.binding_side needs document.binding_margin (for example \"1cm\").",
+    },
+    "document.toc_depth": {
+        "ja": "document.toc_depthは、2のような正の整数にしてください（{value!r}になっています）。",
+        "en": "document.toc_depth must be a positive integer, such as 2 (got {value!r}).",
+    },
+    "document.abstract": {
+        "ja": "document.abstractは、文字列にしてください（{type}になっています）。",
+        "en": "document.abstract must be a string (got {type}).",
+    },
+    "document.revision_empty": {
+        "ja": "document.revision_history[{index}]が空です。",
+        "en": "document.revision_history[{index}] is empty.",
+    },
+    "document.revision_unknown": {
+        "ja": "document.revision_history[{index}]: 使えないキーがあります: {unknown}（使えるキー: {allowed}）。",
+        "en": "document.revision_history[{index}]: unknown key(s) {unknown} (allowed: {allowed}).",
+    },
+    "document.revision_item": {
+        "ja": "document.revision_history[{index}]は、マッピング（version / date / description / author）にしてください（{item!r}になっています）。",
+        "en": "document.revision_history[{index}] must be a mapping (version / date / description / author), got {item!r}.",
+    },
+    "document.revision_list": {
+        "ja": "document.revision_historyは、マッピング（version / date / description / author）のリストにしてください。",
+        "en": "document.revision_history must be a list of mappings (version / date / description / author).",
+    },
+    "document.template_not_found": {
+        "ja": "テンプレートが見つかりません: {path}",
+        "en": "Template not found: {path}",
+    },
+    "table.header_cols": {
+        "ja": "tableフェンス: header_cols={value}が、列の数（{cols}）を超えています。",
+        "en": "table fence: header_cols={value} exceeds the number of columns ({cols}).",
+    },
+    "table.header_rows": {
+        "ja": "tableフェンス: header_rows={value}が、行の数（{rows}）を超えています。",
+        "en": "table fence: header_rows={value} exceeds the number of rows ({rows}).",
+    },
+    "table.column_count": {
+        "ja": "tableフェンス: 列の数は、{expected}にしてください（1行目と同じ数。{actual}になっています）。",
+        "en": "table fence: expected {expected} columns (from the first row), got {actual}.",
+    },
+    "table.empty": {
+        "ja": "tableフェンス: 表が空です。",
+        "en": "table fence: the table is empty.",
+    },
+    "table.delimiter": {
+        "ja": "tableフェンス: delimiter={value}は使えません。commaかtabにしてください。",
+        "en": "table fence: delimiter={value} is invalid; expected comma or tab.",
+    },
+    "table.unknown_option": {
+        "ja": "tableフェンス: 使えない指定です: {name!r}（使える指定: {allowed}）。",
+        "en": "table fence: unknown option {name!r}; expected one of {allowed}.",
+    },
+    "table.bad_quote": {
+        "ja": "tableフェンス: 値の引用符が閉じていないか、引用符の中に引用符・'{{'・'}}'があります。",
+        "en": "table fence: an option value has an unclosed quote, or contains a quote, '{{' or '}}' inside quotes.",
+    },
+    "table.too_small": {
+        "ja": "tableフェンス: {name}は、{minimum}以上にしてください（{value}になっています）。",
+        "en": "table fence: {name} must be {minimum} or greater, got {value}.",
+    },
+    "table.not_integer": {
+        "ja": "tableフェンス: {name}={value}は、整数ではありません。",
+        "en": "table fence: {name}={value} is not an integer.",
+    },
+    "fonts.category.hangul": {
+        "ja": "ハングル",
+        "en": "Hangul",
+    },
+    "fonts.category.cjk": {
+        "ja": "漢字",
+        "en": "CJK ideograph",
+    },
+    "fonts.category.emoji": {
+        "ja": "絵文字",
+        "en": "emoji",
+    },
+    "fonts.more": {
+        "ja": " ほか{count}文字",
+        "en": " and {count} more",
+    },
+    "fonts.missing_glyphs": {
+        "ja": "{category}の{count}文字が、どのフォントにもないため、PDFでは□になります: {examples}{more}。これらの文字を持つフォントを、config.yamlのfonts.dirで指定したフォルダに置いてください。",
+        "en": "{count} {category} character(s) are not in any font, so the PDF shows an empty box: {examples}{more}. Put a font that has them in the folder set by fonts.dir in config.yaml.",
+    },
+    "fonts.no_font_file": {
+        "ja": "fonts.dir: フォントのファイル（{extensions}）がありません: {path}",
+        "en": "fonts.dir: no font file ({extensions}) in {path}",
+    },
+    "fonts.dir_not_found": {
+        "ja": "fonts.dir: フォルダが見つかりません: {path}",
+        "en": "fonts.dir: the folder is not found: {path}",
+    },
+    "build.processing_chapter": {
+        "ja": "章を処理しています（{type}）: {name}",
+        "en": "Processing chapter ({type}): {name}",
+    },
+    "build.processing_section": {
+        "ja": "sectionを処理しています: {entry}",
+        "en": "Processing section: {entry}",
+    },
+    "build.skipped_up_to_date": {
+        "ja": "変更がないため、飛ばしました: {path}",
+        "en": "Skipped (up to date): {path}",
+    },
 }

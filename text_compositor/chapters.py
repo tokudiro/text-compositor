@@ -2,6 +2,7 @@
 import os
 import sys
 from collections import namedtuple
+from text_compositor import i18n
 from text_compositor.aggregate_join import (
     _parse_aggregate_columns, _parse_aggregate_font_size, _parse_aggregate_join, render_aggregate_table)
 from text_compositor.code_block_style import merge_code_block, parse_code_block, resolve_code_block
@@ -23,7 +24,7 @@ def _parse_chapter_entry(ch):
     if isinstance(ch, str):
         return ch, {}, "file"
     if not isinstance(ch, dict):
-        _error(f"Invalid chapter entry (must be a string or a mapping): {ch!r}")
+        _error(i18n.t("chapters.entry_type", entry=ch))
         sys.exit(1)
     if "aggregate" in ch:
         ch_file = ch["aggregate"]
@@ -32,7 +33,7 @@ def _parse_chapter_entry(ch):
         ch_file = ch.get("file")
         ch_type = "file"
     if not ch_file:
-        _error(f"Invalid chapter entry (no 'file' or 'aggregate' key): {ch!r}")
+        _error(i18n.t("chapters.entry_no_file", entry=ch))
         sys.exit(1)
     return ch_file, ch, ch_type
 
@@ -53,15 +54,14 @@ def parse_pagebreak_before(value, where):
     items = value if isinstance(value, list) else [value]
     for level in items:
         if isinstance(level, bool) or not isinstance(level, int) or level < 1:
-            _error(f"{where}: pagebreak_before must be a heading level or a list of heading levels "
-                   f"(positive integers, such as [2]) (got {value!r}).")
+            _error(i18n.t("chapters.pagebreak_before", where=where, value=value))
             sys.exit(1)
     return tuple(sorted(set(items)))
 
 def _parse_csv_header(value, where):
     """.csvの1行目をヘッダー行にするか（csv_header、#220）を検証して返す。true/falseのみ。"""
     if not isinstance(value, bool):
-        _error(f"{where}: csv_header must be true or false (got {value!r}).")
+        _error(i18n.t("chapters.csv_header", where=where, value=value))
         sys.exit(1)
     return value
 
@@ -69,7 +69,7 @@ def _parse_heading_offset(value, where):
     """heading_offset（見出しレベルをずらす段数）を検証して返す。0以上の整数のみ。上限5は、
     MarkdownのH1〜H6を最大でH11相当まで下げても意味を成さないため、明らかな誤記を弾く目的。"""
     if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 5:
-        _error(f"{where}: heading_offset must be an integer from 0 to 5 (got {value!r}).")
+        _error(i18n.t("chapters.heading_offset", where=where, value=value))
         sys.exit(1)
     return value
 
@@ -86,15 +86,14 @@ def _expand_chapters(chapters, root_defaults, project_dir, typst_root):
         if isinstance(ch, dict) and "section" in ch:
             title = ch["section"]
             if not isinstance(title, str) or not title.strip():
-                _error(f"Invalid section (the heading must be a non-empty string): {ch!r}")
+                _error(i18n.t("chapters.section_heading", entry=ch))
                 sys.exit(1)
             if "file" in ch or "aggregate" in ch:
-                _error(f"section {title!r}: 'section' cannot be combined with 'file'/'aggregate'; "
-                      f"list the files under 'chapters:'.")
+                _error(i18n.t("chapters.section_with_file", title=title))
                 sys.exit(1)
             children = ch.get("chapters")
             if not isinstance(children, list) or not children:
-                _error(f"section {title!r}: 'chapters' must be a non-empty list.")
+                _error(i18n.t("chapters.section_chapters", title=title))
                 sys.exit(1)
             offset = _parse_heading_offset(ch.get("heading_offset", 1), f"section {title!r}")
             table_header = dict(root_defaults.table_header)
@@ -119,8 +118,7 @@ def _expand_chapters(chapters, root_defaults, project_dir, typst_root):
             entries.append(("section", title, defaults))
             for child in children:
                 if isinstance(child, dict) and "section" in child:
-                    _error(f"section {title!r}: nested sections are not supported "
-                          f"(found section {child['section']!r} inside it).")
+                    _error(i18n.t("chapters.nested_section", title=title, child=child['section']))
                     sys.exit(1)
                 _check_chapter_options(child)
                 entries.append(("chapter", child, defaults))
@@ -146,7 +144,7 @@ def _check_chapter_options(ch):
         parse_pagebreak_before(ch["pagebreak_before"], where)
     for option in ("columns", "join"):
         if option in ch and "aggregate" not in ch:
-            _error(f"{where}: '{option}' can only be used with 'aggregate'.")
+            _error(i18n.t("chapters.aggregate_only", where=where, option=option))
             sys.exit(1)
     if "aggregate" in ch and "font_size" in ch:
         _parse_aggregate_font_size(ch["font_size"], where)
@@ -206,7 +204,7 @@ def _render_aggregate_chapter(ch_dict, ch_file, inputs_dir, renderer, current_la
         typst_code += render_aggregate_table(ch_dict, ch_file, agg_path, inputs_dir, renderer)
     else:
         # 仕様9章: 入力欠損は黙って飛ばさず即エラー (Fail-fast)
-        _error(f"Aggregate directory not found: {agg_path}")
+        _error(i18n.t("aggregate.dir_not_found", path=agg_path))
         sys.exit(1)
 
     return typst_code, current_landscape, current_paper, current_header, current_footer, current_paginate, current_background, current_logo
@@ -222,7 +220,7 @@ def _render_markdown_chapter(ch_dict, ch_file, inputs_dir, renderer, current_lan
     更新後のcurrent_logo)。"""
     md_path = os.path.join(inputs_dir, ch_file)
     if not os.path.exists(md_path):
-        _error(f"Chapter file not found: {md_path}")
+        _error(i18n.t("chapters.file_not_found", path=md_path))
         sys.exit(1)
 
     # テーブルヘッダのスタイル（#45）。chapters[].table_headerはdocument.table_headerに対する

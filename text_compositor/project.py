@@ -1,6 +1,7 @@
 """1つのプロジェクト（config）のビルドの本体。configの読み込みから、Typstコードの生成、PDFの出力まで。"""
 import os
 import time
+from text_compositor import i18n
 from text_compositor.changes import _is_up_to_date
 from text_compositor.chapters import ChapterDefaults, _chapter_code_block_style, _expand_chapters, _parse_chapter_entry, _parse_csv_header, _render_aggregate_chapter, _render_markdown_chapter, _render_section_heading, parse_pagebreak_before
 from text_compositor.code_block_style import parse_code_block
@@ -24,7 +25,7 @@ def _build_one(tool_dir, repo_root, font_dir, config_path, keep_temp=False, if_c
         resolved_config_path = os.path.abspath(config_path) if config_path else find_config_in_cwd()
         up_to_date, out_pdf = _is_up_to_date(tool_dir, resolved_config_path, project_dir, config)
         if up_to_date:
-            _log_info(f"Skipped (up to date): {out_pdf}")
+            _log_info(i18n.t("build.skipped_up_to_date", path=out_pdf))
             return
 
     _build_project(tool_dir, repo_root, font_dir, project_dir, config, chapters, keep_temp=keep_temp)
@@ -114,7 +115,7 @@ def _build_project(tool_dir, repo_root, font_dir, project_dir, config, chapters,
     try:
         for kind, ch, d in entries:
             if kind == "section":
-                _log_verbose(f"Processing section: {ch}")
+                _log_verbose(i18n.t("build.processing_section", entry=ch))
                 (fragment, current_landscape, current_paper,
                  current_header, current_footer, current_paginate,
                  current_background, current_logo) = _render_section_heading(
@@ -126,7 +127,7 @@ def _build_project(tool_dir, repo_root, font_dir, project_dir, config, chapters,
                 is_first_chapter = False
                 continue
             ch_file, ch_dict, ch_type = _parse_chapter_entry(ch)
-            _log_verbose(f"Processing chapter ({ch_type}): {ch_file}")
+            _log_verbose(i18n.t("build.processing_chapter", type=ch_type, name=ch_file))
             renderer.code_block_style = _chapter_code_block_style(d, ch_dict, ch_file)   # 章ごと（#511）
             # その前で改ページする見出しレベル（#629）。章の指定 ＞ section ＞ document: の順（空のリストは、打ち消し）
             renderer.pagebreak_before = (parse_pagebreak_before(ch_dict["pagebreak_before"], f"chapter {ch_file!r}")
