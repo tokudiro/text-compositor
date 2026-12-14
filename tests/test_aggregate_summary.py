@@ -184,18 +184,18 @@ def test_runs_all_table_is_not_affected_by_skip_missing(tmp_path):
 
 
 @pytest.mark.parametrize("summary, message", [
-    ("yes", "must be true, false or a mapping"),
-    ({"rate": True}, "needs classes.pass"),
-    ({"rate": True, "classes": {"fail": ["NG"]}}, "needs classes.pass"),
-    ({"classes": {"pass": ["OK"], "fail": ["OK"]}}, "in both"),
-    ({"classes": {"passed": ["OK"]}}, "unknown class"),
-    ({"classes": {"pass": "OK"}}, "must be a list"),
-    ({"position": "middle"}, "position must be"),
-    ({"order": "OK"}, "must be a list"),
-    ({"by": ""}, "must not be empty"),
-    ({"rate": "yes"}, "rate must be"),
-    ({"group_by": ""}, "group_by must be"),
-    ({"bogus": 1}, "unknown key"),
+    ("yes", "true・false・マッピングのどれか"),
+    ({"rate": True}, "classes.pass（合格に数える値）が必要です"),
+    ({"rate": True, "classes": {"fail": ["NG"]}}, "classes.pass（合格に数える値）が必要です"),
+    ({"classes": {"pass": ["OK"], "fail": ["OK"]}}, "両方にあります"),
+    ({"classes": {"passed": ["OK"]}}, "使えない区分"),
+    ({"classes": {"pass": "OK"}}, "値のリストにしてください"),
+    ({"position": "middle"}, "positionは、"),
+    ({"order": "OK"}, "値のリストにしてください"),
+    ({"by": ""}, "空にしないでください"),
+    ({"rate": "yes"}, "rateは、"),
+    ({"group_by": ""}, "group_byは、"),
+    ({"bogus": 1}, "使えないキー"),
 ])
 def test_invalid_summary_stops_when_chapters_are_expanded(summary, message, capsys):
     root = ChapterDefaults(False, "a4", None, None, True, None, None, {}, 0)
@@ -210,4 +210,4 @@ def test_invalid_skip_missing_stops(capsys):
     join = {"aggregate": "res", "columns": RESULT_COLUMNS, "skip_missing": "yes"}
     with pytest.raises(SystemExit):
         _expand_chapters([{"aggregate": "tc", "join": join}], root, "/proj", "/proj")
-    assert "skip_missing must be" in capsys.readouterr().out
+    assert "skip_missingは、" in capsys.readouterr().out

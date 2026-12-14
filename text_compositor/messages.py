@@ -467,4 +467,224 @@ MESSAGES = {
         "ja": "data: URIの画像のbase64が正しくありません（{file} から参照）。",
         "en": "Invalid base64 in data: URI image (referenced from {file}).",
     },
+
+    # -- 依存のダウンロード（deps.py）（#722） ----------
+    "deps.retrying": {
+        "ja": "ダウンロードに失敗しました（{error}）。{delay:g}秒後にやり直します（{attempt}/{attempts}）...",
+        "en": "Download failed ({error}); retrying in {delay:g}s ({attempt}/{attempts})...",
+    },
+    "deps.downloading_font": {
+        "ja": "{label}のフォントをダウンロードしています（初回だけ。{dir} に保存します）...",
+        "en": "Downloading {label} font (one-time; cached under {dir})...",
+    },
+    "deps.downloading": {
+        "ja": "{what}をダウンロードしています（初回だけ。{dir} に保存します）...",
+        "en": "Downloading {what} (one-time; cached under {dir})...",
+    },
+    "deps.downloading_structurizr": {
+        "ja": "structurizr-cli {release}をダウンロードしています（初回だけ。約99MB。{dir} に保存します）...",
+        "en": "Downloading structurizr-cli {release} (one-time, approx. 99MB; cached under {dir})...",
+    },
+    "deps.not_found_downloading": {
+        "ja": "{tool}がこのPCに見つからないため、{package} {release}をダウンロードしています（初回だけ。{dir} に保存します）...",
+        "en": "No local {tool} found; downloading {package} {release} (one-time; cached under {dir})...",
+    },
+    "deps.font_dir_incomplete": {
+        "ja": "{env}が設定されていますが、{bundled} に{names}がありません。ダウンロードに切り替えます。",
+        "en": "{env} is set but {bundled} does not contain {names}; falling back to the download.",
+    },
+    "deps.cache_stale": {
+        "ja": "キャッシュにある{filename}が、指定の版と合いません。ダウンロードし直しています...",
+        "en": "{filename} in the cache does not match the pinned version; downloading it again...",
+    },
+    "deps.checksum_mismatch": {
+        "ja": "{name}のチェックサムが合いません（期待値: {expected}、実際: {actual}）",
+        "en": "Checksum mismatch for {name}: expected {expected}, got {actual}",
+    },
+    "deps.download_failed": {
+        "ja": "{what}をダウンロードできませんでした: {error}",
+        "en": "Failed to download {what}: {error}",
+    },
+    "deps.font_download_failed": {
+        "ja": "フォントをダウンロードできませんでした: {error}",
+        "en": "Failed to download fonts: {error}",
+    },
+    "deps.font_download_bad_zip": {
+        "ja": "フォントをダウンロードできませんでした（zipが壊れています）: {error}",
+        "en": "Failed to download fonts (bad zip): {error}",
+    },
+    "deps.extract_bad_zip": {
+        "ja": "{what}を展開できませんでした（zipが壊れています）: {error}",
+        "en": "Failed to extract {what} (bad zip): {error}",
+    },
+    "deps.extract_no_binary": {
+        "ja": "{what}を展開しましたが、あるはずの実行ファイルがありません: {path}",
+        "en": "{what} extraction did not produce the expected binary: {path}",
+    },
+    "deps.extract_no_dir": {
+        "ja": "{what}を展開しましたが、あるはずのフォルダがありません: {path}",
+        "en": "{what} extraction did not produce the expected directory: {path}",
+    },
+    "deps.sysml_archive_bad": {
+        "ja": "sysmlのアーカイブに、sysmlの実行ファイルが1つだけ入っている、という形になっていません: {path}",
+        "en": "The sysml archive does not contain exactly one sysml executable: {path}",
+    },
+    "deps.no_build_java": {
+        "ja": "この環境（{os}/{arch}）向けのEclipse Temurin JREはありません。Java 11以上を自分で入れてPATHを通すか、plugins.plantuml: false にしてください。",
+        "en": "No Eclipse Temurin JRE build available for this platform ({os}/{arch}). Install Java 11+ manually and ensure it is on PATH, or set plugins.plantuml: false.",
+    },
+    "deps.no_build_d2": {
+        "ja": "この環境（{os}/{arch}）向けのD2 CLIはありません。D2（https://d2lang.com）を自分で入れてPATHを通すか、plugins.d2: false にしてください。",
+        "en": "No D2 CLI build available for this platform ({os}/{arch}). Install D2 manually (https://d2lang.com) and ensure it is on PATH, or set plugins.d2: false.",
+    },
+    "deps.no_build_sysml": {
+        "ja": "この環境（{os}/{arch}）向けのsysmlはありません。OpenSysMLを自分で入れてsysmlにPATHを通すか、plugins.sysml: false にしてください。",
+        "en": "No sysml build available for this platform ({os}/{arch}). Install OpenSysML manually and ensure sysml is on PATH, or set plugins.sysml: false.",
+    },
+
+    # -- aggregateの表（aggregate_join.py）（#722）。設定のキーの名前は、原文のまま ----------
+    "aggregate.columns_empty": {
+        "ja": "{where}: columnsは、空でないリストにしてください。",
+        "en": "{where}: columns must be a non-empty list.",
+    },
+    "aggregate.column_not_mapping": {
+        "ja": "{where}は、'key'を持つマッピングにしてください。",
+        "en": "{where} must be a mapping with a 'key'.",
+    },
+    "aggregate.unknown_keys": {
+        "ja": "{where}: 使えないキーがあります: {unknown}。使えるキーは、{allowed}です。",
+        "en": "{where}: unknown key(s): {unknown}. Allowed: {allowed}.",
+    },
+    "aggregate.column_key_required": {
+        "ja": "{where}: 'key'が必要です（空でない文字列）。",
+        "en": "{where}: 'key' is required (a non-empty string).",
+    },
+    "aggregate.duplicate_key": {
+        "ja": "{where}: キー{id_key!r}が重複しています。",
+        "en": "{where}: duplicate key {id_key!r}.",
+    },
+    "aggregate.bad_width": {
+        "ja": "{where}: widthは、'auto'か、'1fr'・'2fr'のような比率にしてください（{value!r}になっています）。",
+        "en": "{where}: width must be 'auto' or a fraction such as '1fr' or '2fr' (got {value!r}).",
+    },
+    "aggregate.must_be_one_of": {
+        "ja": "{where}: {name}は、{choices}のどれかにしてください（{value!r}になっています）。",
+        "en": "{where}: {name} must be one of {choices} (got {value!r}).",
+    },
+    "aggregate.must_be_bool": {
+        "ja": "{where}: {name}は、trueかfalseにしてください（{value!r}になっています）。",
+        "en": "{where}: {name} must be true or false (got {value!r}).",
+    },
+    "aggregate.bad_font_size": {
+        "ja": "{where}: font_sizeは、'8pt'や'7.5pt'のように書いてください（{value!r}になっています）。",
+        "en": "{where}: font_size must look like '8pt' or '7.5pt' (got {value!r}).",
+    },
+    "aggregate.must_be_mapping": {
+        "ja": "{where}は、マッピングにしてください。",
+        "en": "{where} must be a mapping.",
+    },
+    "aggregate.join_needs_aggregate": {
+        "ja": "{where}: 'aggregate'（結果のフォルダ）が必要です。",
+        "en": "{where}: 'aggregate' is required (the results directory).",
+    },
+    "aggregate.must_be_nonempty_string": {
+        "ja": "{where}: {name}は、空でない文字列にしてください（{value!r}になっています）。",
+        "en": "{where}: {name} must be a non-empty string (got {value!r}).",
+    },
+    "aggregate.must_be_string": {
+        "ja": "{where}: {name}は、文字列にしてください（{value!r}になっています）。",
+        "en": "{where}: {name} must be a string (got {value!r}).",
+    },
+    "aggregate.join_needs_columns": {
+        "ja": "{where}: 'columns'（結果から取る列）が必要です。",
+        "en": "{where}: 'columns' is required (the columns taken from the results).",
+    },
+    "aggregate.retired_not_mapping": {
+        "ja": "{where}は、'key'と'values'を持つマッピングにしてください。",
+        "en": "{where} must be a mapping with 'key' and 'values'.",
+    },
+    "aggregate.retired_needs_key": {
+        "ja": "{where}: 'key'（廃止したテストを示す、仕様のキー）が必要です。",
+        "en": "{where}: 'key' is required (the key of the spec that marks a retired test).",
+    },
+    "aggregate.retired_values_empty": {
+        "ja": "{where}: 'values'を空にしないでください。",
+        "en": "{where}: 'values' must not be empty.",
+    },
+    "aggregate.rev_bad_type": {
+        "ja": "{where}は、trueか、'spec'・'result'・'label'を持つマッピングにしてください。",
+        "en": "{where} must be true or a mapping with 'spec', 'result' and 'label'.",
+    },
+    "aggregate.summary_bad_type": {
+        "ja": "{where}は、true・false・マッピングのどれかにしてください。",
+        "en": "{where} must be true, false or a mapping.",
+    },
+    "aggregate.bad_position": {
+        "ja": "{where}: positionは、topかbottomにしてください（{value!r}になっています）。",
+        "en": "{where}: position must be top or bottom (got {value!r}).",
+    },
+    "aggregate.summary_empty_labels": {
+        "ja": "{where}: byとmissing_labelを空にしないでください。",
+        "en": "{where}: by and missing_label must not be empty.",
+    },
+    "aggregate.classes_not_mapping": {
+        "ja": "{where}: classesは、マッピングにしてください。",
+        "en": "{where}: classes must be a mapping.",
+    },
+    "aggregate.unknown_classes": {
+        "ja": "{where}: 使えない区分があります: {unknown}。使える区分は、{allowed}です。",
+        "en": "{where}: unknown class(es): {unknown}. Allowed: {allowed}.",
+    },
+    "aggregate.class_overlap": {
+        "ja": "{where}: 値{value!r}が、classes.{first}とclasses.{second}の両方にあります。",
+        "en": "{where}: the value {value!r} is in both classes.{first} and classes.{second}.",
+    },
+    "aggregate.rate_needs_pass": {
+        "ja": "{where}: rate: true には、classes.pass（合格に数える値）が必要です。",
+        "en": "{where}: rate: true needs classes.pass (which values count as passed).",
+    },
+    "aggregate.not_a_list": {
+        "ja": "{where}は、値のリストにしてください。",
+        "en": "{where} must be a list of values.",
+    },
+    "aggregate.parse_failed": {
+        "ja": "{name}を読み取れませんでした: {error}",
+        "en": "Failed to parse {name}: {error}",
+    },
+    "aggregate.skipped_not_mapping": {
+        "ja": "{name}を飛ばしました: いちばん外側を、マッピングにしてください。",
+        "en": "Skipped {name}: the top level must be a mapping.",
+    },
+    "aggregate.skipped_no_key": {
+        "ja": "結果の{name}を飛ばしました: テストと照らし合わせる'{id_key}'がありません。",
+        "en": "Skipped result {name}: no '{id_key}' to match against the tests.",
+    },
+    "aggregate.skipped_bad_runs": {
+        "ja": "結果の{name}を飛ばしました: 'runs'は、マッピングのリストにしてください。",
+        "en": "Skipped result {name}: 'runs' must be a list of mappings.",
+    },
+    "aggregate.duplicate_runs": {
+        "ja": "結果の記録{count}件が、同じid {rid!r}と、同じtested_at {tested_at}を持っています。同じ実施を重ねて書いたのかもしれません。",
+        "en": "{count} result records have the same id {rid!r} and tested_at {tested_at}; they may be duplicates of one run.",
+    },
+    "aggregate.result_without_rev": {
+        "ja": "最新の結果に'{field}'が無いため、{label!r}として表示します: {names}。",
+        "en": "The latest result has no '{field}', so it is shown as {label!r}: {names}.",
+    },
+    "aggregate.spec_without_key": {
+        "ja": "{file}に'{id_key}'が無いため、結果と照らし合わせられません。",
+        "en": "{file} has no '{id_key}', so it cannot be matched with results.",
+    },
+    "aggregate.duplicate_test": {
+        "ja": "仕様に、{id_key}が{sid!r}のテストが重複しています（{file}）。",
+        "en": "Duplicate test {id_key} {sid!r} in the spec ({file}).",
+    },
+    "aggregate.result_without_test": {
+        "ja": "{id_key}が{rid!r}の結果に、合うテストが仕様にありません。表の最後に足しました。",
+        "en": "Result for {id_key} {rid!r} has no matching test in the spec; added at the end of the table.",
+    },
+    "aggregate.dir_not_found": {
+        "ja": "aggregateのフォルダが見つかりません: {path}",
+        "en": "Aggregate directory not found: {path}",
+    },
 }
