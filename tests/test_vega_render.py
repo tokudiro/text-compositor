@@ -27,11 +27,11 @@ class TestParseSpec:
         assert vega_render.parse_spec(json.dumps(SPEC)) == SPEC
 
     def test_broken_json_reports_the_position(self):
-        with pytest.raises(vega_render.SpecError, match=r"Invalid JSON: .*line 1, column 6"):
+        with pytest.raises(vega_render.SpecError, match=r"JSONが正しくありません: .*1行目、6文字目"):
             vega_render.parse_spec('{"a":')
 
     def test_a_non_object_is_rejected(self):
-        with pytest.raises(vega_render.SpecError, match="JSON object"):
+        with pytest.raises(vega_render.SpecError, match="JSONのオブジェクト"):
             vega_render.parse_spec("[1, 2]")
 
     @pytest.mark.parametrize("spec,where", [
@@ -44,7 +44,7 @@ class TestParseSpec:
     def test_external_references_are_rejected(self, spec, where):
         with pytest.raises(vega_render.SpecError) as e:
             vega_render.parse_spec(json.dumps(spec))
-        assert "External resources are not supported" in str(e.value) and where in str(e.value)
+        assert "外部のリソースには、対応していません" in str(e.value) and where in str(e.value)
 
     def test_a_column_named_url_inside_inline_data_is_not_a_reference(self):
         spec = {"data": {"values": [{"url": "http://example.com", "n": 1}]}, "mark": "bar"}
@@ -113,13 +113,13 @@ class TestRenderWithFakePage:
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
         assert error.message == "Vega-Liteの図を描画できませんでした" and error.line == 3
-        assert "External resources are not supported" in error.detail and "$.layer[0].mark.url" in error.detail
+        assert "外部のリソースには、対応していません" in error.detail and "$.layer[0].mark.url" in error.detail
         assert fake_page.calls == []
 
     def test_broken_json_is_an_error_with_the_fence_line(self, tmp_path, fake_page):
         result, _ = convert_html(tmp_path, "# T\n\n```vega\n{oops\n```\n")
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "Vegaの図を描画できませんでした" and "Invalid JSON" in error.detail
+        assert error.message == "Vegaの図を描画できませんでした" and "JSONが正しくありません" in error.detail
 
     def test_a_rendering_failure_drops_the_internal_prefix_and_stack(self, tmp_path, monkeypatch):
         page = FakeVegaPage(error=RuntimeError("Page.evaluate: Error: Unrecognized function: nosuchfn\n    at eval (<anonymous>:1:1)"))
@@ -197,12 +197,12 @@ class TestInlineDataFiles:
     def test_a_url_outside_a_data_definition_is_left_for_the_check_to_reject(self):
         spec = {"layer": [{"mark": {"type": "image", "url": "a.png"}}]}
         assert vega_render.inline_data_files(spec, self.load) == 0
-        with pytest.raises(vega_render.SpecError, match="External resources are not supported"):
+        with pytest.raises(vega_render.SpecError, match="外部のリソースには、対応していません"):
             vega_render.parse_spec(json.dumps(spec), load=self.load)
 
     @pytest.mark.parametrize("data,message", [
-        ({"url": 3}, "must be a file path"),
-        ({"url": "a.csv", "values": []}, "both 'url' and 'values'"),
+        ({"url": 3}, "ファイルのパス"),
+        ({"url": "a.csv", "values": []}, "'url'と'values'の両方"),
         ({"url": "a.csv", "format": "csv"}, "'format'"),
     ])
     def test_malformed_definitions_are_rejected(self, data, message):
@@ -251,15 +251,15 @@ class TestDataFiles:
         assert len(fake_page.calls) == 2
 
     @pytest.mark.parametrize("url,message", [
-        ("http://example.com/x.csv", "External URLs are not supported"),
-        ("https://example.com/x.csv", "External URLs are not supported"),
-        ("file:///etc/x.csv", "External URLs are not supported"),
-        ("//example.com/x.csv", "External URLs are not supported"),
-        ("/etc/x.csv", "Absolute paths are not allowed"),
-        ("C:/x.csv", "Absolute paths are not allowed"),
-        ("../outside.csv", "outside the project"),
-        ("data/notes.txt", "Unsupported data file type"),
-        ("data/missing.csv", "Data file not found"),
+        ("http://example.com/x.csv", "外部のURLには、対応していません"),
+        ("https://example.com/x.csv", "外部のURLには、対応していません"),
+        ("file:///etc/x.csv", "外部のURLには、対応していません"),
+        ("//example.com/x.csv", "外部のURLには、対応していません"),
+        ("/etc/x.csv", "絶対パスは使えません"),
+        ("C:/x.csv", "絶対パスは使えません"),
+        ("../outside.csv", "プロジェクトの外"),
+        ("data/notes.txt", "データのファイルの種類には、対応していません"),
+        ("data/missing.csv", "データのファイルが、見つかりません"),
     ])
     def test_unsafe_or_unusable_references_fail_before_touching_the_browser(self, project, fake_page, url, message):
         assert message in self.error_detail(self.render(project, url))
@@ -272,9 +272,9 @@ class TestDataFiles:
 
     def test_a_file_that_is_too_large_or_not_utf8_is_rejected(self, project, fake_page, monkeypatch):
         (project / "data" / "sjis.csv").write_bytes("月,売上".encode("cp932"))
-        assert "not UTF-8" in self.error_detail(self.render(project, "data/sjis.csv"))
+        assert "UTF-8ではありません" in self.error_detail(self.render(project, "data/sjis.csv"))
         monkeypatch.setattr(vega_render, "MAX_DATA_BYTES", 4)
-        assert "too large" in self.error_detail(self.render(project, "data/sales.csv"))
+        assert "大きすぎます" in self.error_detail(self.render(project, "data/sales.csv"))
         assert fake_page.calls == []
 
     def test_a_symlink_pointing_outside_the_project_is_rejected(self, project, tmp_path_factory, fake_page):
@@ -285,7 +285,7 @@ class TestDataFiles:
             link.symlink_to(outside)
         except (OSError, NotImplementedError):
             pytest.skip("symlinks are not available")
-        assert "outside the project" in self.error_detail(self.render(project, "data/link.csv"))
+        assert "プロジェクトの外" in self.error_detail(self.render(project, "data/link.csv"))
 
     def test_the_pdf_side_resolves_the_same_way(self, project, fake_page):
         renderer = TypstRenderer(str(project), typst_root=str(project), line_mapping="off")

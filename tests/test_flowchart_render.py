@@ -71,8 +71,8 @@ class TestParse:
         ("flowchart TD\nA-->B\nclick A href", "click"),
         ("flowchart TD\nA-->B\nlinkStyle 0 stroke:red", "linkStyle"),
         ("flowchart TD\nA>flag] --> B", "'>'"),
-        ("flowchart TD\nA((x)) <--> B", "arrow"),
-        ("flowchart TD\nA:::cls --> B", "Class"),
+        ("flowchart TD\nA((x)) <--> B", "矢印"),
+        ("flowchart TD\nA:::cls --> B", "クラス"),
         ("sequenceDiagram\nA->>B: hi", "flowchart"),
     ])
     def test_unsupported_syntax_is_declared_not_failed(self, code, word):
@@ -83,10 +83,10 @@ class TestParse:
         assert fr.supports(code) == (False, str(e.value))
 
     @pytest.mark.parametrize("code, message", [
-        ("flowchart TD\nA -->", "no target"),
-        ("flowchart TD\nA[open --> B", "closing"),
-        ("flowchart TD\nA -->|x B", "closing '|'"),
-        ("flowchart TD\n", "no nodes"),
+        ("flowchart TD\nA -->", "矢印の先のノードがありません"),
+        ("flowchart TD\nA[open --> B", "閉じる']'がありません"),
+        ("flowchart TD\nA -->|x B", "閉じる'|'がありません"),
+        ("flowchart TD\n", "ノードがありません"),
     ])
     def test_syntax_errors_are_errors_with_the_line(self, code, message):
         with pytest.raises(fr.FlowchartError) as e:

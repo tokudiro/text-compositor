@@ -1150,4 +1150,358 @@ MESSAGES = {
         "ja": "入っているtypstの版（{installed}）が、requirements.txtで指定した版（{pinned}）と違います。出力が想定と変わることがあります（仕様の9章、出力の決定性）。pip install typst=={pinned} を実行してください。",
         "en": "Installed typst version ({installed}) does not match the version pinned in requirements.txt ({pinned}). Output may differ from what's expected (see spec ch.9, deterministic output). Run: pip install typst=={pinned}",
     },
+
+    # -- 図のツールの中のエラー（flowchart・sysml・vega・wavedrom・!include・SVGの切り取りなど）（#722）。設定のキーとコードは、原文のまま ------
+    "flowchart.unclosed_quote": {
+        "ja": "引用符が閉じていません。",
+        "en": "Unclosed quote.",
+    },
+    "flowchart.empty": {
+        "ja": "図が空です。",
+        "en": "The diagram is empty.",
+    },
+    "flowchart.first_line_indented": {
+        "ja": "最初の行は、字下げできません。",
+        "en": "The first line must not be indented.",
+    },
+    "flowchart.tab_indent": {
+        "ja": "字下げに、タブは使えません。空白を使ってください。",
+        "en": "Tabs are not allowed in indentation; use spaces.",
+    },
+    "flowchart.indent_unit": {
+        "ja": "字下げは、空白{unit}個の倍数にしてください。",
+        "en": "Indentation must be a multiple of {unit} spaces.",
+    },
+    "flowchart.text_after_quote": {
+        "ja": "閉じる引用符の後に、余分な文字があります。",
+        "en": "Unexpected text after the closing quote.",
+    },
+    "flowchart.needs_text": {
+        "ja": "'{keyword}'には、文字が必要です。",
+        "en": "'{keyword}' needs text.",
+    },
+    "flowchart.judge_needs_text": {
+        "ja": "'judge'には、文字が必要です。",
+        "en": "'judge' needs text.",
+    },
+    "flowchart.judge_needs_label_branches": {
+        "ja": "judgeには、分かれ道（'label:'の行）が、2つ以上必要です。",
+        "en": "A judge needs at least two branches ('label:' lines).",
+    },
+    "flowchart.judge_needs_branches": {
+        "ja": "judgeには、分かれ道が、2つ以上必要です。",
+        "en": "A judge needs at least two branches.",
+    },
+    "flowchart.loop_needs_name": {
+        "ja": "'loop'には、名前が必要です。",
+        "en": "'loop' needs a name.",
+    },
+    "flowchart.loop_name_used": {
+        "ja": "ループの名前'{name}'は、外側のループで、もう使っています。",
+        "en": "The loop name '{name}' is already used by an enclosing loop.",
+    },
+    "flowchart.loop_no_endloop": {
+        "ja": "ループ'{name}'に、対応するendloopがありません。",
+        "en": "The loop '{name}' has no matching endloop.",
+    },
+    "flowchart.loop_condition_twice": {
+        "ja": "ループの条件は、始めか終わりの、どちらか一方に書いてください。",
+        "en": "A loop condition goes at either the start or the end, not both.",
+    },
+    "flowchart.unexpected_indent": {
+        "ja": "ここで、字下げはできません。",
+        "en": "Unexpected indentation.",
+    },
+    "flowchart.branch_needs_label": {
+        "ja": "分かれ道は、'label:'で始めてください。",
+        "en": "A branch must start with 'label:'.",
+    },
+    "flowchart.endloop_no_name": {
+        "ja": "'endloop'には、名前を付けません。終わりで条件を調べるときは、'endloop: 条件'と書きます。",
+        "en": "'endloop' takes no name; write 'endloop: condition' for a test at the end.",
+    },
+    "flowchart.loop_own_line": {
+        "ja": "'loop'と'endloop'は、それだけで1行に書いてください。",
+        "en": "'loop' and 'endloop' must be on their own lines.",
+    },
+    "flowchart.html_label": {
+        "ja": "ラベルの中のHTMLには、対応していません。",
+        "en": "HTML in a label is not supported.",
+    },
+    "flowchart.closer_missing": {
+        "ja": "閉じる'{closers}'がありません。",
+        "en": "The closing '{closers}' is missing.",
+    },
+    "flowchart.or": {
+        "ja": "'か'",
+        "en": "' or '",
+    },
+    "flowchart.no_nodes": {
+        "ja": "図に、ノードがありません。",
+        "en": "The diagram has no nodes.",
+    },
+    "flowchart.layout_failed": {
+        "ja": "配置に失敗しました。",
+        "en": "Layout failed.",
+    },
+    "flowchart.unexpected_text": {
+        "ja": "読めない文字があります: {text!r}",
+        "en": "Unexpected text: {text!r}",
+    },
+    "flowchart.unsupported_word": {
+        "ja": "'{word}'には、対応していません。",
+        "en": "'{word}' is not supported.",
+    },
+    "flowchart.class_shorthand": {
+        "ja": "クラスの省略形（:::）には、対応していません。",
+        "en": "Class shorthand (:::) is not supported.",
+    },
+    "flowchart.node_attributes": {
+        "ja": "ノードの属性（@{{...}}）には、対応していません。",
+        "en": "Node attributes (@{{...}}) are not supported.",
+    },
+    "flowchart.arrow_form": {
+        "ja": "この形の矢印には、対応していません。",
+        "en": "This arrow form is not supported.",
+    },
+    "flowchart.arrow_no_target": {
+        "ja": "矢印の先のノードがありません。",
+        "en": "The arrow has no target node.",
+    },
+    "flowchart.layout_failed_with": {
+        "ja": "配置に失敗しました: {error}",
+        "en": "Layout failed: {error}",
+    },
+    "flowchart.edge_lost": {
+        "ja": "配置の途中で、辺 {source} -> {target} が失われました。",
+        "en": "Layout lost the edge {source} -> {target}.",
+    },
+    "flowchart.shape_unsupported": {
+        "ja": "'{opener}'で始まるノードの形には、対応していません。",
+        "en": "The node shape starting with '{opener}' is not supported.",
+    },
+    "flowchart.not_flowchart": {
+        "ja": "flowchartやgraphの図ではありません。",
+        "en": "Not a flowchart or graph diagram.",
+    },
+    "flowchart.edge_label_unclosed": {
+        "ja": "辺のラベルを閉じる'|'がありません。",
+        "en": "The closing '|' of the edge label is missing.",
+    },
+    "sysml.view_fence_not_empty": {
+        "ja": "view=を付けたsysmlのフェンスは、外部のモデルを描くため、中を空にしてください。",
+        "en": "A sysml fence with view= draws the external model, so it must be empty.",
+    },
+    "sysml.empty_fence": {
+        "ja": "sysmlのフェンスが空です。モデルを書くか、{{view=\"Package::view\"}}でビューを選んでください。",
+        "en": "Empty sysml fence: write a model, or select a view with {{view=\"Package::view\"}}.",
+    },
+    "sysml.model_setting_type": {
+        "ja": "inputs.sysml_model は、パスか、パスのリスト（.sysmlのファイルかフォルダ）にしてください。",
+        "en": "inputs.sysml_model must be a path or a list of paths (.sysml files or folders).",
+    },
+    "sysml.no_view_declared": {
+        "ja": "モデルに、ビューがありません。たとえば、次のように足してください: view internal {{ expose Pkg::part::**; render asInterconnectionDiagram; }}",
+        "en": "The model declares no view. Add one, for example: view internal {{ expose Pkg::part::**; render asInterconnectionDiagram; }}",
+    },
+    "sysml.one_view_only": {
+        "ja": "sysmlのフェンスは、ビューを1つだけ描きますが、このモデルには{count}個あります: {views}",
+        "en": "A sysml fence draws exactly one view, but this model declares {count}: {views}",
+    },
+    "sysml.run_failed": {
+        "ja": "sysmlを実行できませんでした: {error}",
+        "en": "Failed to run sysml: {error}",
+    },
+    "sysml.bad_direction": {
+        "ja": "direction={direction}は使えません。{choices}のどれかにしてください。",
+        "en": "Unknown direction={direction}; use one of {choices}.",
+    },
+    "sysml.model_outside": {
+        "ja": "inputs.sysml_model: {path}は、プロジェクトのフォルダの外にあります。",
+        "en": "inputs.sysml_model: {path} is outside the project folder.",
+    },
+    "sysml.view_list_failed": {
+        "ja": "sysmlから、ビューの一覧を読み取れませんでした: {error}",
+        "en": "Could not read the view list from sysml: {error}",
+    },
+    "sysml.no_such_view": {
+        "ja": "モデルに、{wanted}という名前のビューはありません。ビュー: {views}",
+        "en": "The model has no view named {wanted}. Views: {views}",
+    },
+    "sysml.no_views": {
+        "ja": "（なし）",
+        "en": "(none)",
+    },
+    "sysml.model_folder_empty": {
+        "ja": "inputs.sysml_model: {path}に、.sysmlのファイルがありません。",
+        "en": "inputs.sysml_model: no .sysml file in {path}.",
+    },
+    "sysml.model_not_sysml": {
+        "ja": "inputs.sysml_model: {path}は、.sysmlのファイルでもフォルダでもありません。",
+        "en": "inputs.sysml_model: {path} is not a .sysml file or a folder.",
+    },
+    "sysml.model_unreadable": {
+        "ja": "inputs.sysml_model: {path}を、読めませんでした: {error}",
+        "en": "inputs.sysml_model: could not read {path}: {error}",
+    },
+    "vega.url_not_string": {
+        "ja": "{where}の'url'は、ファイルのパス（文字列）にしてください。",
+        "en": "'url' at {where} must be a file path (a string).",
+    },
+    "vega.url_and_values": {
+        "ja": "{where}に、'url'と'values'の両方があります。どちらか一方だけにしてください。",
+        "en": "{where} has both 'url' and 'values'. Use only one of them.",
+    },
+    "vega.format_not_object": {
+        "ja": "{where}の'format'は、オブジェクトにしてください。",
+        "en": "'format' at {where} must be an object.",
+    },
+    "spec.not_object": {
+        "ja": "仕様は、JSONのオブジェクトにしてください。",
+        "en": "The spec must be a JSON object.",
+    },
+    "vega.external_resource": {
+        "ja": "外部のリソースには、対応していません（{where}の'url'）。{hint}",
+        "en": "External resources are not supported ('url' at {where}). {hint}",
+    },
+    "vega.hint_project_data": {
+        "ja": "参照できるのは、プロジェクトの中のデータのファイルだけで、'data.url'に相対パスで書きます。画像のURLなど、外部のリソースは使えません。",
+        "en": "Only data files inside the project can be referenced, by 'data.url' with a relative path. Image URLs and other external resources are not allowed.",
+    },
+    "vega.hint_inline": {
+        "ja": "データは、\"data\": {{\"values\": [...]}} のように、中に書いてください。",
+        "en": "Write the data inline with \"data\": {{\"values\": [...]}}.",
+    },
+    "vega.cannot_read": {
+        "ja": "'{url}'（{where}）を、読めません: {error}",
+        "en": "Cannot read '{url}' (at {where}): {error}",
+    },
+    "spec.invalid_json": {
+        "ja": "JSONが正しくありません: {error}（{line}行目、{column}文字目）",
+        "en": "Invalid JSON: {error} (line {line}, column {column})",
+    },
+    "vega.data_url_external": {
+        "ja": "外部のURLには、対応していません: '{url}'。プロジェクトの中のデータのファイルを使ってください。",
+        "en": "External URLs are not supported: '{url}'. Use a data file inside the project.",
+    },
+    "vega.data_absolute": {
+        "ja": "絶対パスは使えません: '{url}'。原稿からの相対パスにしてください。",
+        "en": "Absolute paths are not allowed: '{url}'. Use a path relative to the manuscript.",
+    },
+    "vega.data_type": {
+        "ja": "このデータのファイルの種類には、対応していません: '{url}'。対応しているのは、{types}です。",
+        "en": "Unsupported data file type: '{url}'. Supported: {types}.",
+    },
+    "vega.data_outside": {
+        "ja": "データのファイルが、プロジェクトの外にあります: '{url}'。使えるのは、{root}の中のファイルだけです。",
+        "en": "The data file is outside the project: '{url}'. Only files inside {root} can be used.",
+    },
+    "vega.data_not_found": {
+        "ja": "データのファイルが、見つかりません: {path}",
+        "en": "Data file not found: {path}",
+    },
+    "vega.data_too_large": {
+        "ja": "データのファイルが大きすぎます: '{url}'（{size:.1f} MB。上限は{limit} MB）。",
+        "en": "The data file is too large: '{url}' ({size:.1f} MB; the limit is {limit} MB).",
+    },
+    "vega.data_not_utf8": {
+        "ja": "データのファイルが、UTF-8ではありません: '{url}'。",
+        "en": "The data file is not UTF-8: '{url}'.",
+    },
+    "wavedrom.needs_signal_or_reg": {
+        "ja": "仕様には、'signal'の配列（タイミング図）か、'reg'の配列（レジスタの図）が必要です。",
+        "en": "The spec must have a 'signal' array (timing diagram) or a 'reg' array (register diagram).",
+    },
+    "wavedrom.invalid_json": {
+        "ja": "JSONが正しくありません: {error}（{line}行目、{column}文字目）。受け付けるのは、厳密なJSONだけです。キーと文字列を引用符で囲み、最後のコンマを取ってください。",
+        "en": "Invalid JSON: {error} (line {line}, column {column}). Only strict JSON is accepted: quote the keys and strings, and remove trailing commas.",
+    },
+    "wavedrom.needs_array": {
+        "ja": "'{name}'は、空でない配列にしてください。",
+        "en": "'{name}' must be a non-empty array.",
+    },
+    "bytefield.empty": {
+        "ja": "図のソースが空です。(draw-box \"Field\" {{:span 8}}) のような、描く命令を書いてください。",
+        "en": "The diagram source is empty. Write drawing commands such as (draw-box \"Field\" {{:span 8}}).",
+    },
+    "cetz.word_forbidden": {
+        "ja": "cetz・fletcher・timeliney・finiteの図では、'{word}'は使えません: 描く関数は、もう使えるようになっていて、ファイルとパッケージは読み込めません。",
+        "en": "'{word}' cannot be used in a cetz/fletcher/timeliney/finite figure: the drawing functions are already available, and files and packages cannot be loaded.",
+    },
+    "pikchr.svg_no_drawing": {
+        "ja": "kipの出力したSVGが、想定と違います: Pikchrの図が見つかりません。",
+        "en": "Unexpected SVG from kip: the Pikchr drawing could not be found in it.",
+    },
+    "pikchr.svg_not_svg": {
+        "ja": "kipの出力したSVGが、想定と違います: 中の図がSVGではありません。",
+        "en": "Unexpected SVG from kip: the embedded drawing is not an SVG.",
+    },
+    "trim.no_svg_tag": {
+        "ja": "いちばん外側の<svg>のタグがありません",
+        "en": "no root <svg> tag found",
+    },
+    "trim.no_viewbox": {
+        "ja": "いちばん外側の<svg>のタグに、viewBoxがありません",
+        "en": "no viewBox on the root <svg> tag",
+    },
+    "trim.empty_viewbox": {
+        "ja": "viewBoxが空です: {viewbox!r}",
+        "en": "empty viewBox: {viewbox!r}",
+    },
+    "trim.unparsable_viewbox": {
+        "ja": "viewBoxを読み取れません: {viewbox!r}",
+        "en": "unparsable viewBox: {viewbox!r}",
+    },
+    "trim.no_content": {
+        "ja": "中身が見つかりません（描いた画像が、1色だけです）",
+        "en": "no content found (the rendered image is a solid color)",
+    },
+    "trim.empty_crop": {
+        "ja": "切り取る範囲が、空になりました",
+        "en": "computed an empty crop box",
+    },
+    "trim.rasterize_failed": {
+        "ja": "resvgで、画像にできませんでした: {error}",
+        "en": "resvg failed to rasterize: {error}",
+    },
+    "include.plantuml_url": {
+        "ja": "!includeでは、外部のURLに対応していません: '{raw}'。原稿のフォルダの中のファイルを使ってください。",
+        "en": "External URLs are not supported in !include: '{raw}'. Use a file inside the manuscript folder.",
+    },
+    "include.structurizr_url": {
+        "ja": "!includeでは、外部のURLに対応していません: '{raw}'。プロジェクトの中の.dslのファイルを使ってください。",
+        "en": "External URLs are not supported in !include: '{raw}'. Use a .dsl file inside the project.",
+    },
+    "include.absolute": {
+        "ja": "!includeでは、絶対パスは使えません: '{raw}'。原稿からの相対パスにしてください。",
+        "en": "Absolute paths are not allowed in !include: '{raw}'. Use a path relative to the manuscript.",
+    },
+    "include.outside_manuscript": {
+        "ja": "!include '{raw}'は、原稿のフォルダの外を指しています。取り込めるのは、原稿のフォルダの中のファイルだけです。",
+        "en": "!include '{raw}' points outside the manuscript folder. Only files inside the manuscript folder can be included.",
+    },
+    "include.outside_project": {
+        "ja": "!include '{raw}'は、プロジェクトの外を指しています。取り込めるのは、プロジェクトの中のファイルだけです。",
+        "en": "!include '{raw}' points outside the project. Only files inside the project can be included.",
+    },
+    "include.not_found": {
+        "ja": "!include '{raw}'が、見つかりません（{path}を探しました）。",
+        "en": "!include '{raw}' was not found (looked for {path}).",
+    },
+    "include.too_deep": {
+        "ja": "!includeが、{depth}段より深く入れ子になっています（'{raw}'）。",
+        "en": "!include is nested more than {depth} levels deep at '{raw}'.",
+    },
+    "include.dsl_only": {
+        "ja": "取り込めるのは、.dslのファイルだけです: '{raw}'。フォルダや、ほかの種類のファイルには、対応していません。",
+        "en": "Only .dsl files can be included: '{raw}'. Directories and other file types are not supported.",
+    },
+    "include.manuscript_outside_root": {
+        "ja": "原稿のフォルダが、取り込みの基準のフォルダの外にあります。",
+        "en": "The manuscript folder is outside the include root.",
+    },
+    "typst.package_needed": {
+        "ja": "PDFを作るのと、Graphvizの図を描くのには、'typst'のパッケージが必要です（pip install typst==0.15.0）。",
+        "en": "The 'typst' package is required to build PDFs and to draw Graphviz diagrams (pip install typst==0.15.0).",
+    },
 }

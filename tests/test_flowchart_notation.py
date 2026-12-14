@@ -33,7 +33,7 @@ class TestSymbols:
         assert fn.parse("start 開始\nend 終了").nodes["n2"].label == "終了"
 
     def test_other_keywords_need_text(self):
-        with pytest.raises(FlowchartError, match="'data' needs text") as e:
+        with pytest.raises(FlowchartError, match="'data'には、文字が必要です") as e:
             fn.parse("start\ndata")
         assert e.value.line == 2
 
@@ -101,12 +101,12 @@ class TestJudge:
         assert ("b?", "X", "はい") in links(chart) and ("Z", "次", "") in links(chart)
 
     def test_one_branch_is_an_error(self):
-        with pytest.raises(FlowchartError, match="at least two branches") as e:
+        with pytest.raises(FlowchartError, match="2つ以上必要です") as e:
             fn.parse("start\njudge 1つだけ?\n  はい: 処理")
         assert e.value.line == 2
 
     def test_a_judge_without_branches_is_an_error(self):
-        with pytest.raises(FlowchartError, match="at least two branches"):
+        with pytest.raises(FlowchartError, match="2つ以上必要です"):
             fn.parse("judge どうする?\n次")
 
     def test_a_line_without_a_label_in_the_branches_is_an_error(self):
@@ -115,7 +115,7 @@ class TestJudge:
         assert e.value.line == 3
 
     def test_judge_needs_text(self):
-        with pytest.raises(FlowchartError, match="'judge' needs text"):
+        with pytest.raises(FlowchartError, match="'judge'には、文字が必要です"):
             fn.parse("judge")
 
 
@@ -163,12 +163,12 @@ class TestLoop:
         assert (start.label, start.condition) == ("時刻: 毎時", "止めるまで")
 
     def test_the_condition_at_both_ends_is_an_error(self):
-        with pytest.raises(FlowchartError, match="either the start or the end") as e:
+        with pytest.raises(FlowchartError, match="始めか終わりの、どちらか一方") as e:
             fn.parse("loop L: 始め\n  処理\nendloop: 終わり")
         assert e.value.line == 3
 
     def test_a_missing_endloop_is_an_error(self):
-        with pytest.raises(FlowchartError, match="no matching endloop") as e:
+        with pytest.raises(FlowchartError, match="対応するendloopがありません") as e:
             fn.parse("start\nloop L: c\n  処理")
         assert e.value.line == 2
 
@@ -178,17 +178,17 @@ class TestLoop:
         assert e.value.line == 2
 
     def test_a_loop_needs_a_name(self):
-        with pytest.raises(FlowchartError, match="needs a name"):
+        with pytest.raises(FlowchartError, match="名前が必要です"):
             fn.parse("loop\n  処理\nendloop")
-        with pytest.raises(FlowchartError, match="needs a name"):
+        with pytest.raises(FlowchartError, match="名前が必要です"):
             fn.parse("loop : 条件だけ\n  処理\nendloop")
 
     def test_endloop_takes_no_name(self):
-        with pytest.raises(FlowchartError, match="takes no name"):
+        with pytest.raises(FlowchartError, match="名前を付けません"):
             fn.parse("loop L\n  処理\nendloop L")
 
     def test_a_nested_loop_may_not_reuse_an_enclosing_name(self):
-        with pytest.raises(FlowchartError, match="already used") as e:
+        with pytest.raises(FlowchartError, match="もう使っています") as e:
             fn.parse("loop L\n  loop L\n    処理\n  endloop\nendloop")
         assert e.value.line == 2
 
@@ -197,43 +197,43 @@ class TestLoop:
         assert len(chart.nodes) == 6
 
     def test_loop_after_a_branch_label_must_be_on_its_own_line(self):
-        with pytest.raises(FlowchartError, match="own lines"):
+        with pytest.raises(FlowchartError, match="それだけで1行に"):
             fn.parse("judge x?\n  はい: loop L\n  いいえ: 何か")
 
 
 class TestIndentationAndErrors:
     def test_tabs_are_an_error(self):
-        with pytest.raises(FlowchartError, match="Tabs") as e:
+        with pytest.raises(FlowchartError, match="タブは使えません") as e:
             fn.parse("judge x?\n\tはい: A\n\tいいえ: B")
         assert e.value.line == 2
 
     def test_the_indent_unit_is_set_by_the_first_indent(self):
         fn.parse("judge x?\n    はい: A\n    いいえ: B")           # 4つでもよい
-        with pytest.raises(FlowchartError, match="multiple of 4") as e:
+        with pytest.raises(FlowchartError, match="空白4個の倍数") as e:
             fn.parse("judge x?\n    はい: A\n      いいえ: B")
         assert e.value.line == 3
 
     def test_an_unexpected_indent_is_an_error(self):
-        with pytest.raises(FlowchartError, match="Unexpected indentation") as e:
+        with pytest.raises(FlowchartError, match="字下げはできません") as e:
             fn.parse("start\n  処理")
         assert e.value.line == 2
 
     def test_the_first_line_may_not_be_indented(self):
-        with pytest.raises(FlowchartError, match="first line"):
+        with pytest.raises(FlowchartError, match="最初の行は"):
             fn.parse("  start")
 
     def test_an_unclosed_quote_is_an_error(self):
-        with pytest.raises(FlowchartError, match="Unclosed quote") as e:
+        with pytest.raises(FlowchartError, match="引用符が閉じていません") as e:
             fn.parse('start\n"閉じ忘れ')
         assert e.value.line == 2
 
     def test_text_after_a_closing_quote_is_an_error(self):
-        with pytest.raises(FlowchartError, match="after the closing quote"):
+        with pytest.raises(FlowchartError, match="閉じる引用符の後に"):
             fn.parse('"処理" 余分')
 
     def test_an_empty_diagram_is_an_error(self):
         for code in ("", "\n  \n// 注釈だけ"):
-            with pytest.raises(FlowchartError, match="empty"):
+            with pytest.raises(FlowchartError, match="図が空です"):
                 fn.parse(code)
 
 

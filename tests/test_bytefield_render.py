@@ -24,7 +24,7 @@ class TestParseSpec:
     @pytest.mark.parametrize("code", ["", "   \n  "])
     def test_an_empty_source_is_rejected(self, code):
         # Bytefield-svgは、空の入力を、エラーにせず、空の図にする。そのため、描く前に、止める。
-        with pytest.raises(bytefield_render.SpecError, match="empty"):
+        with pytest.raises(bytefield_render.SpecError, match="空です"):
             bytefield_render.parse_spec(code)
 
 
@@ -81,7 +81,7 @@ class TestRenderWithFakePage:
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
         assert error.message == "Bytefieldの図を描画できませんでした" and error.line == 3
-        assert "empty" in error.detail
+        assert "空です" in error.detail
         assert fake_page.calls == []
 
     def test_a_rendering_failure_keeps_the_message_with_the_position(self, tmp_path, monkeypatch):

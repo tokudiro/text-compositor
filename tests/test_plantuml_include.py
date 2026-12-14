@@ -84,33 +84,33 @@ class TestCollectIncludes:
         _write(tmp_path / "outside.iuml", "x\n")
         docs = tmp_path / "docs"
         docs.mkdir()
-        with pytest.raises(IncludeError, match="outside the manuscript folder"):
+        with pytest.raises(IncludeError, match="原稿のフォルダの外"):
             collect_includes("!include ../outside.iuml\n", str(docs))
 
     def test_a_nested_include_going_outside_is_an_error(self, tmp_path):
         _write(tmp_path / "outside.iuml", "x\n")
         _write(tmp_path / "docs" / "a.iuml", "!include ../outside.iuml\n")
-        with pytest.raises(IncludeError, match="outside the manuscript folder"):
+        with pytest.raises(IncludeError, match="原稿のフォルダの外"):
             collect_includes("!include a.iuml\n", str(tmp_path / "docs"))
 
     def test_absolute_paths_are_an_error(self, tmp_path):
         target = _write(tmp_path / "x.iuml", "x\n")
-        with pytest.raises(IncludeError, match="Absolute paths"):
+        with pytest.raises(IncludeError, match="絶対パスは使えません"):
             collect_includes("!include %s\n" % str(target).replace("\\", "/"), str(tmp_path))
 
     def test_urls_are_an_error(self, tmp_path):
-        with pytest.raises(IncludeError, match="URLs"):
+        with pytest.raises(IncludeError, match="外部のURL"):
             collect_includes("!include https://example.com/x.puml\n", str(tmp_path))
 
     def test_a_missing_file_is_an_error(self, tmp_path):
-        with pytest.raises(IncludeError, match="not found"):
+        with pytest.raises(IncludeError, match="見つかりません"):
             collect_includes("!include nothing.iuml\n", str(tmp_path))
 
     def test_too_deep_nesting_is_an_error(self, tmp_path):
         for i in range(12):
             _write(tmp_path / ("f%d.iuml" % i), "!include f%d.iuml\n" % (i + 1))
         _write(tmp_path / "f12.iuml", "x\n")
-        with pytest.raises(IncludeError, match="nested more than"):
+        with pytest.raises(IncludeError, match="段より深く入れ子"):
             collect_includes("!include f0.iuml\n", str(tmp_path))
 
     def test_a_symlink_pointing_outside_is_an_error(self, tmp_path):
@@ -121,7 +121,7 @@ class TestCollectIncludes:
             os.symlink(str(target), str(docs / "link.iuml"))
         except (OSError, NotImplementedError):
             pytest.skip("symlinks are not available")
-        with pytest.raises(IncludeError, match="outside the manuscript folder"):
+        with pytest.raises(IncludeError, match="原稿のフォルダの外"):
             collect_includes("!include link.iuml\n", str(docs))
 
 
@@ -230,7 +230,7 @@ class TestSinglePath:
             with pytest.raises(SystemExit):
                 _renderer(tmp_path, docs)._plantuml_svg_path("@startuml\n!include ../x.iuml\n@enduml\n")
         errors = [d for d in c.items if d.severity == "error"]
-        assert errors and "outside the manuscript folder" in (errors[0].detail or "")
+        assert errors and "原稿のフォルダの外" in (errors[0].detail or "")
 
 
 class TestBatchGroupsByFolder:

@@ -1,5 +1,6 @@
 """`typst`モジュールの遅延読み込みと、同梱のTypstのパッケージの置き場所（PDFのコンパイルと、HTML出力のGraphvizが共有する）。"""
 import os
+from text_compositor import i18n
 
 # PyPIの typst パッケージ(typst-py)はコンパイラ本体をプラットフォーム別ホイールに同梱しているため、
 # tools/typst.exe のような実行バイナリをリポジトリに持たずに済む（pipがOSごとに正しい版を入れてくれる）。
@@ -14,8 +15,7 @@ class _LazyTypst:
         try:
             import typst
         except ImportError as e:
-            raise ImportError("The 'typst' package is required to build PDFs and to draw Graphviz diagrams "
-                              "(pip install typst==0.15.0).") from e
+            raise ImportError(i18n.t("typst.package_needed")) from e
         return getattr(typst, name)
 
 

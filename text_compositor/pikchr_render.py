@@ -15,6 +15,7 @@ from typing import Optional
 from text_compositor.fonts import fonts_signature
 from text_compositor.graphviz_render import compiler_for, wrapper_digest
 from text_compositor.typst_runtime import typst_lib
+from text_compositor import i18n
 
 # 使うkipの版。`templates/_common.typ`の`@preview/kip:...`・`viewer/scripts/build-dist.js`と、同じ値にする
 # （tests/test_pikchr_render.pyが、一致を確かめる）。
@@ -76,10 +77,10 @@ def _pikchr_svg(wrapped: str) -> str:
     image = _IMAGE_RE.search(wrapped)
     size = tag and (re.search(r'\swidth="([^"]+)"', tag.group(1)), re.search(r'\sheight="([^"]+)"', tag.group(1)))
     if not (image and size and size[0] and size[1]):
-        raise PikchrRenderError("Unexpected SVG from kip: the Pikchr drawing could not be found in it.")
+        raise PikchrRenderError(i18n.t("pikchr.svg_no_drawing"))
     inner = base64.b64decode(image.group(1)).decode('utf-8')
     if not inner.lstrip().startswith('<svg'):
-        raise PikchrRenderError("Unexpected SVG from kip: the embedded drawing is not an SVG.")
+        raise PikchrRenderError(i18n.t("pikchr.svg_not_svg"))
     return inner.replace('<svg', f'<svg width="{size[0].group(1)}" height="{size[1].group(1)}"', 1)
 
 

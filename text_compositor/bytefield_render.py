@@ -4,6 +4,8 @@
 Bytefield-svgは、プロトコルの仕様書にあるような、ビット/バイトフィールドの図（パケットの構造など）を描く。
 """
 
+from text_compositor import i18n
+
 LANGS = ('bytefield',)
 LABEL = 'Bytefield'
 
@@ -20,7 +22,7 @@ def parse_spec(code):
     インタプリタは、JavaScriptの呼び出し（`js/...`）を許さない（実測: `Unable to resolve symbol: js/fetch`（1.12.0。1.11.0は`Could not resolve symbol`））。そのため、
     原稿の記述が、ブラウザの機能やネットワークに触れることはない。ただし、空の入力は、エラーにならず、空の図になるため、止める。"""
     if not code.strip():
-        raise SpecError("The diagram source is empty. Write drawing commands such as (draw-box \"Field\" {:span 8}).")
+        raise SpecError(i18n.t("bytefield.empty"))
     return code
 
 

@@ -3,6 +3,7 @@
 描画は、Mermaid・Vegaと同じヘッドレスブラウザで行う（mermaid.pyのensure_wavedrom_page）。ここには、ブラウザに依存しない部分を置く。
 """
 import json
+from text_compositor import i18n
 
 LANGS = ('wavedrom',)
 LABEL = 'WaveDrom'
@@ -24,16 +25,15 @@ def parse_spec(code):
     try:
         spec = json.loads(code)
     except json.JSONDecodeError as e:
-        raise SpecError(f"Invalid JSON: {e.msg} (line {e.lineno}, column {e.colno}). "
-                        "Only strict JSON is accepted: quote the keys and strings, and remove trailing commas.") from None
+        raise SpecError(i18n.t("wavedrom.invalid_json", error=e.msg, line=e.lineno, column=e.colno)) from None
     if not isinstance(spec, dict):
-        raise SpecError("The spec must be a JSON object.")
+        raise SpecError(i18n.t("spec.not_object"))
     for key in _DRAWABLE_KEYS:
         if key in spec:
             if not isinstance(spec[key], list) or not spec[key]:
-                raise SpecError(f"'{key}' must be a non-empty array.")
+                raise SpecError(i18n.t("wavedrom.needs_array", name=key))
             return spec
-    raise SpecError("The spec must have a 'signal' array (timing diagram) or a 'reg' array (register diagram).")
+    raise SpecError(i18n.t("wavedrom.needs_signal_or_reg"))
 
 
 # ブラウザで実行する描画。引数は[spec]。SVGの文字列を返す。

@@ -228,15 +228,15 @@ judge 区分は?
 
 ## 誤り
 
-構文の誤りがあると、ビルドは失敗し、原稿の行つきで、原因を示します（メッセージは、英語です）。
+構文の誤りがあると、ビルドは失敗し、原稿の行つきで、原因を示します（`--lang en`を付けると、メッセージは英語になります）。
 
 | 誤り | メッセージの例 |
 |---|---|
-| 分岐が1つだけの`judge` | `A judge needs at least two branches.` |
-| `loop`に対応する`endloop`がない | `The loop 'L' has no matching endloop.` |
-| 条件を、始端と終端の両方に書いた | `A loop condition goes at either the start or the end, not both.` |
-| 字下げにタブを使った | `Tabs are not allowed in indentation; use spaces.` |
-| `"`の閉じ忘れ | `Unclosed quote.` |
+| 分岐が1つだけの`judge` | `judgeには、分かれ道が、2つ以上必要です。` |
+| `loop`に対応する`endloop`がない | `ループ'L'に、対応するendloopがありません。` |
+| 条件を、始端と終端の両方に書いた | `ループの条件は、始めか終わりの、どちらか一方に書いてください。` |
+| 字下げにタブを使った | `字下げに、タブは使えません。空白を使ってください。` |
+| `"`の閉じ忘れ | `引用符が閉じていません。` |
 
 ## 設定と、使える場所
 

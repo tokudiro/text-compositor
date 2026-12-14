@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 
 from text_compositor import sysml_merge
+from text_compositor import i18n
 
 # 出力形式。今はD2だけ。設定で切り替える段階で、増やす
 FORM_D2 = "d2"
@@ -60,7 +61,7 @@ def _run(sysml_bin, args, cwd, source="model.sysml", trace=None):
         result = subprocess.run([sysml_bin, *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
                                 text=True, encoding="utf-8", errors="replace", timeout=_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired) as e:
-        raise SysmlError(f"Failed to run sysml: {e}") from e
+        raise SysmlError(i18n.t("sysml.run_failed", error=e)) from e
     if result.returncode != 0 or _ERROR_RE.search(result.stderr):
         output = (result.stderr.strip() or result.stdout.strip() or f"sysml exited with {result.returncode}")
         if trace:
@@ -263,12 +264,12 @@ def fence_options(code):
     direction = getattr(code, "direction", None)
     if direction is not None:
         if direction.upper() not in DIRECTIONS:
-            raise SysmlError(f"Unknown direction={direction}; use one of {', '.join(DIRECTIONS)}.")
+            raise SysmlError(i18n.t("sysml.bad_direction", direction=direction, choices=', '.join(DIRECTIONS)))
         direction = direction.upper()
     if view is not None and code.strip():
-        raise SysmlError("A sysml fence with view= draws the external model, so it must be empty.")
+        raise SysmlError(i18n.t("sysml.view_fence_not_empty"))
     if view is None and not code.strip():
-        raise SysmlError('Empty sysml fence: write a model, or select a view with {view="Package::view"}.')
+        raise SysmlError(i18n.t("sysml.empty_fence"))
     return view, direction
 
 
@@ -279,7 +280,7 @@ def model_files(setting, project_dir):
     """
     entries = [setting] if isinstance(setting, str) else setting
     if not entries or not isinstance(entries, list) or not all(isinstance(e, str) and e for e in entries):
-        raise SysmlError("inputs.sysml_model must be a path or a list of paths (.sysml files or folders).")
+        raise SysmlError(i18n.t("sysml.model_setting_type"))
     root = os.path.realpath(project_dir)
 
     def inside(path, shown):
@@ -289,7 +290,7 @@ def model_files(setting, project_dir):
         except ValueError:   # Windowsの別のドライブ
             contained = False
         if not contained:
-            raise SysmlError(f"inputs.sysml_model: {shown} is outside the project folder.")
+            raise SysmlError(i18n.t("sysml.model_outside", path=shown))
         return real
 
     found = {}
@@ -299,18 +300,18 @@ def model_files(setting, project_dir):
             paths = [os.path.join(folder, name) for folder, _dirs, names in os.walk(path)
                      for name in names if name.endswith(".sysml")]
             if not paths:
-                raise SysmlError(f"inputs.sysml_model: no .sysml file in {entry}.")
+                raise SysmlError(i18n.t("sysml.model_folder_empty", path=entry))
         elif os.path.isfile(path) and path.endswith(".sysml"):
             paths = [path]
         else:
-            raise SysmlError(f"inputs.sysml_model: {entry} is not a .sysml file or a folder.")
+            raise SysmlError(i18n.t("sysml.model_not_sysml", path=entry))
         for each in paths:
             real = inside(each, os.path.relpath(each, root))
             try:
                 with open(real, encoding="utf-8-sig") as f:
                     found[os.path.relpath(real, root).replace(os.sep, "/")] = f.read()
             except (OSError, UnicodeDecodeError) as e:
-                raise SysmlError(f"inputs.sysml_model: could not read {entry}: {e}") from e
+                raise SysmlError(i18n.t("sysml.model_unreadable", path=entry, error=e)) from e
     return dict(sorted(found.items()))
 
 
@@ -328,16 +329,15 @@ def _choose_view(listing, wanted=None):
         items = json.loads(listing) if listing.strip() else []
         views = [item["name"] for item in items or [] if item.get("category", "view") == "view"]
     except (ValueError, TypeError, KeyError, AttributeError) as e:
-        raise SysmlError(f"Could not read the view list from sysml: {e}") from e
+        raise SysmlError(i18n.t("sysml.view_list_failed", error=e)) from e
     if wanted is not None:
         if wanted not in views:
-            raise SysmlError(f"The model has no view named {wanted}. Views: {', '.join(views) or '(none)'}")
+            raise SysmlError(i18n.t("sysml.no_such_view", wanted=wanted, views=', '.join(views) or i18n.t("sysml.no_views")))
         return wanted
     if not views:
-        raise SysmlError("The model declares no view. Add one, for example: "
-                         "view internal { expose Pkg::part::**; render asInterconnectionDiagram; }")
+        raise SysmlError(i18n.t("sysml.no_view_declared"))
     if len(views) > 1:
-        raise SysmlError(f"A sysml fence draws exactly one view, but this model declares {len(views)}: {', '.join(views)}")
+        raise SysmlError(i18n.t("sysml.one_view_only", count=len(views), views=', '.join(views)))
     return views[0]
 
 
@@ -375,7 +375,7 @@ def list_views(sysml_bin, files, entry, together=False, trace=None):
                 owned.append((line, item["name"]))
         return [name for _, name in sorted(owned)]
     except (ValueError, TypeError, KeyError, AttributeError) as e:
-        raise SysmlError(f"Could not read the view list from sysml: {e}") from e
+        raise SysmlError(i18n.t("sysml.view_list_failed", error=e)) from e
 
 
 def group_views(sysml_bin, files, trace=None):
@@ -395,7 +395,7 @@ def group_views(sysml_bin, files, trace=None):
                 owner, line = sysml_merge.locate(trace, os.path.basename(item.get("file", "")), item.get("line", 0))
                 located.append((owner, line, item["name"]))
     except (ValueError, TypeError, KeyError, AttributeError) as e:
-        raise SysmlError(f"Could not read the view list from sysml: {e}") from e
+        raise SysmlError(i18n.t("sysml.view_list_failed", error=e)) from e
     result = {}
     for owner, _, name in sorted(located):
         result.setdefault(owner, []).append(name)

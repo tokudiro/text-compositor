@@ -253,6 +253,50 @@ def test_translated_modules_write_no_message_outside_the_catalog(name):
     assert found == []
 
 
+# 例外の文も、すべて`i18n.t`で作るようにした、図のツールのモジュール（例外の文が、そのまま利用者に見える）（#722）
+RAISE_TRANSLATED_MODULES = ("flowchart_notation.py", "flowchart_render.py", "sysml_render.py", "vega_render.py",
+                            "wavedrom_render.py", "bytefield_render.py", "renderer_diagrams.py", "cetz_render.py",
+                            "pikchr_render.py", "svg_trim.py", "plantuml_include.py", "structurizr_include.py",
+                            "typst_runtime.py")
+
+
+@pytest.mark.parametrize("name", RAISE_TRANSLATED_MODULES)
+def test_diagram_tools_raise_no_message_outside_the_catalog(name):
+    """図のツールの例外の文を、コードに直接書いていない（文の一覧表を通す）。"""
+    import ast
+    import pathlib
+    import re
+    import text_compositor
+    path = pathlib.Path(text_compositor.__file__).parent / name
+    found = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args:
+            text = _literal_text(node.exc.args[0])
+            if text is not None and re.search(r"[A-Za-z぀-ヿ一-鿿]", text):
+                found.append(f"{name}:{node.lineno}: {text!r}")
+    assert found == []
+
+
+def test_a_flowchart_error_follows_the_language():
+    from text_compositor import flowchart_notation
+    with pytest.raises(flowchart_notation.FlowchartError, match="字下げに、タブは使えません"):
+        flowchart_notation.parse("start\n\tend\n")
+    with i18n.use("en"), pytest.raises(flowchart_notation.FlowchartError, match="Tabs are not allowed in indentation"):
+        flowchart_notation.parse("start\n\tend\n")
+
+
+def test_a_vega_external_resource_hint_follows_the_language():
+    from text_compositor import vega_render
+    spec = '{"data": {"url": "https://example.com/a.csv"}, "mark": "bar"}'
+    with pytest.raises(vega_render.SpecError) as ja:
+        vega_render.parse_spec(spec)
+    with i18n.use("en"), pytest.raises(vega_render.SpecError) as en:
+        vega_render.parse_spec(spec)
+    assert "外部のリソースには、対応していません" in str(ja.value) and "中に書いてください" in str(ja.value)
+    assert str(en.value).startswith("External resources are not supported ('url' at ")
+    assert str(en.value).endswith('Write the data inline with "data": {"values": [...]}.')
+
+
 def test_the_api_reports_a_missing_file_in_the_requested_language(tmp_path):
     missing = str(tmp_path / "nope.md")
     ja = render_html(missing, plugins=PLAIN).errors[0]
