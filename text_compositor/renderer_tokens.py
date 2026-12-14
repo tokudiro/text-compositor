@@ -9,6 +9,7 @@ from text_compositor import chordpro_render
 from text_compositor.emphasis_lint import find_unapplied_bold, unapplied_bold_message
 from text_compositor.log import _error, _log_info, _warn
 from text_compositor.typst_literal import _typst_multiline_literal
+from text_compositor import i18n
 
 
 class TokenMixin:
@@ -130,11 +131,9 @@ class TokenMixin:
         既定を変えないのは、既存の利用者（Marpと共用の原稿など）の出力が変わるため。"""
         titles = ' / '.join(dropped)
         if cover_mode == 'none':
-            _log_info(f"Cover: document.cover is 'none' (the default), so the leading heading of "
-                      f"{self.current_file} was removed from the body ({titles}). To keep it, set "
-                      f"document.cover to 'markdown' (no cover page) or 'template' (with a cover page).")
+            _log_info(i18n.t("render.cover_heading_removed", file=self.current_file, titles=titles))
         else:
-            _log_info(f"Cover: replaced the leading title slide of {self.current_file} ({titles})")
+            _log_info(i18n.t("render.cover_slide_replaced", file=self.current_file, titles=titles))
 
     def _detect_alert_kind(self, tokens, i):
         """tokens[i]がblockquote_openのとき、直後の段落が`[!NOTE]`等のマーカーだけの行なら
@@ -239,7 +238,7 @@ class TokenMixin:
                 info = t.info.strip()
                 if info == 'typst-exec':
                     if not self.allow_exec:
-                        self._error_here(f"Security: 'typst-exec' is allowed only under a 'reviewed/' directory ({self.current_file}).")
+                        self._error_here(i18n.t("render.typst_exec_forbidden", file=self.current_file))
                         sys.exit(1)
                     result.append(f"{t.content}\n\n")
                 elif info.startswith('{') and info.endswith('}'):
@@ -336,7 +335,7 @@ class TokenMixin:
 
     def _warn_html(self, t):
         line_no = self._line_of(t)
-        self._warn_here(f"HTML tag detected at {self.current_file}:{line_no if line_no else '?'} : {t.content.strip()}. HTML is not supported and will be ignored in Typst output.", line=line_no)
+        self._warn_here(i18n.t("render.html_tag_in_typst", file=self.current_file, line=line_no if line_no else '?', tag=t.content.strip()), line=line_no)
 
     def _task_checkbox_glyph(self, html):
         """tasklists_pluginが出力する<input class="task-list-item-checkbox" ...>だけを認識し、

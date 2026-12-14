@@ -11,6 +11,7 @@ from text_compositor import graphviz_render
 from text_compositor import vega_render
 from text_compositor import wavedrom_render
 from text_compositor.plugins import registry as plugin_registry
+from text_compositor import i18n
 
 
 class DiagramSvgMixin:
@@ -61,8 +62,6 @@ class DiagramSvgMixin:
             at = code_line + dot_line - 1 if code_line else line
             at = at if at is not None else self._block_line
             if kind == 'record':
-                self._warn_here("Graphviz: shape=record/Mrecord is not supported by diagraph; the record syntax is drawn as plain text "
-                                "in a single box. Use an HTML-like label or separate nodes instead.", line=at)
+                self._warn_here(i18n.t("graphviz.record_unsupported"), line=at)
             else:
-                self._warn_here("Graphviz: the graph-level label (and labelloc) is not drawn by diagraph. "
-                                "Put the title in the Markdown text, or use a cluster label.", line=at)
+                self._warn_here(i18n.t("graphviz.graph_label_unsupported"), line=at)

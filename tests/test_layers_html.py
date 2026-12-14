@@ -130,12 +130,12 @@ class TestLayersHtmlWarnings:
     def test_unreadable_size_is_skipped(self, tmp_path):
         result, html = convert(tmp_path, f"::: layers\n![](a.bmp)\n\n{self.SVG_FENCE}\n:::\n", {"a.bmp": b"BM" + b"\x00" * 30})
         assert len(images(html)) == 1
-        assert any("Cannot read the size" in w for w in warnings(result))
+        assert any("大きさを、読み取れません" in w for w in warnings(result))
 
     def test_no_drawable_part_shows_nothing_and_warns(self, tmp_path):
         result, html = convert(tmp_path, "::: layers\n![](none.png)\n:::\n")
         assert '<svg class="layers' not in html
-        assert any("no part that can be drawn" in w for w in warnings(result))
+        assert any("描ける部分がない" in w for w in warnings(result))
 
     def test_size_attributes_warn_and_are_ignored(self, tmp_path):
         result, html = convert(tmp_path, f"::: layers\n![|width=50%](a.png)\n:::\n", {"a.png": png_bytes(40, 30)})

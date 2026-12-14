@@ -10,6 +10,7 @@ from typing import List, Optional
 from text_compositor import sysml_render
 from text_compositor.image_size import natural_size
 from text_compositor.layers import LayerPart, parse_layers_block
+from text_compositor import i18n
 
 
 @dataclass
@@ -50,7 +51,7 @@ class LayersStackMixin:
             self._warn_here(message, line=self._block_line)
         placed = [p for p in (self._place_layer(part) for part in block.parts) if p]
         if not placed:
-            self._warn_here(f"The layers block in {self.current_file} has no part that can be drawn; nothing is shown.",
+            self._warn_here(i18n.t("layers.nothing_to_draw", file=self.current_file),
                             line=self._block_line)
             return None
         left = min(p.x for p in placed)
@@ -65,7 +66,7 @@ class LayersStackMixin:
             path = self._diagram_svg_path(part.lang, sysml_render.fence_code(part.lang, part.code, part.attrs), self._parse_trim_attr(part.attrs or None),
                                           self._block_line)
             if path is None:
-                self._warn_here(f"A {part.lang} fence in a layers block is not available (plugin disabled); skipped.",
+                self._warn_here(i18n.t("layers.fence_unavailable", lang=part.lang),
                                 line=self._block_line)
                 return None
         else:
@@ -74,7 +75,6 @@ class LayersStackMixin:
                 return None
         size = natural_size(path)
         if size is None:
-            self._warn_here(f"Cannot read the size of {os.path.basename(path)} in a layers block "
-                            "(PNG, JPEG, GIF and SVG are supported); skipped.", line=self._block_line)
+            self._warn_here(i18n.t("layers.image_size_unknown", name=os.path.basename(path)), line=self._block_line)
             return None
         return PlacedLayer(path, part.x, part.y, size[0], size[1])

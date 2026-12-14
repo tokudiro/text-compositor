@@ -368,7 +368,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         else:
             self._unsupported_file(md_path, ext)
         if self._pagebreaks:
-            diagnostics.info(f"Ignored {self._pagebreaks} '<!-- pagebreak -->' in HTML output.", file=md_path)
+            diagnostics.info(i18n.t("html.pagebreaks_ignored", count=self._pagebreaks), file=md_path)
 
         title = (self._title or os.path.splitext(os.path.basename(md_path))[0]).strip()
         # ハイライトした部分があるときだけ、トークンの色のCSS（約5 KB）を足す
@@ -399,7 +399,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
     def _unsupported_file(self, path: str, ext: str) -> None:
         name = os.path.basename(path)
         detail = i18n.t("html.supported_files")
-        diagnostics.error(f"'{name}' cannot be opened: the file type '{ext or '(no extension)'}' is not supported.",
+        diagnostics.error(i18n.t("html.unsupported_type", name=name, ext=ext or i18n.t("html.no_extension")),
                           file=path, detail=detail)
         sys.exit(1)
 
@@ -420,7 +420,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         elif data.startswith((b"\xff\xfe", b"\xfe\xff")):
             reason = i18n.t("html.reason.utf16")
         elif b"\x00" in data[:_SNIFF_BYTES]:
-            diagnostics.error(f"'{name}' is a binary file, not text, so it cannot be shown.", file=path,
+            diagnostics.error(i18n.t("html.binary_not_shown", name=name), file=path,
                               detail=i18n.t("html.binary_file") + " " + i18n.t("html.supported_files"))
             sys.exit(1)
         else:
@@ -428,7 +428,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
                 return codecs.getincrementaldecoder("utf-8")("strict").decode(data, final=not truncated), truncated, size
             except UnicodeDecodeError:
                 reason = i18n.t("html.reason.not_utf8")
-        diagnostics.error(f"'{name}' is not UTF-8 (without BOM), so it cannot be shown.", file=path,
+        diagnostics.error(i18n.t("html.not_utf8", name=name), file=path,
                           detail=i18n.t("html.not_utf8_detail", reason=reason))
         sys.exit(1)
 
@@ -436,7 +436,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         """大きなファイルを、途中で切ったときの、ページの先頭の案内。警告の診断も出す。"""
         name = os.path.basename(path)
         limit = f"{TEXT_MAX_BYTES // 1024} KB"
-        diagnostics.warning(f"'{name}' is large ({size} bytes); only the first {limit} is shown.", file=path)
+        diagnostics.warning(i18n.t("html.large_file", name=name, size=size, limit=limit), file=path)
         return f'<p class="text-note">{i18n.t("html.truncated", limit=limit, what=what, size_mb=f"{size / 1024 / 1024:.1f}")}</p>\n'
 
     def _plain_text_html(self, path: str) -> str:
@@ -453,14 +453,13 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         note = self._truncation_note(path, size, i18n.t("html.chars", count=f"{len(text):,}")) if truncated else ""
         name = os.path.basename(path)
         if len(text) > highlight.HIGHLIGHT_MAX_BYTES:
-            diagnostics.info(f"'{name}' is large; it is shown without syntax highlighting.", file=path)
+            diagnostics.info(i18n.t("html.large_no_highlight", name=name), file=path)
             note += f'<p class="text-note">{i18n.t("html.no_highlight", limit=highlight.HIGHLIGHT_MAX_BYTES // 1024)}</p>\n'
             return f'{note}<pre class="plain-text">{escapeHtml(text)}</pre>\n'
         html = highlight.highlight_html(text, lang)
         if html is None:
             if not highlight.available():
-                diagnostics.info("Pygments is not installed, so the file is shown without syntax highlighting "
-                                 "(pip install text-compositor[highlight]).", file=path)
+                diagnostics.info(i18n.t("html.no_pygments"), file=path)
             return f'{note}<pre class="plain-text">{escapeHtml(text)}</pre>\n'
         return (f'{note}<pre class="plain-text"><code class="language-{escapeHtml(lang)} {highlight.CODE_CLASS}">'
                 f'{html}</code></pre>\n')
@@ -577,7 +576,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         text, self.front_matter = self.strip_front_matter(text)
         ignored = [k for k in PAGE_ONLY_KEYS if k in self.front_matter]
         if ignored:
-            diagnostics.info(f"Ignored page settings in HTML output: {', '.join(ignored)}.", file=self.current_file)
+            diagnostics.info(i18n.t("html.page_settings_ignored", settings=', '.join(ignored)), file=self.current_file)
 
         output = []
         pos = 0
@@ -944,8 +943,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
 
     def _warn_html_ignored(self, t) -> None:
         line_no = self._abs_line(t) or self._block_line
-        self._warn_here(f"HTML tag detected at {self.current_file}:{line_no if line_no else '?'} : {t.content.strip()}. "
-                        "HTML is not supported and will be ignored in HTML output.", line=line_no)
+        self._warn_here(i18n.t("render.html_tag_in_html", file=self.current_file, line=line_no if line_no else '?', tag=t.content.strip()), line=line_no)
 
     # -- レイアウトブロック（:::） ---------------------------------------------------
 
@@ -964,26 +962,25 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         if kind == 'layout-columns':
             count = attrs.get('n', '2')
             if not count.isdigit() or int(count) < 1:
-                self._warn_here(f"Ignoring invalid n {count!r} of layout-columns in {self.current_file}.")
+                self._warn_here(i18n.t("layout.bad_columns", count=count, file=self.current_file))
                 count = '2'
             return f'<div class="columns" style="column-count:{int(count)}">\n{self._segment_html(body)}</div>\n'
         if kind == 'layout-takahashi':
             size = attrs.get('size', self.TAKAHASHI_DEFAULT_SIZE)
             if not _CSS_LENGTH_RE.match(size):
-                self._warn_here(f"Ignoring invalid size {size!r} of layout-takahashi in {self.current_file}.")
+                self._warn_here(i18n.t("layout.bad_takahashi_size", size=size, file=self.current_file))
                 size = self.TAKAHASHI_DEFAULT_SIZE
             return f'<div class="takahashi" style="font-size:{size}">\n{self._segment_html(body)}</div>\n'
         align = attrs.get('align', 'left')  # kind == 'align'
         if align not in ('left', 'center', 'right'):
-            self._warn_here(f"Ignoring invalid align {align!r} in {self.current_file}; expected left, center or right.")
+            self._warn_here(i18n.t("layout.bad_align", align=align, file=self.current_file))
             align = 'left'
         return f'<div style="text-align:{align}">\n{self._segment_html(body)}</div>\n'
 
     def _require_one_diagram(self, name: str, body: str):
         match = next(iter(self._diagram_matches(body)), None)
         if not match:
-            self._error_here(f"'{name}' block in {self.current_file} must contain exactly one "
-                             "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fence or a standalone image.")
+            self._error_here(i18n.t("layout.needs_one", name=name, file=self.current_file))
             sys.exit(1)
         return match
 
@@ -1005,8 +1002,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         """layout-compare: 2つの図を、左右に並べる。各図の直前のテキストは、同じ列のキャプションにする。"""
         matches = self._diagram_matches(body)
         if len(matches) != 2:
-            self._error_here(f"'layout-compare' block in {self.current_file} must contain exactly two "
-                             f"```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fences or images (found {len(matches)}).")
+            self._error_here(i18n.t("layout.compare_needs_two", file=self.current_file, count=len(matches)))
             sys.exit(1)
         cells = []
         prev_end = 0

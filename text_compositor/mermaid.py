@@ -8,6 +8,7 @@ import tempfile
 from text_compositor.deps import ensure_mermaid_js, ensure_vega_js, ensure_wavedrom_js, ensure_bytefield_js, find_system_browser
 from text_compositor.env_check import _check_mermaid
 from text_compositor.log import _error, _hint, _log_info
+from text_compositor import i18n
 
 class MermaidBrowser:
     """Mermaid描画用のヘッドレスブラウザとページ（遅延起動）。
@@ -43,7 +44,7 @@ class MermaidBrowser:
             except Exception:
                 pass
             # 常駐して使い回す間に、ブラウザが落ちた場合（#167）。片付けてから、起動し直す
-            _log_info("Mermaid browser is no longer available; restarting it.")
+            _log_info(i18n.t("browser.restarting", tool="Mermaid"))
             self.close()
 
         self._ensure_browser(mermaid_enabled, mermaid_auto_download)
@@ -76,7 +77,7 @@ class MermaidBrowser:
                     return self.vega_page
             except Exception:
                 pass
-            _log_info("Vega browser is no longer available; restarting it.")
+            _log_info(i18n.t("browser.restarting", tool="Vega"))
             self.close()
 
         self._ensure_browser(mermaid_enabled, mermaid_auto_download)
@@ -98,7 +99,7 @@ class MermaidBrowser:
                     return self.wavedrom_page
             except Exception:
                 pass
-            _log_info("WaveDrom browser is no longer available; restarting it.")
+            _log_info(i18n.t("browser.restarting", tool="WaveDrom"))
             self.close()
 
         self._ensure_browser(mermaid_enabled, mermaid_auto_download)
@@ -119,7 +120,7 @@ class MermaidBrowser:
                     return self.bytefield_page
             except Exception:
                 pass
-            _log_info("Bytefield browser is no longer available; restarting it.")
+            _log_info(i18n.t("browser.restarting", tool="Bytefield"))
             self.close()
 
         self._ensure_browser(mermaid_enabled, mermaid_auto_download)
@@ -147,43 +148,38 @@ class MermaidBrowser:
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
-            _error("The 'playwright' package is required for mermaid rendering (plugins.mermaid: true). "
-                  'Install it with: pip install "text-compositor[mermaid]" (from a clone: pip install -e ".[mermaid]")')
+            _error(i18n.t("mermaid.needs_playwright"))
             sys.exit(1)
 
         browser_path = find_system_browser()
         self.playwright = sync_playwright().start()
 
         if browser_path:
-            _log_info(f"Reusing system browser for mermaid rendering: {browser_path}")
+            _log_info(i18n.t("mermaid.reusing_browser", path=browser_path))
             self.profile_dir = tempfile.mkdtemp(prefix="cc-mermaid-")
             self.chrome_proc, port = _launch_headless_chrome(browser_path, self.profile_dir)
             try:
                 self.browser = self.playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
             except Exception as e:
-                _error(f"Failed to connect to headless browser for mermaid rendering: {e}")
+                _error(i18n.t("mermaid.connect_failed", error=e))
                 diag = _check_mermaid(mermaid_enabled, mermaid_auto_download)
                 if diag.status != "OK":
                     _hint(f"[{diag.status}] {diag.name}: {diag.message}")
                 sys.exit(1)
         elif mermaid_auto_download:
-            _log_info("No system Chrome/Edge found; plugins.mermaid_auto_download is true, so Playwright "
-                      "will download its own Chromium (one-time; approx. 700MB; cached under Playwright's "
-                      "browser cache, typically ~/.cache/ms-playwright)...")
+            _log_info(i18n.t("mermaid.downloading_chromium"))
             try:
                 subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
             except (subprocess.CalledProcessError, OSError) as e:
-                _error(f"Failed to download Playwright's Chromium: {e}")
+                _error(i18n.t("mermaid.chromium_download_failed", error=e))
                 sys.exit(1)
             try:
                 self.browser = self.playwright.chromium.launch(headless=True)
             except Exception as e:
-                _error(f"Failed to launch the downloaded Chromium for mermaid rendering: {e}")
+                _error(i18n.t("mermaid.chromium_launch_failed", error=e))
                 sys.exit(1)
         else:
-            _error("No system Chrome/Edge found; required to render mermaid diagrams locally. "
-                  "Install Google Chrome or Microsoft Edge, or set plugins.mermaid_auto_download: true "
-                  "(downloads Playwright's own Chromium, approx. 700MB), or set plugins.mermaid: false.")
+            _error(i18n.t("mermaid.no_browser"))
             sys.exit(1)
 
     def close(self):
@@ -242,7 +238,7 @@ def _launch_headless_chrome(browser_path, user_data_dir):
     exit_code = proc.poll()
     waited = time.monotonic() - start
     proc.terminate()
-    state = f"the browser exited with code {exit_code}" if exit_code is not None else "the browser was still starting"
-    _error(f"Headless browser did not become ready in time (needed for mermaid rendering): "
-           f"{state} after {waited:.0f} seconds.")
+    state = (i18n.t("mermaid.browser_exited", code=exit_code) if exit_code is not None
+             else i18n.t("mermaid.browser_still_starting"))
+    _error(i18n.t("mermaid.browser_not_ready", state=state, waited=waited))
     sys.exit(1)

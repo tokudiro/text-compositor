@@ -12,6 +12,7 @@ from typing import Optional
 from markdown_it.common.utils import escapeHtml
 
 from text_compositor.layers import LayerPart
+from text_compositor import i18n
 
 _URL_SCHEME_RE = re.compile(r'^(?:[a-zA-Z][a-zA-Z0-9+.\-]*:|//)')
 
@@ -46,7 +47,7 @@ class LayersHtmlMixin:
             if not part.src.startswith('data:'):
                 self._asset_url(part.src)   # 既定の警告（外部の画像は、読み込まない）を出す
             else:
-                self._warn_here("A data: image in a layers block is not supported in HTML output; skipped.",
+                self._warn_here(i18n.t("layers.data_image_in_html"),
                                 line=self._block_line)
             return None
         url = self._asset_url(part.src)

@@ -117,7 +117,7 @@ class TestApi:
         other = tmp_path / "data.bin"
         other.write_bytes(b"\x00\x01\x02binary\x00")
         result = render_html(str(other), plugins=PLAIN)
-        assert not result.ok and "not supported" in result.errors[0].message
+        assert not result.ok and "対応していません" in result.errors[0].message
         assert "Markdown（.md）" in result.errors[0].detail
 
     def test_a_closed_session_fails_cleanly(self, tmp_path):
@@ -446,8 +446,8 @@ class TestFences:
     @pytest.mark.parametrize("dot, line, needle", [
         ('digraph {\n  a [shape=record label="{x|y}"]\n}', 6, "record"),
         ('digraph {\n  node [shape=Mrecord]\n  a\n}', 6, "record"),
-        ('digraph {\n  label="タイトル"\n  labelloc=t\n  a\n}', 6, "graph-level label"),
-        ('digraph {\n  a\n  graph [label="t"]\n}', 7, "graph-level label"),
+        ('digraph {\n  label="タイトル"\n  labelloc=t\n  a\n}', 6, "グラフ全体のlabel"),
+        ('digraph {\n  a\n  graph [label="t"]\n}', 7, "グラフ全体のlabel"),
     ])
     def test_graphviz_features_diagraph_cannot_draw_are_warned_with_the_manuscript_line(self, tmp_path, graphviz_host, dot, line, needle):
         # フェンスは4行目。DOTのN行目は、原稿の4+N行目
@@ -560,7 +560,7 @@ class TestTextFiles:
     @pytest.mark.parametrize("name", ["README", "app.log", "image.tiff", "doc.pdf", "notes.xyz"])
     def test_other_files_are_an_error_with_a_guide(self, tmp_path, name):
         error = error_of(tmp_path, name, "content")
-        assert "cannot be opened" in error.message
+        assert "は開けません" in error.message
         assert "Markdown（.md）" in error.detail and "テキスト（.txt）" in error.detail
 
     def test_the_guide_lists_settings_files_and_source_code(self, tmp_path):
@@ -568,16 +568,16 @@ class TestTextFiles:
 
     def test_only_utf8_without_bom_is_accepted(self, tmp_path):
         bom = error_of(tmp_path, "bom.txt", b"\xef\xbb\xbfabc")
-        assert "not UTF-8" in bom.message and "BOMつきのUTF-8" in bom.detail
+        assert "UTF-8（BOMなし）ではない" in bom.message and "BOMつきのUTF-8" in bom.detail
         utf16 = error_of(tmp_path, "u16.txt", "hello".encode("utf-16"))
-        assert "not UTF-8" in utf16.message and "UTF-16" in utf16.detail
+        assert "UTF-8（BOMなし）ではない" in utf16.message and "UTF-16" in utf16.detail
         sjis = error_of(tmp_path, "sjis.txt", "日本語のメモ".encode("cp932"))
-        assert "not UTF-8" in sjis.message and "Shift_JIS" in sjis.detail
+        assert "UTF-8（BOMなし）ではない" in sjis.message and "Shift_JIS" in sjis.detail
         assert "UTF-8（BOMなし）で保存し直して" in sjis.detail
 
     def test_a_txt_file_with_nul_bytes_is_a_binary_error(self, tmp_path):
         error = error_of(tmp_path, "a.txt", b"text\x00with a nul")
-        assert "binary file" in error.message
+        assert "バイナリのファイル" in error.message
 
     def test_a_large_txt_file_is_cut_at_the_limit_with_a_note_and_a_warning(self, tmp_path, monkeypatch):
         monkeypatch.setattr(html_output, "TEXT_MAX_BYTES", 1000)
@@ -585,7 +585,7 @@ class TestTextFiles:
         md.write_text("あ" * 2000, encoding="utf-8")   # 1文字3バイト。1000バイトは、文字の途中で切れる
         result = render_html(str(md), plugins=PLAIN)
         html = open(result.html_path, encoding="utf-8").read()
-        assert result.ok and any("large" in w.message for w in result.warnings)
+        assert result.ok and any("大きいため" in w.message for w in result.warnings)
         assert "ファイルが大きいため、先頭の約" in html
         shown = plain(html)
         assert set(shown) == {"あ"} and len(shown) == 333   # 切れた1文字は、捨てる
@@ -616,7 +616,7 @@ class TestCsvFiles:
         monkeypatch.setattr(html_output, "TEXT_MAX_BYTES", 50)
         body = "h1,h2\n" + "".join(f"row{i:03d},value\n" for i in range(100))
         result, html = convert(tmp_path, body, name="big.csv")
-        assert result.ok and any("large" in w.message for w in result.warnings)
+        assert result.ok and any("大きいため" in w.message for w in result.warnings)
         assert "ファイルが大きいため" in html
         cells = html.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
         assert cells.count("<tr>") >= 1 and "<td>row000</td><td>value</td>" in cells
@@ -636,8 +636,8 @@ class TestCsvFiles:
         html = open(render_html(str(md), plugins=PLAIN).html_path, encoding="utf-8").read()
         assert "<thead><tr><th>a</th><th>b</th></tr></thead>" in html
     def test_a_csv_with_a_bom_or_other_encoding_is_an_error(self, tmp_path):
-        assert "not UTF-8" in error_of(tmp_path, "b.csv", b"\xef\xbb\xbfa,b\n").message
-        assert "not UTF-8" in error_of(tmp_path, "s.csv", "名前,数\n".encode("cp932")).message
+        assert "UTF-8（BOMなし）ではない" in error_of(tmp_path, "b.csv", b"\xef\xbb\xbfa,b\n").message
+        assert "UTF-8（BOMなし）ではない" in error_of(tmp_path, "s.csv", "名前,数\n".encode("cp932")).message
 
 
 class TestSvgFiles:
@@ -664,7 +664,7 @@ class TestImageFiles:
         result, html = convert(tmp_path, self.PNG, name=name)
         assert result.ok and not result.warnings
         assert f'<div class="image-view"><img src="../{name}" alt="{name}"></div>' in html
-        assert "binary file" not in html
+        assert "バイナリのファイル" not in html
 
     def test_the_page_uses_the_whole_width_and_is_not_inverted_in_the_dark_scheme(self, tmp_path):
         _, html = convert(tmp_path, self.PNG, name="shot.png")
@@ -832,7 +832,7 @@ class TestLayoutBlocks:
         ok, html = convert(tmp_path, f"::: layout-compare\nA\n\n{self.SVG}\n\nB\n\n{self.SVG}\n:::\n")
         assert ok.ok and body(html).count("<img") == 2 and 'width:50%' in body(html)
         bad, _ = convert(tmp_path, f"::: layout-compare\n{self.SVG}\n:::\n")
-        assert not bad.ok and "exactly two" in bad.errors[0].message
+        assert not bad.ok and "ちょうど2つ" in bad.errors[0].message
 
     def test_a_layout_block_without_a_figure_is_an_error(self, tmp_path):
         result, _ = convert(tmp_path, "::: layout-right\ntext only\n:::\n")

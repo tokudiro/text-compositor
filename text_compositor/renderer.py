@@ -35,6 +35,7 @@ from text_compositor.renderer_inline import InlineMixin
 from text_compositor.renderer_layout import LayoutMixin
 from text_compositor.renderer_tables import TableMixin
 from text_compositor.renderer_tokens import TokenMixin
+from text_compositor import i18n
 
 
 class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMixin, LayoutMixin, InlineMixin, TableMixin, TokenMixin, ChordproMixin):
@@ -302,8 +303,7 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
 
         result = self.PLACEHOLDER_RE.sub(replace, text)
         if undefined:
-            _error("Undefined placeholder(s); define them under 'variables:' in the config, "
-                  "or write \\{{KEY}} to output the text literally:")
+            _error(i18n.t("render.undefined_placeholders"))
             for entry in undefined:
                 print(f"  {entry}")
             sys.exit(1)
@@ -440,23 +440,23 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
             return text, {}
         meta = {}
         if yaml is None:
-            self._warn_here(f"PyYAML is not installed; front-matter in {self.current_file} is ignored.")
+            self._warn_here(i18n.t("render.no_pyyaml_front_matter", file=self.current_file))
         else:
             try:
                 loaded = yaml.safe_load(m.group(1))
                 if isinstance(loaded, dict):
                     meta = loaded
                 else:
-                    self._warn_here(f"Front-matter in {self.current_file} is not a mapping; ignored.")
+                    self._warn_here(i18n.t("render.front_matter_not_mapping", file=self.current_file))
             except Exception as e:
-                self._warn_here(f"Failed to parse front-matter in {self.current_file}: {e}")
+                self._warn_here(i18n.t("render.front_matter_parse_failed", file=self.current_file, error=e))
         for key in meta:
             if key not in self.MARP_ONLY_KEYS and key not in ('title', 'subtitle', 'author', 'date',
                                                               'paper_size', 'landscape', 'font_size',
                                                               'header', 'footer', 'paginate'):
-                self._warn_here(f"Unknown front-matter key '{key}' in {self.current_file}")
+                self._warn_here(i18n.t("render.front_matter_unknown_key", name=key, file=self.current_file))
         if 'font_size' in meta and not self.FONT_SIZE_RE.match(str(meta['font_size'])):
-            self._warn_here(f"front-matter 'font_size' in {self.current_file} should look like '16pt'; got {meta['font_size']!r}. Ignoring.")
+            self._warn_here(i18n.t("render.front_matter_bad_font_size", file=self.current_file, value=meta['font_size']))
             del meta['font_size']
         # 除去した行数ぶん改行を残し、以降の警告メッセージの行番号がずれないようにする
         return '\n' * m.group(0).count('\n') + text[m.end():], meta
@@ -478,7 +478,7 @@ class TypstRenderer(LayersPdfMixin, LayersStackMixin, DiagramSvgMixin, DiagramMi
         abs_path = resolve_local_asset(self.current_dir, src)   # `%20`などの書き方も探す（#586）
         # 仕様9章: 画像パス欠損はフォールバックせず即エラー (Fail-fast)
         if not os.path.exists(abs_path):
-            self._error_here(f"Image not found: {abs_path} (referenced from {self.current_file})")
+            self._error_here(i18n.t("render.image_not_found", path=abs_path, file=self.current_file))
             sys.exit(1)
         root_rel_path = "/" + os.path.relpath(abs_path, self.typst_root).replace(os.sep, '/')
         return escape_string_literal(root_rel_path)

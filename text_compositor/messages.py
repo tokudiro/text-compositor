@@ -932,4 +932,222 @@ MESSAGES = {
         "ja": "変更がないため、飛ばしました: {path}",
         "en": "Skipped (up to date): {path}",
     },
+
+    # -- 本文の変換と出力（html_output.py・renderer*.py・mermaid.py・layers*.pyなど）（#722）。設定のキーとフェンスの名前は、原文のまま ------
+    "html.pagebreaks_ignored": {
+        "ja": "HTMLの出力では、'<!-- pagebreak -->'（{count}個）を無視しました。",
+        "en": "Ignored {count} '<!-- pagebreak -->' in HTML output.",
+    },
+    "html.unsupported_type": {
+        "ja": "'{name}'は開けません: ファイルの種類'{ext}'には、対応していません。",
+        "en": "'{name}' cannot be opened: the file type '{ext}' is not supported.",
+    },
+    "html.no_extension": {
+        "ja": "（拡張子なし）",
+        "en": "(no extension)",
+    },
+    "html.binary_not_shown": {
+        "ja": "'{name}'は、テキストではなくバイナリのファイルのため、表示できません。",
+        "en": "'{name}' is a binary file, not text, so it cannot be shown.",
+    },
+    "html.not_utf8": {
+        "ja": "'{name}'は、UTF-8（BOMなし）ではないため、表示できません。",
+        "en": "'{name}' is not UTF-8 (without BOM), so it cannot be shown.",
+    },
+    "html.large_file": {
+        "ja": "'{name}'は大きいため（{size}バイト）、先頭の{limit}だけを表示しています。",
+        "en": "'{name}' is large ({size} bytes); only the first {limit} is shown.",
+    },
+    "html.large_no_highlight": {
+        "ja": "'{name}'は大きいため、色を付けずに表示しています。",
+        "en": "'{name}' is large; it is shown without syntax highlighting.",
+    },
+    "html.no_pygments": {
+        "ja": "Pygmentsが入っていないため、色を付けずに表示しています（pip install text-compositor[highlight]）。",
+        "en": "Pygments is not installed, so the file is shown without syntax highlighting (pip install text-compositor[highlight]).",
+    },
+    "html.page_settings_ignored": {
+        "ja": "HTMLの出力では、ページの設定を無視しました: {settings}。",
+        "en": "Ignored page settings in HTML output: {settings}.",
+    },
+    "render.html_tag_in_html": {
+        "ja": "{file}:{line} に、HTMLのタグがあります: {tag}。HTMLには対応していないため、HTMLの出力では無視します。",
+        "en": "HTML tag detected at {file}:{line} : {tag}. HTML is not supported and will be ignored in HTML output.",
+    },
+    "render.html_tag_in_typst": {
+        "ja": "{file}:{line} に、HTMLのタグがあります: {tag}。HTMLには対応していないため、Typstの出力では無視します。",
+        "en": "HTML tag detected at {file}:{line} : {tag}. HTML is not supported and will be ignored in Typst output.",
+    },
+    "layout.bad_columns": {
+        "ja": "{file}のlayout-columnsのn {count!r}は正しくないため、無視します。",
+        "en": "Ignoring invalid n {count!r} of layout-columns in {file}.",
+    },
+    "layout.bad_takahashi_size": {
+        "ja": "{file}のlayout-takahashiのsize {size!r}は正しくないため、無視します。",
+        "en": "Ignoring invalid size {size!r} of layout-takahashi in {file}.",
+    },
+    "layout.bad_align": {
+        "ja": "{file}のalign {align!r}は正しくないため、無視します（left・center・rightのどれかにします）。",
+        "en": "Ignoring invalid align {align!r} in {file}; expected left, center or right.",
+    },
+    "layout.needs_one": {
+        "ja": "{file}の'{name}'ブロックには、```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg のフェンスか、単独の画像を、ちょうど1つ入れてください。",
+        "en": "'{name}' block in {file} must contain exactly one ```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fence or a standalone image.",
+    },
+    "layout.compare_needs_two": {
+        "ja": "{file}の'layout-compare'ブロックには、```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg のフェンスか画像を、ちょうど2つ入れてください（{count}個あります）。",
+        "en": "'layout-compare' block in {file} must contain exactly two ```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fences or images (found {count}).",
+    },
+    "browser.restarting": {
+        "ja": "{tool}のブラウザが使えなくなったため、起動し直します。",
+        "en": "{tool} browser is no longer available; restarting it.",
+    },
+    "mermaid.needs_playwright": {
+        "ja": "mermaidの描画（plugins.mermaid: true）には、'playwright'のパッケージが必要です。pip install \"text-compositor[mermaid]\" で入れてください（クローンからは pip install -e \".[mermaid]\"）",
+        "en": "The 'playwright' package is required for mermaid rendering (plugins.mermaid: true). Install it with: pip install \"text-compositor[mermaid]\" (from a clone: pip install -e \".[mermaid]\")",
+    },
+    "mermaid.reusing_browser": {
+        "ja": "mermaidの描画に、このPCのブラウザを使います: {path}",
+        "en": "Reusing system browser for mermaid rendering: {path}",
+    },
+    "mermaid.connect_failed": {
+        "ja": "mermaidの描画に使うヘッドレスブラウザに、接続できませんでした: {error}",
+        "en": "Failed to connect to headless browser for mermaid rendering: {error}",
+    },
+    "mermaid.downloading_chromium": {
+        "ja": "このPCにChrome・Edgeが見つかりません。plugins.mermaid_auto_download が true のため、PlaywrightのChromiumをダウンロードします（初回だけ。約700MB。Playwrightのブラウザのキャッシュ、ふつうは ~/.cache/ms-playwright に保存します）...",
+        "en": "No system Chrome/Edge found; plugins.mermaid_auto_download is true, so Playwright will download its own Chromium (one-time; approx. 700MB; cached under Playwright's browser cache, typically ~/.cache/ms-playwright)...",
+    },
+    "mermaid.chromium_download_failed": {
+        "ja": "PlaywrightのChromiumを、ダウンロードできませんでした: {error}",
+        "en": "Failed to download Playwright's Chromium: {error}",
+    },
+    "mermaid.chromium_launch_failed": {
+        "ja": "ダウンロードしたChromiumを、mermaidの描画のために起動できませんでした: {error}",
+        "en": "Failed to launch the downloaded Chromium for mermaid rendering: {error}",
+    },
+    "mermaid.no_browser": {
+        "ja": "このPCにChrome・Edgeが見つかりません。mermaidの図をこのPCで描画するのに必要です。Google ChromeかMicrosoft Edgeを入れるか、plugins.mermaid_auto_download: true（PlaywrightのChromium、約700MBをダウンロードします）か、plugins.mermaid: false にしてください。",
+        "en": "No system Chrome/Edge found; required to render mermaid diagrams locally. Install Google Chrome or Microsoft Edge, or set plugins.mermaid_auto_download: true (downloads Playwright's own Chromium, approx. 700MB), or set plugins.mermaid: false.",
+    },
+    "mermaid.browser_not_ready": {
+        "ja": "mermaidの描画に使うヘッドレスブラウザが、時間内に準備できませんでした（{waited:.0f}秒待って、{state}）。",
+        "en": "Headless browser did not become ready in time (needed for mermaid rendering): {state} after {waited:.0f} seconds.",
+    },
+    "mermaid.browser_exited": {
+        "ja": "ブラウザは、終了コード{code}で終わっていました",
+        "en": "the browser exited with code {code}",
+    },
+    "mermaid.browser_still_starting": {
+        "ja": "ブラウザは、まだ起動の途中でした",
+        "en": "the browser was still starting",
+    },
+    "render.undefined_placeholders": {
+        "ja": "定義されていないプレースホルダーがあります。configの'variables:'で定義するか、文字のまま出すなら \\{{{{KEY}}}} と書いてください:",
+        "en": "Undefined placeholder(s); define them under 'variables:' in the config, or write \\{{{{KEY}}}} to output the text literally:",
+    },
+    "render.no_pyyaml_front_matter": {
+        "ja": "PyYAMLが入っていないため、{file}のfront-matterを無視します。",
+        "en": "PyYAML is not installed; front-matter in {file} is ignored.",
+    },
+    "render.front_matter_not_mapping": {
+        "ja": "{file}のfront-matterは、マッピングではないため、無視します。",
+        "en": "Front-matter in {file} is not a mapping; ignored.",
+    },
+    "render.front_matter_parse_failed": {
+        "ja": "{file}のfront-matterを、読み取れませんでした: {error}",
+        "en": "Failed to parse front-matter in {file}: {error}",
+    },
+    "render.front_matter_unknown_key": {
+        "ja": "{file}のfront-matterに、使えないキー'{name}'があります",
+        "en": "Unknown front-matter key '{name}' in {file}",
+    },
+    "render.front_matter_bad_font_size": {
+        "ja": "{file}のfront-matterの'font_size'は、'16pt'のように書いてください（{value!r}になっています）。無視します。",
+        "en": "front-matter 'font_size' in {file} should look like '16pt'; got {value!r}. Ignoring.",
+    },
+    "render.image_not_found": {
+        "ja": "画像が見つかりません: {path}（{file} から参照）",
+        "en": "Image not found: {path} (referenced from {file})",
+    },
+    "render.bg_border_ignored": {
+        "ja": "{file}のbg・borderを無視します: 表のセル全体を囲むspanにだけ使えます（例: | [text]{{bg=\"#eeeeee\"}} |）。",
+        "en": "Ignoring bg/border in {file}: they apply only to a span that wraps the entire table cell, e.g. | [text]{{bg=\"#eeeeee\"}} |.",
+    },
+    "render.bad_size": {
+        "ja": "{file}:{line} のsize {size!r}は正しくないため、無視します（'10pt'のように書きます）。",
+        "en": "Ignoring invalid size {size!r} in {file}:{line}; expected e.g. '10pt'.",
+    },
+    "render.unhandled_inline": {
+        "ja": "{file}:{line} に、扱えないインラインの要素'{token}'があります",
+        "en": "Unhandled inline token '{token}' at {file}:{line}",
+    },
+    "render.unclosed_span": {
+        "ja": "{file}で、<span style=\"color:...\">が閉じていないため、自動で閉じます。",
+        "en": "Unclosed <span style=\"color:...\"> in {file}; closing it automatically.",
+    },
+    "render.cover_heading_removed": {
+        "ja": "表紙: document.cover が'none'（既定）のため、{file}の先頭の見出しを、本文から外しました（{titles}）。残すには、document.cover を'markdown'（表紙なし）か'template'（表紙あり）にしてください。",
+        "en": "Cover: document.cover is 'none' (the default), so the leading heading of {file} was removed from the body ({titles}). To keep it, set document.cover to 'markdown' (no cover page) or 'template' (with a cover page).",
+    },
+    "render.cover_slide_replaced": {
+        "ja": "表紙: {file}の先頭のタイトルのスライドを、置き換えました（{titles}）",
+        "en": "Cover: replaced the leading title slide of {file} ({titles})",
+    },
+    "render.typst_exec_forbidden": {
+        "ja": "セキュリティ: 'typst-exec'は、'reviewed/'のフォルダの中でだけ使えます（{file}）。",
+        "en": "Security: 'typst-exec' is allowed only under a 'reviewed/' directory ({file}).",
+    },
+    "csv.empty": {
+        "ja": "{file}は、空のCSVファイルです。",
+        "en": "{file} is an empty CSV file.",
+    },
+    "csv.column_count": {
+        "ja": "{file}:{row}: 列は{cols}個のはずですが（{which}から）、{count}個あります。",
+        "en": "{file}:{row}: expected {cols} columns (from the {which} row), got {count}.",
+    },
+    "csv.header_row": {
+        "ja": "見出しの行",
+        "en": "header",
+    },
+    "csv.first_row": {
+        "ja": "1行目",
+        "en": "first",
+    },
+    "render.bad_border": {
+        "ja": "{file}のborder {border!r}は正しくないため、無視します（{choices}のどれかにします）。",
+        "en": "Ignoring invalid border {border!r} in {file}; expected one of {choices}.",
+    },
+    "graphviz.record_unsupported": {
+        "ja": "Graphviz: shape=record/Mrecord には、diagraphが対応していません。recordの書き方は、1つの箱の中の文字として描きます。HTMLのようなラベルか、別々のノードを使ってください。",
+        "en": "Graphviz: shape=record/Mrecord is not supported by diagraph; the record syntax is drawn as plain text in a single box. Use an HTML-like label or separate nodes instead.",
+    },
+    "graphviz.graph_label_unsupported": {
+        "ja": "Graphviz: グラフ全体のlabel（とlabelloc）は、diagraphでは描かれません。題名はMarkdownの本文に書くか、clusterのラベルを使ってください。",
+        "en": "Graphviz: the graph-level label (and labelloc) is not drawn by diagraph. Put the title in the Markdown text, or use a cluster label.",
+    },
+    "layers.data_image_in_html": {
+        "ja": "HTMLの出力では、layersブロックのdata:の画像に対応していないため、飛ばしました。",
+        "en": "A data: image in a layers block is not supported in HTML output; skipped.",
+    },
+    "layers.external_image": {
+        "ja": "layersブロックの外部の画像は、読み込みません: {src}。飛ばしました。",
+        "en": "External image in a layers block is not loaded: {src}; skipped.",
+    },
+    "layers.nothing_to_draw": {
+        "ja": "{file}のlayersブロックには、描ける部分がないため、何も表示しません。",
+        "en": "The layers block in {file} has no part that can be drawn; nothing is shown.",
+    },
+    "layers.fence_unavailable": {
+        "ja": "layersブロックの{lang}のフェンスは、使えません（プラグインが無効）。飛ばしました。",
+        "en": "A {lang} fence in a layers block is not available (plugin disabled); skipped.",
+    },
+    "layers.image_size_unknown": {
+        "ja": "layersブロックの{name}の大きさを、読み取れません（PNG・JPEG・GIF・SVGに対応しています）。飛ばしました。",
+        "en": "Cannot read the size of {name} in a layers block (PNG, JPEG, GIF and SVG are supported); skipped.",
+    },
+    "env.typst_version_mismatch": {
+        "ja": "入っているtypstの版（{installed}）が、requirements.txtで指定した版（{pinned}）と違います。出力が想定と変わることがあります（仕様の9章、出力の決定性）。pip install typst=={pinned} を実行してください。",
+        "en": "Installed typst version ({installed}) does not match the version pinned in requirements.txt ({pinned}). Output may differ from what's expected (see spec ch.9, deterministic output). Run: pip install typst=={pinned}",
+    },
 }
