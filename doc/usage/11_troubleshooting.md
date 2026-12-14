@@ -29,7 +29,7 @@ text-compositor --lang en --help
 
 Python APIでは`lang="en"`、ワーカーでは`params.lang`で指定します（[Python API](13_python_api.md)）。
 
-図の描画や設定ファイルの誤りなど、一部のメッセージは、まだ英語だけです。順に、日本語でも出せるようにしています（[#722](https://github.com/tokudiro/text-compositor/issues/722)）。
+設定ファイル（config）の誤りや、図のツールの細かいエラーなど、一部のメッセージは、まだ英語だけです。順に、日本語でも出せるようにしています（[#722](https://github.com/tokudiro/text-compositor/issues/722)）。
 
 ## 詳しい状況を見たい場合
 

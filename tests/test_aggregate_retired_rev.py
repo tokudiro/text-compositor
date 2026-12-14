@@ -158,16 +158,16 @@ def test_order_retired_then_latest_then_rev_then_class(tmp_path):
 
 
 @pytest.mark.parametrize("join_extra, message", [
-    ({"retired": "x"}, "must be a mapping"),
-    ({"retired": {"values": ["a"]}}, "'key' is required"),
-    ({"retired": {"key": "s"}}, "values must be a list"),
-    ({"retired": {"key": "s", "values": []}}, "must not be empty"),
-    ({"retired": {"key": "s", "values": ["a"], "show": "no"}}, "show must be"),
-    ({"retired": {"key": "s", "values": ["a"], "hide": True}}, "unknown key"),
-    ({"rev": "x"}, "must be true or a mapping"),
-    ({"rev": {"spec": ""}}, "non-empty string"),
-    ({"rev": {"label": 1}}, "non-empty string"),
-    ({"rev": {"other": 1}}, "unknown key"),
+    ({"retired": "x"}, "マッピングにしてください"),
+    ({"retired": {"values": ["a"]}}, "'key'（廃止したテストを示す、仕様のキー）が必要です"),
+    ({"retired": {"key": "s"}}, "valuesは、値のリスト"),
+    ({"retired": {"key": "s", "values": []}}, "空にしないでください"),
+    ({"retired": {"key": "s", "values": ["a"], "show": "no"}}, "showは、"),
+    ({"retired": {"key": "s", "values": ["a"], "hide": True}}, "使えないキー"),
+    ({"rev": "x"}, "trueか、'spec'・'result'・'label'を持つマッピング"),
+    ({"rev": {"spec": ""}}, "空でない文字列"),
+    ({"rev": {"label": 1}}, "空でない文字列"),
+    ({"rev": {"other": 1}}, "使えないキー"),
 ])
 def test_invalid_retired_and_rev_stop_when_chapters_are_expanded(join_extra, message, capsys):
     root = ChapterDefaults(False, "a4", None, None, True, None, None, {}, 0)

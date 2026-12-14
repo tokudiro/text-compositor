@@ -6,6 +6,7 @@ import json
 from collections import Counter
 
 from text_compositor.config import yaml
+from text_compositor import i18n
 from text_compositor.log import _error, _warn
 from text_compositor.typst_literal import insert_soft_break_hints
 
@@ -31,37 +32,37 @@ def _parse_aggregate_columns(value, where):
     if value is None:
         return [dict(c) for c in _DEFAULT_AGGREGATE_COLUMNS]
     if not isinstance(value, list) or not value:
-        _error(f"{where}: columns must be a non-empty list.")
+        _error(i18n.t("aggregate.columns_empty", where=where))
         sys.exit(1)
     columns, seen = [], set()
     for i, col in enumerate(value, 1):
         label = f"{where}: columns[{i}]"
         if not isinstance(col, dict):
-            _error(f"{label} must be a mapping with a 'key'.")
+            _error(i18n.t("aggregate.column_not_mapping", where=label))
             sys.exit(1)
         unknown = sorted(str(k) for k in col if k not in ("key", "title", "width", "align", "markdown"))
         if unknown:
-            _error(f"{label}: unknown key(s): {', '.join(unknown)}. Allowed: key, title, width, align, markdown.")
+            _error(i18n.t("aggregate.unknown_keys", where=label, unknown=', '.join(unknown), allowed="key, title, width, align, markdown"))
             sys.exit(1)
         key = col.get("key")
         if not isinstance(key, str) or not key:
-            _error(f"{label}: 'key' is required (a non-empty string).")
+            _error(i18n.t("aggregate.column_key_required", where=label))
             sys.exit(1)
         if key in seen:
-            _error(f"{label}: duplicate key {key!r}.")
+            _error(i18n.t("aggregate.duplicate_key", where=label, id_key=key))
             sys.exit(1)
         seen.add(key)
         width = col.get("width", "1fr")
         if not isinstance(width, str) or not _AGGREGATE_WIDTH_RE.fullmatch(width):
-            _error(f"{label}: width must be 'auto' or a fraction such as '1fr' or '2fr' (got {width!r}).")
+            _error(i18n.t("aggregate.bad_width", where=label, value=width))
             sys.exit(1)
         align = col.get("align", "left")
         if align not in _AGGREGATE_ALIGNS:
-            _error(f"{label}: align must be one of {', '.join(_AGGREGATE_ALIGNS)} (got {align!r}).")
+            _error(i18n.t("aggregate.must_be_one_of", where=label, name="align", choices=', '.join(_AGGREGATE_ALIGNS), value=align))
             sys.exit(1)
         markdown = col.get("markdown", False)
         if not isinstance(markdown, bool):
-            _error(f"{label}: markdown must be true or false (got {markdown!r}).")
+            _error(i18n.t("aggregate.must_be_bool", where=label, name="markdown", value=markdown))
             sys.exit(1)
         columns.append({"key": key, "title": str(col.get("title", key)), "width": width,
                         "align": align, "markdown": markdown})
@@ -75,7 +76,7 @@ def _parse_aggregate_font_size(value, where):
     if value is None:
         return None
     if not isinstance(value, str) or not _FONT_SIZE_RE.fullmatch(value):
-        _error(f"{where}: font_size must look like '8pt' or '7.5pt' (got {value!r}).")
+        _error(i18n.t("aggregate.bad_font_size", where=where, value=value))
         sys.exit(1)
     return value
 
@@ -84,34 +85,34 @@ def _parse_aggregate_join(value, where):
     既定の列は無い（結果のキーは、利用者ごとに違うため）。"""
     where = f"{where}: join"
     if not isinstance(value, dict):
-        _error(f"{where} must be a mapping.")
+        _error(i18n.t("aggregate.must_be_mapping", where=where))
         sys.exit(1)
     unknown = sorted(str(k) for k in value if k not in _JOIN_KEYS)
     if unknown:
-        _error(f"{where}: unknown key(s): {', '.join(unknown)}. Allowed: {', '.join(_JOIN_KEYS)}.")
+        _error(i18n.t("aggregate.unknown_keys", where=where, unknown=', '.join(unknown), allowed=', '.join(_JOIN_KEYS)))
         sys.exit(1)
     directory = value.get("aggregate")
     if not isinstance(directory, str) or not directory:
-        _error(f"{where}: 'aggregate' is required (the results directory).")
+        _error(i18n.t("aggregate.join_needs_aggregate", where=where))
         sys.exit(1)
     key = value.get("key", "id")
     if not isinstance(key, str) or not key:
-        _error(f"{where}: key must be a non-empty string (got {key!r}).")
+        _error(i18n.t("aggregate.must_be_nonempty_string", where=where, name="key", value=key))
         sys.exit(1)
     runs = value.get("runs", "latest")
     if runs not in _JOIN_RUNS:
-        _error(f"{where}: runs must be one of {', '.join(_JOIN_RUNS)} (got {runs!r}).")
+        _error(i18n.t("aggregate.must_be_one_of", where=where, name="runs", choices=', '.join(_JOIN_RUNS), value=runs))
         sys.exit(1)
     missing = value.get("missing", "")
     if not isinstance(missing, str):
-        _error(f"{where}: missing must be a string (got {missing!r}).")
+        _error(i18n.t("aggregate.must_be_string", where=where, name="missing", value=missing))
         sys.exit(1)
     if value.get("columns") is None:
-        _error(f"{where}: 'columns' is required (the columns taken from the results).")
+        _error(i18n.t("aggregate.join_needs_columns", where=where))
         sys.exit(1)
     skip_missing = value.get("skip_missing", False)
     if not isinstance(skip_missing, bool):
-        _error(f"{where}: skip_missing must be true or false (got {skip_missing!r}).")
+        _error(i18n.t("aggregate.must_be_bool", where=where, name="skip_missing", value=skip_missing))
         sys.exit(1)
     summary = _parse_summary(value.get("summary"), where)
     retired = _parse_retired(value.get("retired"), where)
@@ -127,23 +128,23 @@ def _parse_retired(value, where):
         return None
     where = f"{where}.retired"
     if not isinstance(value, dict):
-        _error(f"{where} must be a mapping with 'key' and 'values'.")
+        _error(i18n.t("aggregate.retired_not_mapping", where=where))
         sys.exit(1)
     unknown = sorted(str(k) for k in value if k not in ("key", "values", "show"))
     if unknown:
-        _error(f"{where}: unknown key(s): {', '.join(unknown)}. Allowed: key, values, show.")
+        _error(i18n.t("aggregate.unknown_keys", where=where, unknown=', '.join(unknown), allowed="key, values, show"))
         sys.exit(1)
     key = value.get("key")
     if not isinstance(key, str) or not key:
-        _error(f"{where}: 'key' is required (the key of the spec that marks a retired test).")
+        _error(i18n.t("aggregate.retired_needs_key", where=where))
         sys.exit(1)
     values = _string_list(value.get("values"), f"{where}: values")
     if not values:
-        _error(f"{where}: 'values' must not be empty.")
+        _error(i18n.t("aggregate.retired_values_empty", where=where))
         sys.exit(1)
     show = value.get("show", False)
     if not isinstance(show, bool):
-        _error(f"{where}: show must be true or false (got {show!r}).")
+        _error(i18n.t("aggregate.must_be_bool", where=where, name="show", value=show))
         sys.exit(1)
     return {"key": key, "values": values, "show": show}
 
@@ -155,17 +156,17 @@ def _parse_rev(value, where):
     if value is True:
         value = {}
     if not isinstance(value, dict):
-        _error(f"{where} must be true or a mapping with 'spec', 'result' and 'label'.")
+        _error(i18n.t("aggregate.rev_bad_type", where=where))
         sys.exit(1)
     unknown = sorted(str(k) for k in value if k not in ("spec", "result", "label"))
     if unknown:
-        _error(f"{where}: unknown key(s): {', '.join(unknown)}. Allowed: spec, result, label.")
+        _error(i18n.t("aggregate.unknown_keys", where=where, unknown=', '.join(unknown), allowed="spec, result, label"))
         sys.exit(1)
     rev = {"spec": value.get("spec", "rev"), "result": value.get("result", "spec_rev"),
            "label": value.get("label", "要再実施")}
     for name, v in rev.items():
         if not isinstance(v, str) or not v:
-            _error(f"{where}: {name} must be a non-empty string (got {v!r}).")
+            _error(i18n.t("aggregate.must_be_nonempty_string", where=where, name=name, value=v))
             sys.exit(1)
     return rev
 
@@ -179,11 +180,11 @@ def _parse_summary(value, where):
     elif value is True:
         value = {}
     elif not isinstance(value, dict):
-        _error(f"{where} must be true, false or a mapping.")
+        _error(i18n.t("aggregate.summary_bad_type", where=where))
         sys.exit(1)
     unknown = sorted(str(k) for k in value if k not in _SUMMARY_KEYS)
     if unknown:
-        _error(f"{where}: unknown key(s): {', '.join(unknown)}. Allowed: {', '.join(_SUMMARY_KEYS)}.")
+        _error(i18n.t("aggregate.unknown_keys", where=where, unknown=', '.join(unknown), allowed=', '.join(_SUMMARY_KEYS)))
         sys.exit(1)
     cfg = {"show": value.get("show", True), "position": value.get("position", "bottom"),
            "title": value.get("title", "集計"), "by": value.get("by", "status"),
@@ -191,46 +192,46 @@ def _parse_summary(value, where):
            "rate": value.get("rate", False), "group_by": value.get("group_by")}
     for name in ("show", "rate"):
         if not isinstance(cfg[name], bool):
-            _error(f"{where}: {name} must be true or false (got {cfg[name]!r}).")
+            _error(i18n.t("aggregate.must_be_bool", where=where, name=name, value=cfg[name]))
             sys.exit(1)
     if cfg["position"] not in ("top", "bottom"):
-        _error(f"{where}: position must be top or bottom (got {cfg['position']!r}).")
+        _error(i18n.t("aggregate.bad_position", where=where, value=cfg['position']))
         sys.exit(1)
     for name in ("title", "by", "missing_label"):
         if not isinstance(cfg[name], str):
-            _error(f"{where}: {name} must be a string (got {cfg[name]!r}).")
+            _error(i18n.t("aggregate.must_be_string", where=where, name=name, value=cfg[name]))
             sys.exit(1)
     if not cfg["by"] or not cfg["missing_label"]:
-        _error(f"{where}: by and missing_label must not be empty.")
+        _error(i18n.t("aggregate.summary_empty_labels", where=where))
         sys.exit(1)
     if cfg["group_by"] is not None and (not isinstance(cfg["group_by"], str) or not cfg["group_by"]):
-        _error(f"{where}: group_by must be a non-empty string (got {cfg['group_by']!r}).")
+        _error(i18n.t("aggregate.must_be_nonempty_string", where=where, name="group_by", value=cfg['group_by']))
         sys.exit(1)
     cfg["order"] = _string_list(cfg["order"], f"{where}: order")
     classes_raw = value.get("classes") or {}
     if not isinstance(classes_raw, dict):
-        _error(f"{where}: classes must be a mapping.")
+        _error(i18n.t("aggregate.classes_not_mapping", where=where))
         sys.exit(1)
     unknown = sorted(str(k) for k in classes_raw if k not in _SUMMARY_CLASSES)
     if unknown:
-        _error(f"{where}: unknown class(es): {', '.join(unknown)}. Allowed: {', '.join(_SUMMARY_CLASSES)}.")
+        _error(i18n.t("aggregate.unknown_classes", where=where, unknown=', '.join(unknown), allowed=', '.join(_SUMMARY_CLASSES)))
         sys.exit(1)
     classes, owner = {}, {}
     for name, values in classes_raw.items():
         classes[name] = _string_list(values, f"{where}: classes.{name}")
         for v in classes[name]:
             if owner.setdefault(v, name) != name:
-                _error(f"{where}: the value {v!r} is in both classes.{owner[v]} and classes.{name}.")
+                _error(i18n.t("aggregate.class_overlap", where=where, value=v, first=owner[v], second=name))
                 sys.exit(1)
     cfg["classes"] = classes
     if cfg["rate"] and not classes.get("pass"):
-        _error(f"{where}: rate: true needs classes.pass (which values count as passed).")
+        _error(i18n.t("aggregate.rate_needs_pass", where=where))
         sys.exit(1)
     return cfg
 
 def _string_list(value, where):
     if not isinstance(value, list) or not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in value):
-        _error(f"{where} must be a list of values.")
+        _error(i18n.t("aggregate.not_a_list", where=where))
         sys.exit(1)
     return [str(v) for v in value]
 
@@ -258,10 +259,10 @@ def _load_records(agg_path):
             try:
                 data = (json.load(f) if name.endswith('.json') else yaml.safe_load(f)) or {}
             except Exception as e:
-                _warn(f"Failed to parse {name}: {e}")
+                _warn(i18n.t("aggregate.parse_failed", name=name, error=e))
                 continue
         if not isinstance(data, dict):
-            _warn(f"Skipped {name}: the top level must be a mapping.")
+            _warn(i18n.t("aggregate.skipped_not_mapping", name=name))
             continue
         records.append((path, data))
     return records
@@ -276,13 +277,13 @@ def _result_runs(records, key):
         name = os.path.basename(path)
         rid = data.get(key)
         if rid is None or not str(rid).strip():
-            _warn(f"Skipped result {name}: no '{key}' to match against the tests.")
+            _warn(i18n.t("aggregate.skipped_no_key", name=name, id_key=key))
             continue
         common = {k: v for k, v in data.items() if k != "runs"}
         if "runs" in data:
             runs = data["runs"]
             if not isinstance(runs, list) or not all(isinstance(r, dict) for r in runs):
-                _warn(f"Skipped result {name}: 'runs' must be a list of mappings.")
+                _warn(i18n.t("aggregate.skipped_bad_runs", name=name))
                 continue
             items = [{**common, **r, key: rid} for r in runs]
         else:
@@ -297,8 +298,7 @@ def _result_runs(records, key):
     for rid, runs in by_id.items():
         for tested_at, count in Counter(r["tested_at"] for r in runs).items():
             if count > 1:
-                _warn(f"{count} result records have the same id {rid!r} and tested_at "
-                      f"{tested_at or '(none)'}; they may be duplicates of one run.")
+                _warn(i18n.t("aggregate.duplicate_runs", count=count, rid=rid, tested_at=tested_at or '(none)'))
     return by_id
 
 def _run_status(run, join):
@@ -340,7 +340,7 @@ def _warn_runs_without_rev(spec_records, results, join):
         if run is not None and run["data"].get(rev["result"]) is None:
             names.append(str(data[key]))
     if names:
-        _warn(f"The latest result has no '{rev['result']}', so it is shown as {rev['label']!r}: {', '.join(names)}.")
+        _warn(i18n.t("aggregate.result_without_rev", field=rev['result'], label=rev['label'], names=', '.join(names)))
 
 def _joined_rows(spec_records, results, join):
     """仕様と結果を結合した行を、[(仕様のdictまたはNone, 仕様のパス, 結果の記録またはNone), ...]で返す（#66）。
@@ -355,9 +355,9 @@ def _joined_rows(spec_records, results, join):
                 spec_ids.add(sid)   # 廃止したテストの結果が残っていても、警告も追記もしない
             continue
         if sid is None:
-            _warn(f"{os.path.basename(path)} has no '{key}', so it cannot be matched with results.")
+            _warn(i18n.t("aggregate.spec_without_key", file=os.path.basename(path), id_key=key))
         elif sid in spec_ids:
-            _warn(f"Duplicate test {key} {sid!r} in the spec ({os.path.basename(path)}).")
+            _warn(i18n.t("aggregate.duplicate_test", id_key=key, sid=sid, file=os.path.basename(path)))
         if sid is not None:
             spec_ids.add(sid)
         runs = results.get(sid, [])
@@ -369,7 +369,7 @@ def _joined_rows(spec_records, results, join):
     for rid, runs in results.items():
         if rid in spec_ids:
             continue
-        _warn(f"Result for {key} {rid!r} has no matching test in the spec; added at the end of the table.")
+        _warn(i18n.t("aggregate.result_without_test", id_key=key, rid=rid))
         for run in (runs[-1:] if join["runs"] == "latest" else runs):
             rows.append((None, None, run))
     return rows
@@ -486,7 +486,7 @@ def render_aggregate_table(ch_dict, ch_file, agg_path, inputs_dir, renderer):
     else:
         results_path = os.path.join(inputs_dir, join["aggregate"])
         if not os.path.isdir(results_path):
-            _error(f"Aggregate directory not found: {results_path}")
+            _error(i18n.t("aggregate.dir_not_found", path=results_path))
             sys.exit(1)
         results = _result_runs(_load_records(results_path), join["key"])
         if join["rev"]:

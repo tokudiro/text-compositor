@@ -110,14 +110,14 @@ def test_same_id_and_tested_at_is_warned_as_possible_duplicate(tmp_path, capsys)
     results = {"a.yaml": {"id": "T-01", "tested_at": "2026-10-20", "status": "OK"},
                "b.yaml": {"id": "T-01", "tested_at": "2026-10-20", "status": "OK"}}
     _render(tmp_path, SPEC, results)
-    assert "duplicates" in capsys.readouterr().out
+    assert "重ねて書いた" in capsys.readouterr().out
 
 
 def test_different_tested_at_is_not_a_duplicate(tmp_path, capsys):
     results = {"a.yaml": {"id": "T-01", "tested_at": "2026-10-20", "status": "OK"},
                "b.yaml": {"id": "T-01", "tested_at": "2026-10-21", "status": "OK"}}
     _render(tmp_path, SPEC, results)
-    assert "duplicates" not in capsys.readouterr().out
+    assert "重ねて書いた" not in capsys.readouterr().out
 
 
 def test_custom_join_key(tmp_path):
@@ -155,14 +155,14 @@ def test_missing_results_directory_is_an_error(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("join, message", [
-    ("res", "must be a mapping"),
-    ({"columns": RESULT_COLUMNS}, "'aggregate' is required"),
-    ({"aggregate": "res"}, "'columns' is required"),
-    ({"aggregate": "res", "columns": RESULT_COLUMNS, "runs": "first"}, "runs must be one of"),
-    ({"aggregate": "res", "columns": RESULT_COLUMNS, "missing": 1}, "missing must be a string"),
-    ({"aggregate": "res", "columns": RESULT_COLUMNS, "key": ""}, "key must be"),
-    ({"aggregate": "res", "columns": RESULT_COLUMNS, "bogus": 1}, "unknown key"),
-    ({"aggregate": "res", "columns": [{"title": "x"}]}, "'key' is required"),
+    ("res", "マッピングにしてください"),
+    ({"columns": RESULT_COLUMNS}, "'aggregate'（結果のフォルダ）が必要です"),
+    ({"aggregate": "res"}, "'columns'（結果から取る列）が必要です"),
+    ({"aggregate": "res", "columns": RESULT_COLUMNS, "runs": "first"}, "runsは、"),
+    ({"aggregate": "res", "columns": RESULT_COLUMNS, "missing": 1}, "missingは、文字列に"),
+    ({"aggregate": "res", "columns": RESULT_COLUMNS, "key": ""}, "keyは、空でない文字列"),
+    ({"aggregate": "res", "columns": RESULT_COLUMNS, "bogus": 1}, "使えないキー"),
+    ({"aggregate": "res", "columns": [{"title": "x"}]}, "'key'が必要です"),
 ])
 def test_invalid_join_stops_when_chapters_are_expanded(join, message, capsys):
     root = ChapterDefaults(False, "a4", None, None, True, None, None, {}, 0)

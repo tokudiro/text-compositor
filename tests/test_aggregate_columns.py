@@ -67,16 +67,16 @@ def test_auto_width_column_gets_no_soft_break_hints(tmp_path):
 
 
 @pytest.mark.parametrize("columns, message", [
-    ([], "non-empty list"),
-    ("id", "non-empty list"),
-    ([{"title": "ID"}], "'key' is required"),
-    ([{"key": "id", "width": "wide"}], "width must be"),
-    ([{"key": "id", "width": "1.5"}], "width must be"),
-    ([{"key": "id", "align": "middle"}], "align must be"),
-    ([{"key": "id"}, {"key": "id"}], "duplicate key"),
-    ([{"key": "id", "markdown": "yes"}], "markdown must be"),
-    ([{"key": "id", "colour": "red"}], "unknown key"),
-    (["id"], "must be a mapping"),
+    ([], "空でないリスト"),
+    ("id", "空でないリスト"),
+    ([{"title": "ID"}], "'key'が必要です"),
+    ([{"key": "id", "width": "wide"}], "widthは、"),
+    ([{"key": "id", "width": "1.5"}], "widthは、"),
+    ([{"key": "id", "align": "middle"}], "alignは、"),
+    ([{"key": "id"}, {"key": "id"}], "が重複しています"),
+    ([{"key": "id", "markdown": "yes"}], "markdownは、"),
+    ([{"key": "id", "colour": "red"}], "使えないキー"),
+    (["id"], "マッピングにしてください"),
 ])
 def test_invalid_columns_stop_with_a_config_error(columns, message, capsys):
     with pytest.raises(SystemExit):
@@ -88,7 +88,7 @@ def test_invalid_columns_are_rejected_when_chapters_are_expanded(capsys):
     root = ChapterDefaults(False, "a4", None, None, True, None, None, {}, 0)
     with pytest.raises(SystemExit):
         _expand_chapters([{"aggregate": "tc", "columns": [{"title": "x"}]}], root, "/proj", "/proj")
-    assert "'key' is required" in capsys.readouterr().out
+    assert "'key'が必要です" in capsys.readouterr().out
 
 
 def test_columns_on_a_file_chapter_is_an_error(capsys):

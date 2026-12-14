@@ -13,6 +13,7 @@ import tarfile
 import time
 import platform
 import platformdirs
+from text_compositor import i18n
 from text_compositor.log import _error, _log_info, _warn
 
 # ローカル環境やGitHub Actionsランナー(ubuntu-latest)に標準搭載されているChrome/Edgeの
@@ -80,7 +81,7 @@ def _download(url, dest, attempts=DOWNLOAD_ATTEMPTS, delays=DOWNLOAD_RETRY_DELAY
         if attempt == attempts or not transient:
             raise last_error
         delay = delays[min(attempt - 1, len(delays) - 1)]
-        _log_info(f"Download failed ({last_error}); retrying in {delay:g}s ({attempt}/{attempts})...")
+        _log_info(i18n.t("deps.retrying", error=last_error, delay=delay, attempt=attempt, attempts=attempts))
         (sleep or time.sleep)(delay)
     raise last_error
 
@@ -203,7 +204,7 @@ def font_file_names():
 
 def _fetch_font_set(label, url, files, missing, font_dir):
     """zipを取得して、`missing`のフォントだけを、SHA256を確かめて、`font_dir`に置く。"""
-    _log_info(f"Downloading {label} font (one-time; cached under {font_dir})...")
+    _log_info(i18n.t("deps.downloading_font", label=label, dir=font_dir))
     zip_path = os.path.join(font_dir, "_download.zip")
     try:
         _download(url, zip_path)
@@ -212,15 +213,15 @@ def _fetch_font_set(label, url, files, missing, font_dir):
                 data = zf.read(name)
                 digest = hashlib.sha256(data).hexdigest()
                 if digest != files[name]:
-                    _error(f"Checksum mismatch for {name}: expected {files[name]}, got {digest}")
+                    _error(i18n.t("deps.checksum_mismatch", name=name, expected=files[name], actual=digest))
                     sys.exit(1)
                 with open(os.path.join(font_dir, name), "wb") as f:
                     f.write(data)
     except zipfile.BadZipFile as e:
-        _error(f"Failed to download fonts (bad zip): {e}")
+        _error(i18n.t("deps.font_download_bad_zip", error=e))
         sys.exit(1)
     except OSError as e:
-        _error(f"Failed to download fonts: {e}")
+        _error(i18n.t("deps.font_download_failed", error=e))
         sys.exit(1)
     finally:
         if os.path.exists(zip_path):
@@ -239,7 +240,7 @@ def ensure_fonts():
         if all(os.path.exists(os.path.join(bundled, name)) for name in names):
             return bundled
         # 同梱のフォルダが不完全なとき（配布物の不具合）は、黙って続けず、知らせてから、通常の取得へ進む
-        _warn(f"{FONT_DIR_ENV} is set but {bundled} does not contain {', '.join(names)}; falling back to the download.")
+        _warn(i18n.t("deps.font_dir_incomplete", env=FONT_DIR_ENV, bundled=bundled, names=', '.join(names)))
     font_dir = os.path.join(_user_cache_dir(), "fonts", "NotoSansJP")
     os.makedirs(font_dir, exist_ok=True)
 
@@ -313,21 +314,21 @@ def _ensure_verified_js(url, sha256, cache_subdir, filename):
     if os.path.exists(js_path):
         if _cached_file_matches(js_path, sha256):
             return js_path
-        _log_info(f"{filename} in the cache does not match the pinned version; downloading it again...")
+        _log_info(i18n.t("deps.cache_stale", filename=filename))
         os.remove(js_path)
 
-    _log_info(f"Downloading {filename} (one-time; cached under {cache_dir})...")
+    _log_info(i18n.t("deps.downloading", what=filename, dir=cache_dir))
     try:
         _download(url, js_path)
     except OSError as e:
-        _error(f"Failed to download {filename}: {e}")
+        _error(i18n.t("deps.download_failed", what=filename, error=e))
         sys.exit(1)
 
     with open(js_path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     if digest != sha256:
         os.remove(js_path)
-        _error(f"Checksum mismatch for {filename}: expected {sha256}, got {digest}")
+        _error(i18n.t("deps.checksum_mismatch", name=filename, expected=sha256, actual=digest))
         sys.exit(1)
     return js_path
 
@@ -455,8 +456,7 @@ def ensure_temurin_jre():
     key = _temurin_platform_key()
     asset = TEMURIN_JRE_ASSETS.get(key)
     if asset is None:
-        _error(f"No Eclipse Temurin JRE build available for this platform ({key[0]}/{key[1]}). "
-              "Install Java 11+ manually and ensure it is on PATH, or set plugins.plantuml: false.")
+        _error(i18n.t("deps.no_build_java", os=key[0], arch=key[1]))
         sys.exit(1)
     filename, sha256, archive_type, java_rel_parts = asset
     release, base_url, top_dir = temurin_jre_release(key)
@@ -468,19 +468,18 @@ def ensure_temurin_jre():
 
     os.makedirs(cache_root, exist_ok=True)
     archive_path = os.path.join(cache_root, filename)
-    _log_info(f"No local Java 11+ found; downloading Eclipse Temurin JRE {release} "
-              f"(one-time; cached under {cache_root})...")
+    _log_info(i18n.t("deps.not_found_downloading", tool="Java 11+", package="Eclipse Temurin JRE", release=release, dir=cache_root))
     try:
         _download(base_url + filename, archive_path)
     except OSError as e:
-        _error(f"Failed to download Eclipse Temurin JRE: {e}")
+        _error(i18n.t("deps.download_failed", what="Eclipse Temurin JRE", error=e))
         sys.exit(1)
 
     with open(archive_path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     if digest != sha256:
         os.remove(archive_path)
-        _error(f"Checksum mismatch for {filename}: expected {sha256}, got {digest}")
+        _error(i18n.t("deps.checksum_mismatch", name=filename, expected=sha256, actual=digest))
         sys.exit(1)
 
     if archive_type == "zip":
@@ -492,7 +491,7 @@ def ensure_temurin_jre():
     os.remove(archive_path)
 
     if not os.path.exists(java_bin_path):
-        _error(f"Eclipse Temurin JRE extraction did not produce the expected binary: {java_bin_path}")
+        _error(i18n.t("deps.extract_no_binary", what="Eclipse Temurin JRE", path=java_bin_path))
         sys.exit(1)
     if key[0] != "win32":
         os.chmod(java_bin_path, 0o755)
@@ -518,18 +517,18 @@ def ensure_plantuml_jar():
     if os.path.exists(jar_path):
         return jar_path
 
-    _log_info(f"Downloading plantuml.jar (one-time; cached under {cache_dir})...")
+    _log_info(i18n.t("deps.downloading", what="plantuml.jar", dir=cache_dir))
     try:
         _download(PLANTUML_JAR_URL, jar_path)
     except OSError as e:
-        _error(f"Failed to download plantuml.jar: {e}")
+        _error(i18n.t("deps.download_failed", what="plantuml.jar", error=e))
         sys.exit(1)
 
     with open(jar_path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     if digest != PLANTUML_JAR_SHA256:
         os.remove(jar_path)
-        _error(f"Checksum mismatch for plantuml.jar: expected {PLANTUML_JAR_SHA256}, got {digest}")
+        _error(i18n.t("deps.checksum_mismatch", name="plantuml.jar", expected=PLANTUML_JAR_SHA256, actual=digest))
         sys.exit(1)
 
     return jar_path
@@ -563,31 +562,31 @@ def ensure_structurizr_cli():
 
     os.makedirs(cache_root, exist_ok=True)
     zip_path = os.path.join(cache_root, "_download.zip")
-    _log_info(f"Downloading structurizr-cli {STRUCTURIZR_CLI_RELEASE} (one-time, approx. 99MB; cached under {cache_root})...")
+    _log_info(i18n.t("deps.downloading_structurizr", release=STRUCTURIZR_CLI_RELEASE, dir=cache_root))
     try:
         _download(STRUCTURIZR_CLI_URL, zip_path)
     except OSError as e:
-        _error(f"Failed to download structurizr-cli: {e}")
+        _error(i18n.t("deps.download_failed", what="structurizr-cli", error=e))
         sys.exit(1)
 
     with open(zip_path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     if digest != STRUCTURIZR_CLI_SHA256:
         os.remove(zip_path)
-        _error(f"Checksum mismatch for structurizr-cli.zip: expected {STRUCTURIZR_CLI_SHA256}, got {digest}")
+        _error(i18n.t("deps.checksum_mismatch", name="structurizr-cli.zip", expected=STRUCTURIZR_CLI_SHA256, actual=digest))
         sys.exit(1)
 
     try:
         with zipfile.ZipFile(zip_path) as zf:
             zf.extractall(cache_root)
     except zipfile.BadZipFile as e:
-        _error(f"Failed to extract structurizr-cli (bad zip): {e}")
+        _error(i18n.t("deps.extract_bad_zip", what="structurizr-cli", error=e))
         sys.exit(1)
     finally:
         os.remove(zip_path)
 
     if not os.path.isdir(lib_dir):
-        _error(f"structurizr-cli extraction did not produce the expected directory: {lib_dir}")
+        _error(i18n.t("deps.extract_no_dir", what="structurizr-cli", path=lib_dir))
         sys.exit(1)
     return lib_dir
 
@@ -629,8 +628,7 @@ def ensure_d2_binary():
     key = _temurin_platform_key()
     asset = D2_ASSETS.get(key)
     if asset is None:
-        _error(f"No D2 CLI build available for this platform ({key[0]}/{key[1]}). "
-              "Install D2 manually (https://d2lang.com) and ensure it is on PATH, or set plugins.d2: false.")
+        _error(i18n.t("deps.no_build_d2", os=key[0], arch=key[1]))
         sys.exit(1)
     filename, sha256 = asset
 
@@ -641,18 +639,18 @@ def ensure_d2_binary():
 
     os.makedirs(cache_root, exist_ok=True)
     archive_path = os.path.join(cache_root, filename)
-    _log_info(f"No local D2 found; downloading D2 CLI {D2_RELEASE} (one-time; cached under {cache_root})...")
+    _log_info(i18n.t("deps.not_found_downloading", tool="D2", package="D2 CLI", release=D2_RELEASE, dir=cache_root))
     try:
         _download(D2_BASE_URL + filename, archive_path)
     except OSError as e:
-        _error(f"Failed to download D2 CLI: {e}")
+        _error(i18n.t("deps.download_failed", what="D2 CLI", error=e))
         sys.exit(1)
 
     with open(archive_path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     if digest != sha256:
         os.remove(archive_path)
-        _error(f"Checksum mismatch for {filename}: expected {sha256}, got {digest}")
+        _error(i18n.t("deps.checksum_mismatch", name=filename, expected=sha256, actual=digest))
         sys.exit(1)
 
     with tarfile.open(archive_path, "r:gz") as tf:
@@ -660,7 +658,7 @@ def ensure_d2_binary():
     os.remove(archive_path)
 
     if not os.path.exists(d2_bin_path):
-        _error(f"D2 CLI extraction did not produce the expected binary: {d2_bin_path}")
+        _error(i18n.t("deps.extract_no_binary", what="D2 CLI", path=d2_bin_path))
         sys.exit(1)
     if key[0] != "win32":
         os.chmod(d2_bin_path, 0o755)
@@ -710,7 +708,7 @@ def _extract_sysml(archive_path, dest):
             members = [m for m in archive.getmembers() if m.isfile() and os.path.basename(m.name).startswith("sysml")]
             data = archive.extractfile(members[0]).read() if len(members) == 1 else None
     if data is None:
-        _error(f"The sysml archive does not contain exactly one sysml executable: {archive_path}")
+        _error(i18n.t("deps.sysml_archive_bad", path=archive_path))
         sys.exit(1)
     with open(dest + ".part", "wb") as f:
         f.write(data)
@@ -723,8 +721,7 @@ def ensure_sysml_binary():
     key = _temurin_platform_key()
     asset = SYSML_ASSETS.get(key)
     if asset is None:
-        _error(f"No sysml build available for this platform ({key[0]}/{key[1]}). "
-               "Install OpenSysML manually and ensure sysml is on PATH, or set plugins.sysml: false.")
+        _error(i18n.t("deps.no_build_sysml", os=key[0], arch=key[1]))
         sys.exit(1)
     filename, sha256 = asset
     folder = os.path.join(_user_cache_dir(), "sysml", SYSML_RELEASE)
@@ -733,17 +730,17 @@ def ensure_sysml_binary():
         return bin_path
     os.makedirs(folder, exist_ok=True)
     archive_path = os.path.join(folder, filename)
-    _log_info(f"No local sysml found; downloading OpenSysML {SYSML_RELEASE} (one-time; cached under {folder})...")
+    _log_info(i18n.t("deps.not_found_downloading", tool="sysml", package="OpenSysML", release=SYSML_RELEASE, dir=folder))
     try:
         _download(SYSML_BASE_URL + filename, archive_path)
     except OSError as e:
-        _error(f"Failed to download sysml: {e}")
+        _error(i18n.t("deps.download_failed", what="sysml", error=e))
         sys.exit(1)
     with open(archive_path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     if digest != sha256:
         os.remove(archive_path)
-        _error(f"Checksum mismatch for {filename}: expected {sha256}, got {digest}")
+        _error(i18n.t("deps.checksum_mismatch", name=filename, expected=sha256, actual=digest))
         sys.exit(1)
     _extract_sysml(archive_path, bin_path)
     os.remove(archive_path)

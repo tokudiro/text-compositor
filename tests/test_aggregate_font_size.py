@@ -46,4 +46,4 @@ def test_invalid_font_size_stops_when_chapters_are_expanded(value, capsys):
     root = ChapterDefaults(False, "a4", None, None, True, None, None, {}, 0)
     with pytest.raises(SystemExit):
         _expand_chapters([{"aggregate": "tc", "font_size": value}], root, "/proj", "/proj")
-    assert "font_size must look like" in capsys.readouterr().out
+    assert "font_sizeは、" in capsys.readouterr().out
