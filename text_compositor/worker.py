@@ -24,7 +24,7 @@ JSONオブジェクトが返る。文字コードは、UTF-8。ワーカーは�
                `cache_dir`は、文字列。図のSVGのキャッシュのフォルダ。`output`とともに指定すると、原稿のフォルダに、
                何も書かない。#258）。
                `lint`は、`build`と同じ。
-  - `list_chapters`: 設定ファイルの`chapters`を、ファイルの一覧にする（Viewerのサイドバー用、#373）。params: `path`
+  - `list_chapters`: 設定ファイルの`chapters`を、ファイルの一覧にする（Viewerのサイドバー用、#373）。params: `path`、`lang`（警告・エラーの言語）
                （必須。設定ファイル）。中身は読まない。設定の誤りでも、ワーカーは終了しない。
   - `open`   : 文書を開き、以後、原稿と参照ファイルの変更を監視する（#284）。params: `doc`（必須。文書の識別子）と、
                `render_html`と同じ。応答も、`render_html`と同じ。同じ`doc`の`open`が変換中に重なったら、最後の1件だけを
@@ -91,6 +91,7 @@ from typing import Any, Dict, List, Optional, TextIO
 
 from text_compositor import __version__
 from text_compositor import host_renderers as _host_renderers
+from text_compositor import i18n
 from text_compositor.api import Session
 from text_compositor.chapter_list import ChapterListError, list_chapters
 from text_compositor.lints import check_lint_overrides
@@ -210,8 +211,11 @@ def handle_request(session: Session, request: Any) -> Optional[Dict[str, Any]]:
         path = params.get("path")
         if not isinstance(path, str) or not path:
             return _protocol_error(request_id, "bad_request", "'params.path' (a string) is required.")
+        if params.get("lang") is not None and not isinstance(params["lang"], str):
+            return _protocol_error(request_id, "bad_request", "'params.lang' must be a string.")
         try:
-            return {"id": request_id, "ok": True, "result": list_chapters(path)}
+            with i18n.use(params.get("lang")):
+                return {"id": request_id, "ok": True, "result": list_chapters(path)}
         except ChapterListError as e:
             return _protocol_error(request_id, "bad_config", str(e))
     if method == "export_github":

@@ -17,7 +17,7 @@ import os
 import struct
 from typing import Dict, FrozenSet, Iterable, List, Sequence, Tuple
 
-from text_compositor import diagnostics
+from text_compositor import diagnostics, i18n
 
 FONT_EXTENSIONS = (".ttf", ".otf", ".ttc", ".otc")
 
@@ -95,10 +95,10 @@ def resolve_extra_font_dirs(config: dict, project_dir: str) -> List[str]:
             continue
         path = os.path.normpath(os.path.join(project_dir, entry))
         if not os.path.isdir(path):
-            diagnostics.warning(f"fonts.dir: the folder is not found: {path}")
+            diagnostics.warning(i18n.t("fonts.dir_not_found", path=path))
             continue
         if not _font_files(path):
-            diagnostics.warning(f"fonts.dir: no font file ({', '.join(FONT_EXTENSIONS)}) in {path}")
+            diagnostics.warning(i18n.t("fonts.no_font_file", extensions=', '.join(FONT_EXTENSIONS), path=path))
         result.append(path)
     return result
 
@@ -205,6 +205,8 @@ def find_missing_glyphs(text: str, covered: FrozenSet[int]) -> List[Tuple[int, s
 
 
 MAX_EXAMPLES = 5
+# 警告に出す、文字の種類の名前（`_CATEGORIES`の名前 → 文のID）
+_CATEGORY_MESSAGES = {"Hangul": "fonts.category.hangul", "CJK ideograph": "fonts.category.cjk", "emoji": "fonts.category.emoji"}
 
 
 def warn_missing_glyphs(text: str, path: str, font_dir=None) -> None:
@@ -218,9 +220,8 @@ def warn_missing_glyphs(text: str, path: str, font_dir=None) -> None:
         groups.setdefault(category, []).append((line_no, ch))
     for category, items in groups.items():
         examples = ", ".join(f"'{ch}' (U+{ord(ch):04X})" for _, ch in items[:MAX_EXAMPLES])
-        more = f" and {len(items) - MAX_EXAMPLES} more" if len(items) > MAX_EXAMPLES else ""
+        more = i18n.t("fonts.more", count=len(items) - MAX_EXAMPLES) if len(items) > MAX_EXAMPLES else ""
         first_line = min(line for line, _ in items)
         diagnostics.warning(
-            f"{len(items)} {category} character(s) are not in any font, so the PDF shows an empty box: {examples}{more}. "
-            "Put a font that has them in the folder set by fonts.dir in config.yaml.",
+            i18n.t("fonts.missing_glyphs", count=len(items), category=i18n.t(_CATEGORY_MESSAGES[category]), examples=examples, more=more),
             file=path, line=first_line)

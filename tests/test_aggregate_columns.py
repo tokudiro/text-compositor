@@ -95,4 +95,4 @@ def test_columns_on_a_file_chapter_is_an_error(capsys):
     root = ChapterDefaults(False, "a4", None, None, True, None, None, {}, 0)
     with pytest.raises(SystemExit):
         _expand_chapters([{"file": "a.md", "columns": [{"key": "id"}]}], root, "/proj", "/proj")
-    assert "only be used with 'aggregate'" in capsys.readouterr().out
+    assert "'aggregate'の章だけで使えます" in capsys.readouterr().out

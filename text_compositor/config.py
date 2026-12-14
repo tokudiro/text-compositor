@@ -4,6 +4,7 @@ import os
 import re
 import sys
 import json
+from text_compositor import i18n
 from text_compositor.lints import LINTS
 from text_compositor.log import _error, _warn
 
@@ -120,12 +121,12 @@ def load_config_file(config_path):
     """指定された1ファイル(yaml/json)から設定を読み込む。存在しなければFail-fast。"""
     config = default_config()
     if not os.path.exists(config_path):
-        _error(f"Config file not found: {config_path}")
+        _error(i18n.t("config.not_found", path=config_path))
         sys.exit(1)
     with open(config_path, "r", encoding="utf-8") as f:
         if config_path.endswith(('.yaml', '.yml')):
             if yaml is None:
-                _error("PyYAML is not installed; cannot read a .yaml config file.")
+                _error(i18n.t("config.no_yaml"))
                 sys.exit(1)
             loaded = yaml.safe_load(f) or {}
         else:
@@ -147,35 +148,32 @@ def _resolve_variables(config):
     if raw is None:
         return None
     if not isinstance(raw, dict):
-        _error("'variables' must be a mapping of KEY: value.")
+        _error(i18n.t("config.variables_mapping"))
         sys.exit(1)
     variables = {}
     for key, spec in raw.items():
         if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', str(key)):
-            _error(f"variables.{key}: the key must consist of letters, digits and '_' "
-                  f"(and not start with a digit).")
+            _error(i18n.t("config.variable_name", name=key))
             sys.exit(1)
         if isinstance(spec, dict):
             unknown = set(spec) - {"env", "default"}
             if "env" not in spec or unknown:
-                _error(f"variables.{key}: a mapping value must have 'env' (and optionally 'default'); "
-                      f"got keys {sorted(map(str, spec))}.")
+                _error(i18n.t("config.variable_keys", name=key, keys=sorted(map(str, spec))))
                 sys.exit(1)
             value = os.environ.get(str(spec["env"]))
             if value is None:
                 if "default" not in spec:
-                    _error(f"variables.{key}: environment variable {spec['env']} is not set "
-                          f"and no 'default' is given.")
+                    _error(i18n.t("config.variable_env_unset", name=key, env=spec['env']))
                     sys.exit(1)
                 value = spec["default"]
         elif isinstance(spec, (list, tuple)):
-            _error(f"variables.{key}: a list is not supported; use a scalar or {{env: NAME}}.")
+            _error(i18n.t("config.variable_list", name=key))
             sys.exit(1)
         else:
             value = spec
         value = "" if value is None else str(value)
         if "\n" in value or "\r" in value:
-            _error(f"variables.{key}: the value must be a single line.")
+            _error(i18n.t("config.variable_multiline", name=key))
             sys.exit(1)
         variables[str(key)] = value
     return variables
@@ -189,7 +187,7 @@ def _resolve_project_image_path(path, base_dir, typst_root, label):
         return None
     abs_path = os.path.normpath(os.path.join(base_dir, path))
     if not os.path.exists(abs_path):
-        _error(f"{label} image not found: {abs_path}")
+        _error(i18n.t("config.image_not_found", label=label, path=abs_path))
         sys.exit(1)
     return "/" + os.path.relpath(abs_path, typst_root).replace(os.sep, '/')
 
@@ -221,7 +219,7 @@ def _load_project_config(config_path):
     else:
         config_path = find_config_in_cwd()
         if not config_path:
-            _error("--config not specified, and no text-compositor.config.yaml/.json found in the current directory.")
+            _error(i18n.t("config.no_config"))
             sys.exit(1)
     project_dir = os.path.dirname(config_path)
     config = load_config_file(config_path)
@@ -229,7 +227,7 @@ def _load_project_config(config_path):
     chapters = config.get("chapters", [])
     # 【修正】章が空の場合は正常終了せずFail-fastでエラー終了させる
     if not chapters:
-        _error("No chapters configured in config.yaml. Aborting.")
+        _error(i18n.t("config.no_chapters"))
         sys.exit(1)
     return project_dir, config, chapters
 
@@ -260,7 +258,7 @@ def _resolve_line_mapping(config):
     なる場合）でも例外を出さないよう、`or {}`でNoneをdictに読み替える。"""
     line_mapping = (config.get("document", {}).get("diagnostics") or {}).get("line_mapping", "block")
     if line_mapping not in ("off", "block"):
-        _warn(f"document.diagnostics.line_mapping: {line_mapping!r} is not supported yet; falling back to 'block'.")
+        _warn(i18n.t("config.line_mapping", value=line_mapping))
         line_mapping = "block"
     return line_mapping
 

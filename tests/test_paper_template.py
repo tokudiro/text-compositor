@@ -31,7 +31,7 @@ class TestResolveAbstract:
         with pytest.raises(SystemExit) as e:
             _resolve_abstract({"abstract": value})
         assert e.value.code == 1
-        assert "document.abstract must be a string" in capsys.readouterr().out
+        assert "document.abstractは、文字列にしてください" in capsys.readouterr().out
 
 
 class TestAbstractTypstArg:

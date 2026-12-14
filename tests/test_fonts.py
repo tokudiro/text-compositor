@@ -121,14 +121,14 @@ class TestResolveExtraFontDirs:
         with diagnostics.collect() as sink:
             result = fonts.resolve_extra_font_dirs({"fonts": {"dir": "nope"}}, str(tmp_path))
         assert result == []
-        assert any("not found" in d.message for d in sink.of("warning"))
+        assert any("見つかりません" in d.message for d in sink.of("warning"))
 
     def test_a_folder_without_fonts_warns_but_is_kept(self, tmp_path):
         (tmp_path / "empty").mkdir()
         with diagnostics.collect() as sink:
             result = fonts.resolve_extra_font_dirs({"fonts": {"dir": "empty"}}, str(tmp_path))
         assert result == [str(tmp_path / "empty")]
-        assert any("no font file" in d.message for d in sink.of("warning"))
+        assert any("フォントのファイル" in d.message for d in sink.of("warning"))
 
 
 class TestConfigValidation:
@@ -192,11 +192,11 @@ class TestWarnMissingGlyphs:
             fonts.warn_missing_glyphs(text, "doc.md", str(font_dir))
         warnings = sink.of("warning")
         assert len(warnings) == 2
-        hangul = next(d for d in warnings if "Hangul" in d.message)
+        hangul = next(d for d in warnings if "ハングル" in d.message)
         assert hangul.file == "doc.md" and hangul.line == 2
-        assert "8 Hangul" in hangul.message and "U+D55C" in hangul.message and "and 3 more" in hangul.message
+        assert "ハングルの8文字" in hangul.message and "U+D55C" in hangul.message and "ほか3文字" in hangul.message
         assert "fonts.dir" in hangul.message
-        emoji = next(d for d in warnings if "emoji" in d.message)
+        emoji = next(d for d in warnings if "絵文字" in d.message)
         assert emoji.line == 4
 
     def test_no_warning_when_every_character_is_covered(self, tmp_path):

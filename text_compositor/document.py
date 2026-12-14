@@ -4,6 +4,7 @@ import re
 import sys
 import shutil
 from datetime import datetime
+from text_compositor import i18n
 from text_compositor.config import _resolve_project_image_path, resolve_template_path
 from text_compositor.log import _error
 from text_compositor.math_render import MITEX_VERSION
@@ -74,7 +75,7 @@ def _prepare_template(config, tool_dir, project_dir, work_dir, typst_root):
     ため、テンプレートは元の置き場所に関わらずwork_dir（--rootの内側）へコピーしてから参照する。"""
     template_abs_path = resolve_template_path(config["template"]["path"], tool_dir, project_dir)
     if not os.path.exists(template_abs_path):
-        _error(f"Template not found: {template_abs_path}")
+        _error(i18n.t("document.template_not_found", path=template_abs_path))
         sys.exit(1)
     template_copy_path = os.path.join(work_dir, "_template" + os.path.splitext(template_abs_path)[1])
     shutil.copyfile(template_abs_path, template_copy_path)
@@ -99,23 +100,20 @@ def _resolve_revision_history(doc_config):
     if raw is None:
         return None
     if not isinstance(raw, list):
-        _error("document.revision_history must be a list of mappings "
-              "(version / date / description / author).")
+        _error(i18n.t("document.revision_list"))
         sys.exit(1)
     entries = []
     for i, item in enumerate(raw, start=1):
         if not isinstance(item, dict):
-            _error(f"document.revision_history[{i}] must be a mapping "
-                  f"(version / date / description / author), got {item!r}.")
+            _error(i18n.t("document.revision_item", index=i, item=item))
             sys.exit(1)
         unknown = [k for k in item if k not in REVISION_HISTORY_KEYS]
         if unknown:
-            _error(f"document.revision_history[{i}]: unknown key(s) {unknown} "
-                  f"(allowed: {', '.join(REVISION_HISTORY_KEYS)}).")
+            _error(i18n.t("document.revision_unknown", index=i, unknown=unknown, allowed=', '.join(REVISION_HISTORY_KEYS)))
             sys.exit(1)
         entry = {k: ("" if item.get(k) is None else str(item[k])) for k in REVISION_HISTORY_KEYS}
         if not any(v.strip() for v in entry.values()):
-            _error(f"document.revision_history[{i}] is empty.")
+            _error(i18n.t("document.revision_empty", index=i))
             sys.exit(1)
         entries.append(entry)
     return entries or None
@@ -127,7 +125,7 @@ def _resolve_abstract(doc_config):
     if raw is None:
         return None
     if not isinstance(raw, str):
-        _error(f"document.abstract must be a string (got {type(raw).__name__}).")
+        _error(i18n.t("document.abstract", type=type(raw).__name__))
         sys.exit(1)
     return raw.strip() or None
 
@@ -147,7 +145,7 @@ def _toc_depth_typst_arg(doc_config):
     if raw is None:
         return ''
     if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
-        _error(f"document.toc_depth must be a positive integer, such as 2 (got {raw!r}).")
+        _error(i18n.t("document.toc_depth", value=raw))
         sys.exit(1)
     return f'  toc_depth: {raw},\n'
 
@@ -173,15 +171,15 @@ def _binding_typst_args(doc_config):
     side = doc_config.get("binding_side")
     if margin is None:
         if side is not None:
-            _error("document.binding_side needs document.binding_margin (for example \"1cm\").")
+            _error(i18n.t("document.binding_side_alone"))
             sys.exit(1)
         return ''
     if not isinstance(margin, str) or not _BINDING_LENGTH.match(margin.strip()):
-        _error(f"Invalid document.binding_margin: {margin!r} (expected a length with a unit, such as \"1cm\" or \"8mm\").")
+        _error(i18n.t("document.binding_margin", value=margin))
         sys.exit(1)
     side = "left" if side is None else str(side).lower()
     if side not in ("left", "right"):
-        _error(f"Invalid document.binding_side: {side!r} (expected left / right).")
+        _error(i18n.t("document.binding_side", value=side))
         sys.exit(1)
     return f'  binding_margin: {margin.strip()},\n  binding_side: {side},\n'
 
@@ -193,7 +191,7 @@ def _table_font_size_rule(value):
     if value is None:
         return ''
     if not isinstance(value, str) or not _TABLE_FONT_SIZE_RE.fullmatch(value):
-        _error(f"document.table_font_size must look like '9pt' or '8.5pt' (got {value!r}).")
+        _error(i18n.t("document.table_font_size", value=value))
         sys.exit(1)
     return f'#show table: set text(size: {value})\n'
 
@@ -228,7 +226,7 @@ def _build_document_preamble(config, template_root_rel_path, graphviz_enabled, p
         cover_mode = 'template' if cover_mode else 'none'
     cover_mode = str(cover_mode).lower()
     if cover_mode not in ('template', 'replace', 'markdown', 'none'):
-        _error(f"Invalid document.cover: {cover_mode!r} (expected template / replace / markdown / none)")
+        _error(i18n.t("document.cover", value=cover_mode))
         sys.exit(1)
     # template/replaceのときだけ引数を渡さず、cover引数を持たない既存テンプレートとの互換を保つ
     cover_arg = '' if cover_mode in ('template', 'replace') else '  cover: false,\n'

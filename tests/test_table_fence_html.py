@@ -55,4 +55,4 @@ class TestHtmlErrors:
 
     def test_unknown_option_warns(self, tmp_path):
         result, html = convert(tmp_path, "```table {header-rows=1}\na\n```\n")
-        assert any("unknown option" in d.message for d in result.diagnostics)
+        assert any("使えない指定です" in d.message for d in result.diagnostics)
