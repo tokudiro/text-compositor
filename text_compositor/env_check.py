@@ -65,20 +65,11 @@ def _check_isolated_env():
     base_prefix = sys.base_prefix
     if _is_store_python_base(base_prefix):
         return CheckResult("isolated environment", "NG",
-                            f"the underlying Python ({base_prefix}) is the Microsoft Store "
-                            "distribution. This tool cannot be used with it -- a venv/pipx "
-                            "environment created from it does NOT avoid the problem, since its "
-                            "`python.exe` still refers back to this same Store installation at "
-                            "runtime (verified; see issue #138). Install Python from "
-                            "https://www.python.org/downloads/ (or e.g. `winget install "
-                            "Python.Python.3.12`), then recreate your venv/pipx environment "
-                            "using that Python instead.")
+                            i18n.t("env.store_python", base_prefix=base_prefix))
     if sys.prefix != sys.base_prefix:
-        return CheckResult("isolated environment", "OK", "running inside a venv/pipx-managed environment")
+        return CheckResult("isolated environment", "OK", i18n.t("env.isolated"))
     return CheckResult("isolated environment", "WARN",
-                        "not running inside an isolated environment (venv/pipx). Recommended: "
-                        "`pipx install text-compositor` (end users) or a venv + "
-                        "`pip install -e .` (developers)")
+                        i18n.t("env.not_isolated"))
 
 def _check_pyyaml(config_path):
     """PyYAML（`import yaml`、ファイル冒頭でオプショナルインポート）の導入状況を確認する。
@@ -86,71 +77,67 @@ def _check_pyyaml(config_path):
     探索対象がYAMLのため、YAML想定として扱う。"""
     uses_yaml = config_path is None or config_path.lower().endswith((".yaml", ".yml"))
     if yaml is not None:
-        return CheckResult("PyYAML", "OK", "installed")
+        return CheckResult("PyYAML", "OK", i18n.t("env.installed"))
     if uses_yaml:
-        return CheckResult("PyYAML", "NG", "not installed but a YAML config is used. Run: pip install PyYAML==6.0.2")
-    return CheckResult("PyYAML", "OK", "not installed, but not needed for a JSON config")
+        return CheckResult("PyYAML", "NG", i18n.t("env.pyyaml_needed"))
+    return CheckResult("PyYAML", "OK", i18n.t("env.pyyaml_not_needed"))
 
 def _check_typst_env(repo_root):
     installed_version, pinned_version = _typst_version_info(repo_root)
     if pinned_version is None:
-        return CheckResult("typst", "OK", f"{installed_version} installed (no pinned version in requirements.txt to compare)")
+        return CheckResult("typst", "OK", i18n.t("env.typst_no_pin", version=installed_version))
     if installed_version == pinned_version:
-        return CheckResult("typst", "OK", f"{installed_version} (matches requirements.txt)")
-    return CheckResult("typst", "WARN", f"{installed_version} installed but requirements.txt pins {pinned_version}")
+        return CheckResult("typst", "OK", i18n.t("env.typst_matches", version=installed_version))
+    return CheckResult("typst", "WARN", i18n.t("env.typst_mismatch", version=installed_version, pinned=pinned_version))
 
 def _check_font_cache():
     font_dir = os.path.join(_user_cache_dir(), "fonts", "NotoSansJP")
     missing = [name for name in font_file_names() if not os.path.exists(os.path.join(font_dir, name))]
     if not missing:
-        return CheckResult("Noto Sans JP font", "OK", f"cached under {font_dir}")
-    return CheckResult("Noto Sans JP font", "WARN", "not cached yet; will be downloaded (one-time) on first build")
+        return CheckResult("Noto Sans JP font", "OK", i18n.t("env.cached_under", path=font_dir))
+    return CheckResult("Noto Sans JP font", "WARN", i18n.t("env.font_not_cached"))
 
 def _check_mermaid(mermaid_enabled, mermaid_auto_download):
     if not mermaid_enabled:
-        return CheckResult("mermaid", "OK", "disabled (plugins.mermaid: false)")
+        return CheckResult("mermaid", "OK", i18n.t("env.disabled", setting='plugins.mermaid'))
     try:
         import playwright.sync_api  # noqa: F401
     except ImportError:
-        return CheckResult("mermaid", "NG", 'the \'playwright\' package is not installed. Run: pip install "text-compositor[mermaid]" (from a clone: pip install -e ".[mermaid]")')
+        return CheckResult("mermaid", "NG", i18n.t("env.playwright_missing"))
     browser_path = find_system_browser()
     if browser_path:
-        return CheckResult("mermaid", "OK", f"system browser found: {browser_path}")
+        return CheckResult("mermaid", "OK", i18n.t("env.browser_found", path=browser_path))
     if mermaid_auto_download:
         return CheckResult("mermaid", "WARN",
-                            "no system Chrome/Edge found; Playwright will download its own Chromium "
-                            "(one-time; approx. 700MB) on first mermaid render")
+                            i18n.t("env.chromium_download"))
     return CheckResult("mermaid", "NG",
-                        "no system Chrome/Edge found and plugins.mermaid_auto_download is false. "
-                        "Install Google Chrome or Microsoft Edge, or set plugins.mermaid_auto_download: true")
+                        i18n.t("env.browser_missing"))
 
 def _check_plantuml(plantuml_enabled, plantuml_auto_download):
     if not plantuml_enabled:
-        return CheckResult("plantuml", "OK", "disabled (plugins.plantuml: false)")
+        return CheckResult("plantuml", "OK", i18n.t("env.disabled", setting='plugins.plantuml'))
     java_path = find_system_java()
     if java_path:
-        return CheckResult("plantuml", "OK", f"system Java 11+ found: {java_path}")
+        return CheckResult("plantuml", "OK", i18n.t("env.java_found", path=java_path))
     key = _temurin_platform_key()
     asset = TEMURIN_JRE_ASSETS.get(key)
     if asset:
         _, _, _, java_rel_parts = asset
         java_bin_path = os.path.join(_jre_cache_root(), temurin_jre_release(key)[2], *java_rel_parts)
         if os.path.exists(java_bin_path):
-            return CheckResult("plantuml", "OK", f"no local Java 11+, but Eclipse Temurin JRE already cached under {_jre_cache_root()}")
+            return CheckResult("plantuml", "OK", i18n.t("env.jre_cached", path=_jre_cache_root()))
     if plantuml_auto_download:
         return CheckResult("plantuml", "WARN",
-                            "no local Java 11+ found; Eclipse Temurin JRE will be downloaded "
-                            "(one-time; approx. 50MB) on first plantuml render")
+                            i18n.t("env.jre_download", label='plantuml'))
     return CheckResult("plantuml", "NG",
-                        "no local Java 11+ found and plugins.plantuml_auto_download is false. "
-                        "Install Java 11+, or set plugins.plantuml_auto_download: true")
+                        i18n.t("env.java_missing", setting='plugins.plantuml_auto_download'))
 
 def _check_structurizr(structurizr_enabled, structurizr_auto_download):
     """plugins.structurizr_auto_downloadは、Java（PlantUMLと共用）・structurizr-cli本体の、
     どちらの自動取得も併せて制御する（structurizrを使うプロジェクトが常にPlantUMLも有効とは
     限らないため、plugins.plantuml_auto_downloadとは独立させる）。"""
     if not structurizr_enabled:
-        return CheckResult("structurizr", "OK", "disabled (plugins.structurizr: false)")
+        return CheckResult("structurizr", "OK", i18n.t("env.disabled", setting='plugins.structurizr'))
     java_path = find_system_java()
     if not java_path:
         key = _temurin_platform_key()
@@ -159,76 +146,68 @@ def _check_structurizr(structurizr_enabled, structurizr_auto_download):
         if not cached:
             if structurizr_auto_download:
                 return CheckResult("structurizr", "WARN",
-                                    "no local Java 11+ found; Eclipse Temurin JRE will be downloaded "
-                                    "(one-time; approx. 50MB) on first structurizr render")
+                                    i18n.t("env.jre_download", label='structurizr'))
             return CheckResult("structurizr", "NG",
-                                "no local Java 11+ found and plugins.structurizr_auto_download is false. "
-                                "Install Java 11+, or set plugins.structurizr_auto_download: true")
+                                i18n.t("env.java_missing", setting='plugins.structurizr_auto_download'))
     lib_dir = _structurizr_cli_lib_dir(_structurizr_cli_cache_root())
     if os.path.isdir(lib_dir):
-        return CheckResult("structurizr", "OK", f"structurizr-cli already cached under {lib_dir}")
+        return CheckResult("structurizr", "OK", i18n.t("env.structurizr_cached", path=lib_dir))
     if structurizr_auto_download:
         return CheckResult("structurizr", "WARN",
-                            "structurizr-cli will be downloaded (one-time; approx. 99MB) on first structurizr render")
+                            i18n.t("env.structurizr_download"))
     return CheckResult("structurizr", "NG",
-                        "structurizr-cli is not cached and plugins.structurizr_auto_download is false. "
-                        "Set plugins.structurizr_auto_download: true, or plugins.structurizr: false")
+                        i18n.t("env.structurizr_missing"))
 
 def _check_d2(d2_enabled, d2_auto_download):
     if not d2_enabled:
-        return CheckResult("d2", "OK", "disabled (plugins.d2: false)")
+        return CheckResult("d2", "OK", i18n.t("env.disabled", setting='plugins.d2'))
     d2_path = find_system_d2()
     if d2_path:
-        return CheckResult("d2", "OK", f"system D2 found: {d2_path}")
+        return CheckResult("d2", "OK", i18n.t("env.d2_found", path=d2_path))
     key = _temurin_platform_key()
     asset = D2_ASSETS.get(key)
     if asset:
         d2_bin_path = _d2_bin_path(_d2_cache_root(), key[0])
         if os.path.exists(d2_bin_path):
-            return CheckResult("d2", "OK", f"no local D2, but the D2 CLI is already cached under {_d2_cache_root()}")
+            return CheckResult("d2", "OK", i18n.t("env.d2_cached", path=_d2_cache_root()))
     if d2_auto_download:
         return CheckResult("d2", "WARN",
-                            "no local D2 found; the D2 CLI binary will be downloaded "
-                            "(one-time; approx. 13MB) on first d2 render")
+                            i18n.t("env.d2_download"))
     return CheckResult("d2", "NG",
-                        "no local D2 found and plugins.d2_auto_download is false. "
-                        "Install D2 (https://d2lang.com), or set plugins.d2_auto_download: true")
+                        i18n.t("env.d2_missing"))
 
 def _check_sysml(sysml_enabled, sysml_auto_download):
     if not sysml_enabled:
-        return CheckResult("sysml", "OK", "disabled (plugins.sysml: false)")
+        return CheckResult("sysml", "OK", i18n.t("env.disabled", setting='plugins.sysml'))
     if bundled_sysml_bin():
-        return CheckResult("sysml", "OK", f"bundled sysml: {bundled_sysml_bin()}")
+        return CheckResult("sysml", "OK", i18n.t("env.sysml_bundled", path=bundled_sysml_bin()))
     sysml_path = find_system_sysml()
     if sysml_path:
-        return CheckResult("sysml", "OK", f"system sysml found: {sysml_path}")
+        return CheckResult("sysml", "OK", i18n.t("env.sysml_found", path=sysml_path))
     key = _temurin_platform_key()
     if key not in SYSML_ASSETS:
-        return CheckResult("sysml", "NG", "no local sysml found, and there is no build to download for this platform")
+        return CheckResult("sysml", "NG", i18n.t("env.sysml_no_build"))
     exe = "sysml.exe" if key[0] == "win32" else "sysml"
     cached = os.path.join(_user_cache_dir(), "sysml", SYSML_RELEASE, exe)
     if os.path.exists(cached):
-        return CheckResult("sysml", "OK", f"sysml already cached: {cached}")
+        return CheckResult("sysml", "OK", i18n.t("env.sysml_cached", path=cached))
     if sysml_auto_download:
-        return CheckResult("sysml", "WARN", "no local sysml found; OpenSysML will be downloaded "
-                                            "(one-time; approx. 24MB) on first SysML render")
-    return CheckResult("sysml", "NG", "no local sysml found and plugins.sysml_auto_download is false. "
-                                      "Install OpenSysML, or set plugins.sysml_auto_download: true")
+        return CheckResult("sysml", "WARN", i18n.t("env.sysml_download"))
+    return CheckResult("sysml", "NG", i18n.t("env.sysml_missing"))
 
 def _check_diagram_trim(diagram_trim_enabled):
     """plugins.diagram_trim: trueは、resvg_py・Pillowという追加のpipパッケージを要る（#315）。
     どちらもopt-inの依存で、requirements.txtには含めていない（プラグインを使わないプロジェクトに
     要らないダウンロードを強いないため）。"""
     if not diagram_trim_enabled:
-        return CheckResult("diagram_trim", "OK", "disabled (plugins.diagram_trim: false)")
+        return CheckResult("diagram_trim", "OK", i18n.t("env.disabled", setting='plugins.diagram_trim'))
     try:
         import resvg_py  # noqa: F401
         import PIL  # noqa: F401
     except ImportError as e:
         return CheckResult("diagram_trim", "NG",
-                            f"plugins.diagram_trim: true requires 'resvg_py' and 'Pillow' ({e}). "
-                            "Install them with: pip install resvg_py Pillow")
-    return CheckResult("diagram_trim", "OK", "resvg_py and Pillow are installed")
+                            i18n.t("env.trim_missing", error=e))
+    return CheckResult("diagram_trim", "OK", i18n.t("env.trim_ok"))
 
 def run_env_check(repo_root, config_path):
     """`--check-env`本体。configを指定すればそのplugins設定を反映し、未指定なら全項目を
@@ -272,4 +251,4 @@ def _print_check_results(results):
     counts = {"OK": 0, "WARN": 0, "NG": 0}
     for r in results:
         counts[r.status] += 1
-    print(f"\nSummary: {counts['OK']} OK, {counts['WARN']} WARN, {counts['NG']} NG")
+    print("\n" + i18n.t("env.summary", ok=counts['OK'], warn=counts['WARN'], ng=counts['NG']))

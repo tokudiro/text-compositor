@@ -257,7 +257,7 @@ def test_translated_modules_write_no_message_outside_the_catalog(name):
 RAISE_TRANSLATED_MODULES = ("flowchart_notation.py", "flowchart_render.py", "sysml_render.py", "vega_render.py",
                             "wavedrom_render.py", "bytefield_render.py", "renderer_diagrams.py", "cetz_render.py",
                             "pikchr_render.py", "svg_trim.py", "plantuml_include.py", "structurizr_include.py",
-                            "typst_runtime.py")
+                            "typst_runtime.py", "worker.py")
 
 
 @pytest.mark.parametrize("name", RAISE_TRANSLATED_MODULES)
@@ -324,6 +324,32 @@ def test_a_bizmodel_error_follows_the_language():
     assert ja.value.code == en.value.code
     assert "宣言されていません" in ja.value.message and "2行目" in str(ja.value)
     assert en.value.message == "'Nobody' is not declared (use company/person)" and "(line 2" in str(en.value)
+
+
+def test_env_check_results_have_no_message_outside_the_catalog():
+    """`--check-env`の結果（CheckResult(名前, 状態, 文)）の文を、コードに直接書いていない。名前と状態は、そのまま。"""
+    import ast
+    import pathlib
+    import re
+    import text_compositor
+    path = pathlib.Path(text_compositor.__file__).parent / "env_check.py"
+    found = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "CheckResult" and len(node.args) > 2:
+            text = _literal_text(node.args[2])
+            if text is not None and re.search(r"[A-Za-z぀-ヿ一-鿿]", text):
+                found.append(f"env_check.py:{node.lineno}: {text!r}")
+    assert found == []
+
+
+def test_env_check_output_follows_the_language(capsys):
+    from text_compositor import env_check
+    env_check._print_check_results([env_check.CheckResult("d2", "WARN", i18n.t("env.disabled", setting="plugins.d2"))])
+    with i18n.use("en"):
+        env_check._print_check_results([env_check.CheckResult("d2", "WARN", i18n.t("env.disabled", setting="plugins.d2"))])
+    out = capsys.readouterr().out
+    assert "[WARN] d2: 使いません（plugins.d2: false）" in out and "まとめ: OK 0件、WARN 1件、NG 0件" in out
+    assert "[WARN] d2: disabled (plugins.d2: false)" in out and "Summary: 0 OK, 1 WARN, 0 NG" in out
 
 
 def test_a_chordpro_warning_follows_the_language():
