@@ -52,7 +52,7 @@ def _annotate_typst_error(error_text, src_map):
         resolved = _resolve_srcmap(src_map, typst_line)
         if resolved:
             md_file, md_line = resolved
-            hints.append(f"[Hint] temp_build.typ:{typst_line} corresponds to around {md_file}:{md_line}")
+            hints.append(i18n.t("compiler.hint_location", typst_line=typst_line, md_file=md_file, md_line=md_line))
     return error_text + "\n" + "\n".join(hints) if hints else error_text
 
 def _first_error_location(error_text, src_map):

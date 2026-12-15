@@ -70,4 +70,4 @@ class TestHeaderAndWarnings:
     def test_stray_text_warns_once(self):
         block = parse_layers_block('', f'前の文\n\n{SVG}\n\n後ろの文\n')
         assert len(block.parts) == 1
-        assert sum('outside' in w for w in block.warnings) == 1
+        assert sum('外にある文字' in w for w in block.warnings) == 1

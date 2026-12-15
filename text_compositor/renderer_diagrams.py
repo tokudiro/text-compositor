@@ -1091,10 +1091,7 @@ class DiagramMixin:
                 sys.exit(1)
             views = sorted(p for p in glob.glob(os.path.join(out_dir, "*.puml")) if not p.endswith("-key.puml"))
             if len(views) != 1:
-                detail = (f"the workspace defines {len(views)} views, but exactly 1 is required per "
-                          "```structurizr fence (one output image per fence). Split into separate "
-                          "fences, one per view; share the model between them with the DSL's own "
-                          "`!include` if needed.")
+                detail = i18n.t("structurizr.one_view_per_fence", count=len(views))
                 self._diagram_error("Structurizr", detail, line)
                 sys.exit(1)
             with open(views[0], "r", encoding="utf-8") as f:

@@ -1504,4 +1504,370 @@ MESSAGES = {
         "ja": "PDFを作るのと、Graphvizの図を描くのには、'typst'のパッケージが必要です（pip install typst==0.15.0）。",
         "en": "The 'typst' package is required to build PDFs and to draw Graphviz diagrams (pip install typst==0.15.0).",
     },
+
+    # -- 残りの文（ビジネスモデル図・ChordPro・layers・code_block・lint・HTMLの出力など）（#722）。設定のキーは、原文のまま ------
+    "bizmodel.unterminated_string": {
+        "ja": "引用符が閉じていません",
+        "en": "unterminated string",
+    },
+    "bizmodel.unexpected_char": {
+        "ja": "使えない文字 {ch!r} があります（識別子には、A-Z・a-z・0-9・_を使います。日本語は、引用符で囲んだラベルに書いてください）",
+        "en": "unexpected character {ch!r} (identifiers use A-Z, a-z, 0-9 and _; put Japanese text in a quoted label)",
+    },
+    "bizmodel.unexpected_rbrace": {
+        "ja": "'}}'がありますが、開いているbundle・timelineのブロックがありません",
+        "en": "unexpected '}}' (no open bundle/timeline block)",
+    },
+    "bizmodel.unexpected_at_start": {
+        "ja": "文の始めに、{token!r}は書けません",
+        "en": "unexpected {token!r} at the start of a statement",
+    },
+    "bizmodel.type_first": {
+        "ja": "'type'は、ほかのどの文よりも前に書いてください",
+        "en": "'type' must come before any other statement",
+    },
+    "bizmodel.type_needs_name": {
+        "ja": "'type'には、名前が必要です（type flow）",
+        "en": "'type' needs a name (type flow)",
+    },
+    "bizmodel.unsupported_type": {
+        "ja": "type {name!r}には、対応していません（対応しているのは: {supported}）",
+        "en": "unsupported type {name!r} (supported: {supported})",
+    },
+    "bizmodel.title_once": {
+        "ja": "'title'は、1回だけ書けます",
+        "en": "'title' can be written only once",
+    },
+    "bizmodel.title_needs_text": {
+        "ja": "'title'には、引用符で囲んだ文字が必要です（title \"...\"）",
+        "en": "'title' needs a quoted text (title \"...\")",
+    },
+    "bizmodel.currency_in_block": {
+        "ja": "'currency'は、ブロックの中には書けません",
+        "en": "'currency' cannot be declared inside a block",
+    },
+    "bizmodel.currency_once": {
+        "ja": "'currency'は、1回だけ書けます",
+        "en": "'currency' can be written only once",
+    },
+    "bizmodel.currency_needs_symbol": {
+        "ja": "'currency'には、引用符で囲んだ、空でない記号が必要です（currency \"$\"）",
+        "en": "'currency' needs a non-empty quoted symbol (currency \"$\")",
+    },
+    "bizmodel.highlight_in_block": {
+        "ja": "'highlight'は、ブロックの中には書けません",
+        "en": "'highlight' cannot be declared inside a block",
+    },
+    "bizmodel.highlight_needs_id": {
+        "ja": "'highlight'には、IDが必要です（highlight ID）",
+        "en": "'highlight' needs an id (highlight ID)",
+    },
+    "bizmodel.highlighted_twice": {
+        "ja": "{id!r}を、2回強調しています",
+        "en": "{id!r} is highlighted twice",
+    },
+    "bizmodel.declare_in_block": {
+        "ja": "'{word}'は、ブロックの中には書けません",
+        "en": "'{word}' cannot be declared inside a block",
+    },
+    "bizmodel.needs_id_and_label": {
+        "ja": "'{word}'には、IDと、引用符で囲んだラベルが必要です（{word} ID \"label\"）",
+        "en": "'{word}' needs an id and a quoted label ({word} ID \"label\")",
+    },
+    "bizmodel.reserved_word": {
+        "ja": "{id!r}は予約語のため、IDには使えません",
+        "en": "{id!r} is a reserved word and cannot be used as an id",
+    },
+    "bizmodel.declared_twice": {
+        "ja": "ID {id!r}を、2回宣言しています",
+        "en": "id {id!r} is declared twice",
+    },
+    "bizmodel.nested_blocks": {
+        "ja": "ブロックは、入れ子にできません",
+        "en": "blocks cannot be nested",
+    },
+    "bizmodel.needs_brace": {
+        "ja": "'{word}'の後には、'{{'が必要です（{word} {{ ... }}）",
+        "en": "'{word}' must be followed by '{{' ({word} {{ ... }})",
+    },
+    "bizmodel.unknown_statement": {
+        "ja": "{word!r}という文はありません",
+        "en": "unknown statement {word!r}",
+    },
+    "bizmodel.block_not_closed": {
+        "ja": "'{kind} {{'が閉じていません",
+        "en": "'{kind} {{' is not closed",
+    },
+    "bizmodel.not_declared": {
+        "ja": "{id!r}は、宣言されていません（companyかpersonで宣言してください）",
+        "en": "{id!r} is not declared (use company/person)",
+    },
+    "bizmodel.same_party": {
+        "ja": "売り手と買い手が同じです",
+        "en": "the seller and the buyer are the same",
+    },
+    "bizmodel.no_trade": {
+        "ja": "図に、取引がありません",
+        "en": "the diagram has no trade",
+    },
+    "bizmodel.unexpected_token": {
+        "ja": "{token!r}は、ここには書けません",
+        "en": "unexpected {token!r}",
+    },
+    "bizmodel.trade_form": {
+        "ja": "取引は、次のように書きます: SELLER -> BUYER : goods \"...\" / money \"...\"",
+        "en": "a trade is written as: SELLER -> BUYER : goods \"...\" / money \"...\"",
+    },
+    "bizmodel.trade_needs_both": {
+        "ja": "取引には、goodsとmoneyの両方が必要です（SELLER -> BUYER : goods \"...\" / money \"...\"）",
+        "en": "a trade needs both goods and money (SELLER -> BUYER : goods \"...\" / money \"...\")",
+    },
+    "bizmodel.expected_goods_money": {
+        "ja": "'goods'か'money'のはずですが、{found!r}があります",
+        "en": "expected 'goods' or 'money', found {found!r}",
+    },
+    "bizmodel.written_twice": {
+        "ja": "'{word}'を、2回書いています",
+        "en": "'{word}' is written twice",
+    },
+    "bizmodel.needs_quoted_text": {
+        "ja": "'{word}'には、引用符で囲んだ文字が必要です（{word} \"...\"）",
+        "en": "'{word}' needs a quoted text ({word} \"...\")",
+    },
+    "bizmodel.empty_value": {
+        "ja": "'{word}'が空です（分からないときは\"？\"、無料のときは\"0円\"と書いてください）",
+        "en": "'{word}' is empty (write \"？\" if it is unknown, \"0円\" if it is free)",
+    },
+    "bizmodel.highlight_after_money": {
+        "ja": "'highlight'は、moneyの後にだけ書けます（money \"...\" highlight）",
+        "en": "'highlight' can follow only money (money \"...\" highlight)",
+    },
+    "bizmodel.expected_slash": {
+        "ja": "'/'のはずですが、{found!r}があります",
+        "en": "expected '/', found {found!r}",
+    },
+    "bizmodel.slash_needs": {
+        "ja": "'/'の後には、goodsかmoneyが必要です",
+        "en": "'/' must be followed by goods or money",
+    },
+    "bizmodel.trade_missing": {
+        "ja": "取引には、goodsとmoneyの両方が必要です（'{word}'がありません）",
+        "en": "a trade needs both goods and money ('{word}' is missing)",
+    },
+    "bizmodel.block_needs_two": {
+        "ja": "{kind}のブロックには、取引が2つ以上必要です",
+        "en": "a {kind} block needs two or more trades",
+    },
+    "bizmodel.block_same_parties": {
+        "ja": "{kind}のブロックの取引は、売り手と買い手を、すべて同じにしてください",
+        "en": "all trades in a {kind} block must have the same seller and buyer",
+    },
+    "bizmodel.several_groups": {
+        "ja": "{seller!r}から{buyer!r}への取引が、bundle・timelineの、いくつものグループに出てきます（まだ対応していません）",
+        "en": "the trades from {seller!r} to {buyer!r} appear in several groups with bundle/timeline (not supported yet)",
+    },
+    "bizmodel.circle": {
+        "ja": "取引が、{id!r}を通って、ひと回りしています（まだ対応していません）",
+        "en": "the trades go around in a circle through {id!r} (not supported yet)",
+    },
+    "bizmodel.arrows_cross": {
+        "ja": "{buyer!r}への矢印が、交差してしまいます（まだ対応していません）",
+        "en": "the arrows to {buyer!r} would cross (not supported yet)",
+    },
+    "bizmodel.both_ways": {
+        "ja": "{seller!r}と{buyer!r}の間の取引が、両方向にあります。両方向にできるのは、1つずつの取引だけです（bundle・timelineではできません）",
+        "en": "the trades between {seller!r} and {buyer!r} go both ways, which is supported only for single trades (not bundle/timeline)",
+    },
+    "bizmodel.timeline_elsewhere": {
+        "ja": "{buyer!r}は、timelineを受け取りますが、ほかでも売り買いしています（まだ対応していません）",
+        "en": "{buyer!r} receives a timeline but also sells or buys elsewhere (not supported yet)",
+    },
+    "bizmodel.skips_column": {
+        "ja": "{seller!r}から{buyer!r}への{kind}が、列を飛ばしています（列を飛ばせるのは、1つずつの取引だけです）",
+        "en": "the {kind} from {seller!r} to {buyer!r} skips a column (only single trades can skip a column)",
+    },
+    "bizmodel.passes_through": {
+        "ja": "{seller!r}から{buyer!r}への取引が、{id!r}を通ってしまいます（通せる、空いた行がありません）",
+        "en": "the trade from {seller!r} to {buyer!r} would pass through {id!r} (no free row for it)",
+    },
+    "bizmodel.expected_type_canvas": {
+        "ja": "'type canvas'のはずです",
+        "en": "expected 'type canvas'",
+    },
+    "bizmodel.one_item_per_line": {
+        "ja": "{token!r}は書けません（1行に1項目です）",
+        "en": "unexpected {token!r} (one item per line)",
+    },
+    "bizmodel.empty": {
+        "ja": "'{word}'が空です",
+        "en": "'{word}' is empty",
+    },
+    "bizmodel.flow_word_in_canvas": {
+        "ja": "{word!r}は、flowの記法の語で、'type canvas'には書けません",
+        "en": "{word!r} belongs to the flow notation, not to 'type canvas'",
+    },
+    "bizmodel.unknown_key": {
+        "ja": "{word!r}というキーはありません（キー: {keys}）",
+        "en": "unknown key {word!r} (keys: {keys})",
+    },
+    "bizmodel.canvas_no_item": {
+        "ja": "キャンバスに、項目がありません",
+        "en": "the canvas has no item",
+    },
+    "chordpro.bad_key": {
+        "ja": "キー'{value}'を読めないため、書いたとおりに表示します。",
+        "en": "Unreadable key '{value}'; shown as written.",
+    },
+    "chordpro.bad_capo": {
+        "ja": "capo '{value}'は正しくないため、無視します（{{capo: 2}}のように、フレットの番号を書きます）。",
+        "en": "Invalid capo '{value}'; ignored (write a fret number such as {{capo: 2}}).",
+    },
+    "chordpro.bad_transpose": {
+        "ja": "transpose '{value}'は正しくないため、無視します（{{transpose: 2}}のように、半音の数を書きます）。",
+        "en": "Invalid transpose '{value}'; ignored (write a number of semitones such as {{transpose: 2}}).",
+    },
+    "chordpro.section_inside": {
+        "ja": "'{name}'が、閉じていない{kind}のセクションの中にあるため、前のセクションを閉じました。",
+        "en": "'{name}' inside an open {kind} section; the previous section was closed.",
+    },
+    "chordpro.end_without_start": {
+        "ja": "'{name}'に、対応する始まりがないため、無視します。",
+        "en": "'{name}' without a matching start; ignored.",
+    },
+    "chordpro.unsupported_directive": {
+        "ja": "ディレクティブ'{name}'には対応していないため、無視します。",
+        "en": "Unsupported directive '{name}'; ignored.",
+    },
+    "chordpro.section_not_closed": {
+        "ja": "{kind}のセクションが閉じていないため、入力の終わりで閉じました。",
+        "en": "The {kind} section is not closed; closed at the end of the input.",
+    },
+    "chordpro.cannot_transpose": {
+        "ja": "コード'{chord}'を移調できないため、書いたとおりに表示します。",
+        "en": "Cannot transpose the chord '{chord}'; shown as written.",
+    },
+    "layers.bad_offset": {
+        "ja": "layersの{name} {value!r}は正しくないため、無視します（ピクセルの整数にします）。",
+        "en": "Ignoring invalid {name} {value!r} in layers; expected an integer number of pixels.",
+    },
+    "layers.image_key_ignored": {
+        "ja": "layersの画像の{name}を無視します。部品は、元の大きさで置きます。",
+        "en": "Ignoring {name} of an image in layers; parts are placed at their natural size.",
+    },
+    "layers.fence_key_ignored": {
+        "ja": "layersの{lang}のフェンスの{name}を無視します。部品は、元の大きさで置きます。",
+        "en": "Ignoring {name} of a {lang} fence in layers; parts are placed at their natural size.",
+    },
+    "layers.stray_text": {
+        "ja": "layersの中の、画像と図のフェンスの外にある文字を無視します。",
+        "en": "Ignoring text in layers outside images and diagram fences.",
+    },
+    "codeblock.bad_length": {
+        "ja": "{where}: {name}は、'8pt'や'0.75pt'のように書いてください（{value!r}になっています）。",
+        "en": "{where}: {name} must look like '8pt' or '0.75pt' (got {value!r}).",
+    },
+    "codeblock.bad_border": {
+        "ja": "{where}: borderは、true・false、または'color'と'width'のマッピングにしてください（{value!r}になっています）。",
+        "en": "{where}: border must be true, false or a mapping with 'color' and 'width' (got {value!r}).",
+    },
+    "codeblock.border_unknown_keys": {
+        "ja": "{where}: borderに、知らないキーがあります: {keys}。使えるキー: {allowed}。",
+        "en": "{where}: border has unknown key(s) {keys}. Allowed keys: {allowed}.",
+    },
+    "codeblock.bad_border_color": {
+        "ja": "{where}: borderのcolorは、'#d1d9e0'のような色か、'gray'のようなTypstの色の名前にしてください（{value!r}になっています）。",
+        "en": "{where}: border color must be a color like '#d1d9e0' or a Typst color name such as 'gray' (got {value!r}).",
+    },
+    "codeblock.bad_type": {
+        "ja": "{where}: code_blockは、true・false、またはマッピングにしてください（{value!r}になっています）。",
+        "en": "{where}: code_block must be true, false or a mapping (got {value!r}).",
+    },
+    "codeblock.unknown_keys": {
+        "ja": "{where}: code_blockに、知らないキーがあります: {keys}。使えるキー: {allowed}。",
+        "en": "{where}: code_block has unknown key(s) {keys}. Allowed keys: {allowed}.",
+    },
+    "lint.not_mapping": {
+        "ja": "lintの名前と、true・falseのマッピングにしてください。",
+        "en": "must be a mapping of lint names to true/false.",
+    },
+    "lint.unknown": {
+        "ja": "{name!r}というlintはありません。使えるlint: {names}。",
+        "en": "unknown lint {name!r}. Available: {names}.",
+    },
+    "lint.not_bool": {
+        "ja": "{name}: trueかfalseにしてください（{value!r}になっています）。",
+        "en": "{name}: must be true or false (got {value!r}).",
+    },
+    "config.fonts_dir_type": {
+        "ja": "fonts.dir: フォルダの名前か、フォルダの名前のリストにしてください。",
+        "en": "fonts.dir: must be a folder name, or a list of folder names.",
+    },
+    "structurizr.one_view_per_fence": {
+        "ja": "ワークスペースに、ビューが{count}個あります。```structurizrのフェンス1つにつき、ビューは、ちょうど1つにしてください（フェンス1つで、画像を1つ出します）。ビューごとに、フェンスを分けてください。モデルを共有するには、必要なら、DSLの`!include`を使ってください。",
+        "en": "the workspace defines {count} views, but exactly 1 is required per ```structurizr fence (one output image per fence). Split into separate fences, one per view; share the model between them with the DSL's own `!include` if needed.",
+    },
+    "sysml.exited": {
+        "ja": "sysmlが、終了コード{code}で終わりました",
+        "en": "sysml exited with {code}",
+    },
+    "compiler.hint_location": {
+        "ja": "[Hint] temp_build.typ:{typst_line}は、{md_file}:{md_line}のあたりです",
+        "en": "[Hint] temp_build.typ:{typst_line} corresponds to around {md_file}:{md_line}",
+    },
+    "lint.unapplied_bold": {
+        "ja": "太字の{snippet!r}が効かず、そのままの文字で表示されます: CommonMarkでは、かっこなどの記号の隣で、記号の外側に空白がないと、太字を始めたり終えたりできません。最初の**の前と、最後の**の後に、空白を入れてください。",
+        "en": "Bold markup {snippet!r} was not applied and is shown as plain text: CommonMark cannot start or end bold next to punctuation (e.g. a bracket) without a space outside the markers. Put a space before the opening ** and after the closing **.",
+    },
+    "export.no_view": {
+        "ja": "{name}にはビューがないため、書き出す図がありません。",
+        "en": "{name} declares no view, so there is no diagram to export.",
+    },
+    "html.source_as_code_block": {
+        "ja": "{reason}。ソースを、コードブロックで表示します。",
+        "en": "{reason}; showing the source as a code block.",
+    },
+    "html.external_image_blocked": {
+        "ja": "外部の画像は、既定では読み込みません（{file}から参照）: {src}。読み込むには、allow_external_imagesを設定してください（doc/spec.md、#238を参照）。",
+        "en": "External image blocked by default (referenced from {file}): {src}. Set allow_external_images to load it (see doc/spec.md, #238).",
+    },
+    "html.bad_color": {
+        "ja": "{file}のcolor {color!r}は正しくないため、無視します。",
+        "en": "Ignoring invalid color {color!r} in {file}.",
+    },
+    "html.bad_size": {
+        "ja": "{file}のsize {size!r}は正しくないため、無視します（'10pt'のように書きます）。",
+        "en": "Ignoring invalid size {size!r} in {file}; expected e.g. '10pt'.",
+    },
+    "html.bad_bg": {
+        "ja": "{file}のbg {bg!r}は正しくないため、無視します。",
+        "en": "Ignoring invalid bg {bg!r} in {file}.",
+    },
+    "bizmodel.flow_statement_in_canvas": {
+        "ja": "（flowの記法の文は、'type canvas'には書けません）",
+        "en": " (flow notation statements do not belong to 'type canvas')",
+    },
+    "bizmodel.at_line": {
+        "ja": "（{line}行目）",
+        "en": " (line {line})",
+    },
+    "bizmodel.at_line_column": {
+        "ja": "（{line}行目、{column}文字目）",
+        "en": " (line {line}, column {column})",
+    },
+    "flowchart.endloop_no_loop": {
+        "ja": "'endloop'に、対応するloopがありません。",
+        "en": "'endloop' has no matching loop.",
+    },
+    "config.unknown_key": {
+        "ja": "{label}: 知らないキーです。使えるキー: {allowed}。",
+        "en": "{label}: unknown key. Allowed keys: {allowed}.",
+    },
+    "config.unknown_key_hint": {
+        "ja": "{label}: 知らないキーです。{suggestion!r}のことですか？ 使えるキー: {allowed}。",
+        "en": "{label}: unknown key. Did you mean {suggestion!r}? Allowed keys: {allowed}.",
+    },
+    "html.typst_exec_unsupported": {
+        "ja": "HTMLの出力では、'typst-exec'には、まだ対応していません（#182）",
+        "en": "'typst-exec' is not supported in HTML output yet (#182)",
+    },
 }

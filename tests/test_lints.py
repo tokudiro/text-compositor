@@ -13,7 +13,7 @@ BAD_BOLD = "これは**「重要」**です。\n"
 
 
 def _bold_warnings(collected):
-    return [w for w in collected.warnings if "Bold markup" in w.message]
+    return [w for w in collected.warnings if "が効かず" in w.message]
 
 
 class TestRegistry:
@@ -33,12 +33,12 @@ class TestCheckAndResolve:
         assert check_lint_overrides({}) is None
 
     @pytest.mark.parametrize("value, message", [
-        ("bold", "must be a mapping"),
-        ([True], "must be a mapping"),
-        ({"bld": False}, "unknown lint 'bld'"),
-        ({"bold": "no"}, "must be true or false"),
-        ({"bold": 0}, "must be true or false"),
-        ({"bold": None}, "must be true or false"),
+        ("bold", "マッピング"),
+        ([True], "マッピング"),
+        ({"bld": False}, "'bld'というlintはありません"),
+        ({"bold": "no"}, "trueかfalseにしてください"),
+        ({"bold": 0}, "trueかfalseにしてください"),
+        ({"bold": None}, "trueかfalseにしてください"),
     ])
     def test_invalid_overrides_are_described(self, value, message):
         assert message in check_lint_overrides(value)
@@ -52,7 +52,7 @@ class TestCheckAndResolve:
     def test_invalid_value_stops_with_a_config_error(self, capsys):
         with pytest.raises(SystemExit):
             resolve_lints({"bold": "no"}, "lint")
-        assert "lint: bold: must be true or false" in capsys.readouterr().out
+        assert "lint: bold: trueかfalseにしてください" in capsys.readouterr().out
 
 
 class TestRenderer:
@@ -103,7 +103,7 @@ class TestHtmlApi:
     def test_an_unknown_lint_is_an_error_diagnostic(self, tmp_path):
         result = self._render(tmp_path, lint={"nope": False})
         assert not result.ok
-        assert any("unknown lint" in d.message for d in result.errors)
+        assert any("というlintはありません" in d.message for d in result.errors)
 
 
 class TestConfig:

@@ -63,7 +63,7 @@ def _run(sysml_bin, args, cwd, source="model.sysml", trace=None):
     except (OSError, subprocess.TimeoutExpired) as e:
         raise SysmlError(i18n.t("sysml.run_failed", error=e)) from e
     if result.returncode != 0 or _ERROR_RE.search(result.stderr):
-        output = (result.stderr.strip() or result.stdout.strip() or f"sysml exited with {result.returncode}")
+        output = (result.stderr.strip() or result.stdout.strip() or i18n.t("sysml.exited", code=result.returncode))
         if trace:
             output = _remap(output, trace)
         found = re.search(rf"(?<![^\s/\\]){re.escape(source)}:(\d+):\d+", output)

@@ -56,22 +56,22 @@ class TestParse:
     @pytest.mark.parametrize("value", ["yes", 1, ["border"], 0.5])
     def test_a_wrong_type_is_an_error(self, value, capsys):
         message = fails(value, capsys)
-        assert "code_block must be true, false or a mapping" in message and "document" in message
+        assert "code_blockは、true・false、またはマッピング" in message and "document" in message
 
     def test_an_unknown_key_is_an_error_and_names_the_allowed_keys(self, capsys):
         message = fails({"bordr": True}, capsys, "chapter 'a.md'")
-        assert "unknown key(s) bordr" in message and "border, font_size" in message and "chapter 'a.md'" in message
+        assert "知らないキーがあります: bordr" in message and "border, font_size" in message and "chapter 'a.md'" in message
 
     @pytest.mark.parametrize("border", ["yes", 1, ["x"]])
     def test_a_wrong_border_type_is_an_error(self, border, capsys):
-        assert "border must be true, false or a mapping" in fails({"border": border}, capsys)
+        assert "borderは、true・false、または'color'と'width'のマッピング" in fails({"border": border}, capsys)
 
     def test_an_unknown_border_key_is_an_error(self, capsys):
-        assert "border has unknown key(s) colour" in fails({"border": {"colour": "red"}}, capsys)
+        assert "borderに、知らないキーがあります: colour" in fails({"border": {"colour": "red"}}, capsys)
 
     @pytest.mark.parametrize("color", ["banana", "#12", "#12345", 123, True, None, ""])
     def test_a_wrong_color_is_an_error(self, color, capsys):
-        assert "border color must be" in fails({"border": {"color": color}}, capsys)
+        assert "borderのcolorは" in fails({"border": {"color": color}}, capsys)
 
     @pytest.mark.parametrize("color", ["#d1d9e0", "#abc", "#abcd", "#AABBCCDD", "gray", "red"])
     def test_valid_colors(self, color):
@@ -79,11 +79,11 @@ class TestParse:
 
     @pytest.mark.parametrize("width", ["1px", "0.75", "-1pt", ".5pt", 1, True, None, "1 pt"])
     def test_a_wrong_border_width_is_an_error(self, width, capsys):
-        assert "border width must look like" in fails({"border": {"width": width}}, capsys)
+        assert "border widthは、'8pt'や'0.75pt'のように" in fails({"border": {"width": width}}, capsys)
 
     @pytest.mark.parametrize("size", ["8", "8px", "1em", 8, True, None])
     def test_a_wrong_font_size_is_an_error(self, size, capsys):
-        assert "font_size must look like" in fails({"font_size": size}, capsys)
+        assert "font_sizeは、'8pt'や'0.75pt'のように" in fails({"font_size": size}, capsys)
 
 
 class TestMergeAndResolve:
@@ -211,13 +211,13 @@ class TestConfigFile:
         config = self.write_project(tmp_path, '  code_block:\n    bordr: true\n')
         with pytest.raises(SystemExit):
             self.build(config, monkeypatch)
-        assert "unknown key(s) bordr" in output(capsys)
+        assert "知らないキーがあります: bordr" in output(capsys)
 
     def test_a_wrong_chapter_setting_stops_the_build(self, tmp_path, monkeypatch, capsys):
         config = self.write_project(tmp_path, chapters='[{file: "a.md", code_block: {font_size: "8px"}}]')
         with pytest.raises(SystemExit):
             self.build(config, monkeypatch)
-        assert "font_size must look like" in output(capsys)
+        assert "font_sizeは、'8pt'や'0.75pt'のように" in output(capsys)
 
 
 @pytest.mark.parametrize("name", sorted(TYPST_COLOR_NAMES))

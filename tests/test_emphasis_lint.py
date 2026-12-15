@@ -71,7 +71,7 @@ def _html_warnings(tmp_path, text):
     md = tmp_path / "doc.md"
     md.write_text(text, encoding="utf-8")
     result = render_html(str(md), plugins=PLAIN)
-    return result, [w for w in result.warnings if "Bold markup" in w.message]
+    return result, [w for w in result.warnings if "が効かず" in w.message]
 
 
 class TestHtmlOutput:
@@ -79,7 +79,7 @@ class TestHtmlOutput:
         result, warnings = _html_warnings(tmp_path, "# 見出し\n\n本文です。\n\nこれは**「重要」**です。\n")
         assert result.ok
         assert len(warnings) == 1 and warnings[0].line == 5
-        assert "**「重要」**" in warnings[0].message and "space" in warnings[0].message
+        assert "**「重要」**" in warnings[0].message and "空白を入れて" in warnings[0].message
 
     def test_the_line_counts_the_lines_inside_a_paragraph_and_after_a_layout_block(self, tmp_path):
         text = "a\n\n::: layout-right\n```mermaid\ngraph TD\n A-->B\n```\n本文\n:::\n\n1行目\n2行目は**「重要」**です\n"
@@ -106,6 +106,6 @@ class TestPdfPath:
         renderer = TypstRenderer(line_mapping="off")
         with diagnostics.collect() as collected:
             renderer.render("# 見出し\n\n本文\n\nこれは**「重要」**です。\n", filepath=str(tmp_path / "doc.md"))
-        warnings = [w for w in collected.warnings if "Bold markup" in w.message]
+        warnings = [w for w in collected.warnings if "が効かず" in w.message]
         assert len(warnings) == 1 and warnings[0].line == 5
         assert os.path.basename(warnings[0].file) == "doc.md"

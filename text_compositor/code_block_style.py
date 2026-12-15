@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from text_compositor.log import _error
+from text_compositor import i18n
 
 # コードの等幅フォント。Noto Sans Mono CJK JP（deps.pyが取得する）は、コードの中の日本語も、半角の2倍の幅に揃える。
 # 取得できなかったときのために、Typst内蔵のDejaVu Sans Monoを、2番目に置く。
@@ -60,7 +61,7 @@ def _fail(message):
 
 def _parse_length(value, where, key):
     if not isinstance(value, str) or not _LENGTH_RE.fullmatch(value):
-        _fail(f"{where}: {key} must look like '8pt' or '0.75pt' (got {value!r}).")
+        _fail(i18n.t("codeblock.bad_length", where=where, name=key, value=value))
     return value
 
 
@@ -70,15 +71,15 @@ def _parse_border(value, where):
     if isinstance(value, bool):
         return {} if value else False
     if not isinstance(value, dict):
-        _fail(f"{where}: border must be true, false or a mapping with 'color' and 'width' (got {value!r}).")
+        _fail(i18n.t("codeblock.bad_border", where=where, value=value))
     unknown = sorted(str(k) for k in value if k not in _BORDER_KEYS)
     if unknown:
-        _fail(f"{where}: border has unknown key(s) {', '.join(unknown)}. Allowed keys: {', '.join(_BORDER_KEYS)}.")
+        _fail(i18n.t("codeblock.border_unknown_keys", where=where, keys=', '.join(unknown), allowed=', '.join(_BORDER_KEYS)))
     border = {}
     if "color" in value:
         color = value["color"]
         if not isinstance(color, str) or not (_HEX_COLOR_RE.fullmatch(color) or color in TYPST_COLOR_NAMES):
-            _fail(f"{where}: border color must be a color like '#d1d9e0' or a Typst color name such as 'gray' (got {color!r}).")
+            _fail(i18n.t("codeblock.bad_border_color", where=where, value=color))
         border["color"] = color
     if "width" in value:
         border["width"] = _parse_length(value["width"], where, "border width")
@@ -94,10 +95,10 @@ def parse_code_block(value, where):
     if isinstance(value, bool):
         return {"enabled": value}
     if not isinstance(value, dict):
-        _fail(f"{where}: code_block must be true, false or a mapping (got {value!r}).")
+        _fail(i18n.t("codeblock.bad_type", where=where, value=value))
     unknown = sorted(str(k) for k in value if k not in _KEYS)
     if unknown:
-        _fail(f"{where}: code_block has unknown key(s) {', '.join(unknown)}. Allowed keys: {', '.join(_KEYS)}.")
+        _fail(i18n.t("codeblock.unknown_keys", where=where, keys=', '.join(unknown), allowed=', '.join(_KEYS)))
     spec = {"enabled": True}
     if "font_size" in value:
         spec["font_size"] = _parse_length(value["font_size"], where, "font_size")

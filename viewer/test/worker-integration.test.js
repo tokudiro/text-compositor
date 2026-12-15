@@ -117,7 +117,7 @@ describe('real worker + WorkerClient (#172)', { skip: prepared.reason ? `${prepa
     const blockedHtml = htmlOf(blocked);
     assert.doesNotMatch(blockedHtml, /<img/);
     assert.match(blockedHtml, /blocked-image/);
-    assert.ok(blocked.diagnostics.some((d) => d.severity === 'warning' && d.message.includes('External image blocked')));
+    assert.ok(blocked.diagnostics.some((d) => d.severity === 'warning' && /External image blocked|外部の画像は、既定では読み込みません/.test(d.message)));
 
     const allowed = await client.renderHtml({ path: file, plugins: PLAIN, allow_external_images: true });
     assert.equal(allowed.ok, true);
@@ -129,7 +129,7 @@ describe('real worker + WorkerClient (#172)', { skip: prepared.reason ? `${prepa
   test('lint decides whether a bold that did not apply is warned about (the option the viewer sends, #271)', async () => {
     const file = path.join(dir, 'bold.md');
     fs.writeFileSync(file, 'これは**「重要」**です。\n', 'utf8');
-    const boldWarnings = (result) => result.diagnostics.filter((d) => d.severity === 'warning' && d.message.includes('Bold markup'));
+    const boldWarnings = (result) => result.diagnostics.filter((d) => d.severity === 'warning' && /Bold markup|が効かず/.test(d.message));
 
     assert.equal(boldWarnings(await client.renderHtml({ path: file, plugins: PLAIN })).length, 1);   // 既定は、出す
     assert.equal(boldWarnings(await client.renderHtml({ path: file, plugins: PLAIN, lint: { bold: true } })).length, 1);

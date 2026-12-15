@@ -106,7 +106,7 @@ CommonMark準拠に加え、GFM (GitHub Flavored Markdown) の一部とGitHub Wi
 text-compositorとObunzuは、太字が効かなかった箇所を、警告で示します（原稿の行つき）。
 
 ```text
-[Warning] doc.md:5: Bold markup '**「重要」**' was not applied and is shown as plain text: ...
+[Warning] doc.md:5: 太字の'**「重要」**'が効かず、そのままの文字で表示されます: ...
 ```
 
 直し方は、`**`の前と後に、空白を入れます（例: `これは **「重要」** です。`）。日本語の文章で、空白を入れたくないときは、`**`の内側の端を、文字にする方法もあります（例: `これは「**重要**」です。`）。

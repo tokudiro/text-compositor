@@ -55,7 +55,7 @@ class TestUnknownTopLevelKey:
             with diagnostics.collect() as c:
                 load_config_file(path)
         errors = [d.message for d in c.items if d.severity == "error"]
-        assert any("chapter" in m and "unknown key" in m for m in errors)
+        assert any("chapter" in m and "知らないキー" in m for m in errors)
 
 
 class TestUnknownPluginsKey:
@@ -94,7 +94,7 @@ class TestUnknownKeyInOtherBlocks:
             with diagnostics.collect() as c:
                 load_config_file(path)
         errors = [d.message for d in c.items if d.severity == "error"]
-        assert any(f"{block}.{bad_key}" in m and "unknown key" in m for m in errors)
+        assert any(f"{block}.{bad_key}" in m and "知らないキー" in m for m in errors)
 
 
 class TestMultipleUnknownKeysAreReportedTogether:

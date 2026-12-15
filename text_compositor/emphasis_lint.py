@@ -9,6 +9,7 @@ AIが書いたMarkdownでは、`これは**「重要」**です。`のように�
 コードスパン・エスケープ（`\\*\\*`）・リンクなど、`text`以外のトークンの中は、見ない。"""
 import re
 from typing import List, Tuple
+from text_compositor import i18n
 
 # 内側の端が空白でない`**`の対。開きの直後・閉じの直前が空白のもの（`a ** b ** c`）は、太字のつもりではないため、対象外。
 # `\0`は、`text`以外のトークン（コードスパンなど）の位置を表す（`\S`に含まれる）。
@@ -46,6 +47,4 @@ def find_unapplied_bold(children, raw=None) -> List[Tuple[int, str]]:
 
 def unapplied_bold_message(snippet: str) -> str:
     """警告の文言。原因（CommonMarkの規則）と、直し方を示す。"""
-    return (f"Bold markup {snippet!r} was not applied and is shown as plain text: CommonMark cannot start or end bold "
-            f"next to punctuation (e.g. a bracket) without a space outside the markers. "
-            f"Put a space before the opening ** and after the closing **.")
+    return i18n.t("lint.unapplied_bold", snippet=snippet)

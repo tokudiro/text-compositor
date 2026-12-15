@@ -77,7 +77,8 @@ async function waitFor(predicate, timeoutMs = 30000) {
   try {
     const chrome = await connect(await waitTarget((url) => url.endsWith('/chrome.html')));
     const warnings = async () => Number(await chrome.eval('lastState?.diagnostics?.warnings ?? -1'));
-    const boldWarned = async () => (await chrome.eval("JSON.stringify(lastState?.diagnostics?.items ?? [])")).includes('Bold markup');
+    // 警告の文は、言語で変わる（#722）
+    const boldWarned = async () => /Bold markup|が効かず/.test(await chrome.eval("JSON.stringify(lastState?.diagnostics?.items ?? [])"));
     const content = async () => {
       const target = await waitTarget((url) => url.endsWith('.html') && !url.endsWith('/chrome.html'));
       const view = await connect(target);

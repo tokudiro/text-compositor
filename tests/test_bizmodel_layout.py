@@ -323,7 +323,7 @@ class TestUnsupported:
                 'bundle {\n  A -> C : goods "x" / money "3円"\n  A -> C : goods "y" / money "4円"\n}\n')
         with pytest.raises(BizModelError) as info:
             lay(body, head=self.head())
-        assert info.value.code == "E09" and "skips" in info.value.message
+        assert info.value.code == "E09" and "列を飛ばしています" in info.value.message
 
     def test_interleaved_skipping_trades_are_not_supported(self):
         # A -> C と B -> D は、互いの企業（B・C）の下を通るため、矢印が企業を貫く
@@ -332,28 +332,28 @@ class TestUnsupported:
                 'A -> C : goods "d" / money "4円"\nB -> D : goods "e" / money "5円"\n')
         with pytest.raises(BizModelError) as info:
             lay(body, head=head)
-        assert info.value.code == "E09" and "pass through" in info.value.message
+        assert info.value.code == "E09" and "を通ってしまいます" in info.value.message
 
     def test_a_circle_through_three_parties_is_not_supported_yet(self):
         body = ('A -> B : goods "a" / money "1円"\nB -> C : goods "b" / money "2円"\n'
                 'C -> A : goods "c" / money "3円"\n')
         with pytest.raises(BizModelError) as info:
             lay(body, head=self.head())
-        assert info.value.code == "E09" and "circle" in info.value.message
+        assert info.value.code == "E09" and "ひと回り" in info.value.message
 
     def test_a_round_trip_with_a_bundle_is_not_supported(self):
         body = ('bundle {\n  A -> B : goods "a" / money "1円"\n  A -> B : goods "b" / money "2円"\n}\n'
                 'B -> A : goods "c" / money "3円"\n')
         with pytest.raises(BizModelError) as info:
             lay(body, head=self.head())
-        assert info.value.code == "E09" and "both ways" in info.value.message
+        assert info.value.code == "E09" and "両方向" in info.value.message
 
     def test_crossing_arrows_are_not_supported_yet(self):
         body = ('A -> B : goods "a" / money "1円"\nA -> C : goods "a" / money "2円"\n'
                 'X -> B : goods "a" / money "3円"\n')
         with pytest.raises(BizModelError) as info:
             lay(body, head=self.head())
-        assert info.value.code == "E09" and "cross" in info.value.message
+        assert info.value.code == "E09" and "交差" in info.value.message
 
     def test_a_timeline_buyer_that_also_sells_is_not_supported_yet(self):
         body = ('timeline {\n  A -> B : goods "a" / money "1円"\n  A -> B : goods "b" / money "2円"\n}\n'

@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
 from text_compositor import chordpro_transpose as transpose
+from text_compositor import i18n
 
 LANGS = ('chordpro',)
 FILE_EXTS = ('.cho', '.chordpro', '.pro')
@@ -135,33 +136,33 @@ def parse(source: str) -> Song:
             elif name == 'key':
                 song.key = value
                 if transpose.parse_key(value) is None:
-                    song.warnings.append((lineno, f"Unreadable key '{value}'; shown as written."))
+                    song.warnings.append((lineno, i18n.t("chordpro.bad_key", value=value)))
             elif name == 'capo':
                 if re.fullmatch(r'\d{1,2}', value):
                     song.capo = int(value)
                 else:
-                    song.warnings.append((lineno, f"Invalid capo '{value}'; ignored (write a fret number such as {{capo: 2}})."))
+                    song.warnings.append((lineno, i18n.t("chordpro.bad_capo", value=value)))
             elif name == 'transpose':
                 if re.fullmatch(r'[+-]?\d{1,3}', value):
                     shift = int(value)
                 else:
-                    song.warnings.append((lineno, f"Invalid transpose '{value}'; ignored (write a number of semitones such as {{transpose: 2}})."))
+                    song.warnings.append((lineno, i18n.t("chordpro.bad_transpose", value=value)))
             elif name in _COMMENTS:
                 container.append(Comment(value, _COMMENTS[name]))
             elif name in _SECTION_STARTS:
                 if section is not None:
-                    song.warnings.append((lineno, f"'{name}' inside an open {section.kind} section; the previous section was closed."))
+                    song.warnings.append((lineno, i18n.t("chordpro.section_inside", name=name, kind=section.kind)))
                 section = Section(_SECTION_STARTS[name], value)
                 song.items.append(section)
                 container = section.items
             elif name in _SECTION_ENDS:
                 if section is None or section.kind != _SECTION_ENDS[name]:
-                    song.warnings.append((lineno, f"'{name}' without a matching start; ignored."))
+                    song.warnings.append((lineno, i18n.t("chordpro.end_without_start", name=name)))
                 else:
                     section = None
                     container = song.items
             else:
-                song.warnings.append((lineno, f"Unsupported directive '{name}'; ignored."))
+                song.warnings.append((lineno, i18n.t("chordpro.unsupported_directive", name=name)))
             continue
 
         if section is not None and section.kind == 'tab':
@@ -174,7 +175,7 @@ def parse(source: str) -> Song:
             container.append(line)
 
     if section is not None:
-        song.warnings.append((0, f"The {section.kind} section is not closed; closed at the end of the input."))
+        song.warnings.append((0, i18n.t("chordpro.section_not_closed", kind=section.kind)))
     _apply_transpose(song, shift)
     return song
 
@@ -225,6 +226,6 @@ def _apply_transpose(song: Song, final_shift: int) -> None:
             if moved is None:
                 if seg.chord not in unreadable:
                     unreadable.add(seg.chord)
-                    song.warnings.append((line.lineno, f"Cannot transpose the chord '{seg.chord}'; shown as written."))
+                    song.warnings.append((line.lineno, i18n.t("chordpro.cannot_transpose", chord=seg.chord)))
             else:
                 seg.chord = moved

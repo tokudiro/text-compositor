@@ -120,12 +120,12 @@ class TestLayersHtmlWarnings:
     def test_missing_image_is_skipped_with_one_warning(self, tmp_path):
         result, html = convert(tmp_path, f"::: layers\n![](none.png)\n\n{self.SVG_FENCE}\n:::\n")
         assert len(images(html)) == 1
-        assert sum("Image not found" in w for w in warnings(result)) == 1
+        assert sum("画像が見つかりません" in w for w in warnings(result)) == 1
 
     def test_external_image_is_not_loaded(self, tmp_path):
         result, html = convert(tmp_path, f"::: layers\n![](https://example.com/a.png)\n\n{self.SVG_FENCE}\n:::\n")
         assert len(images(html)) == 1 and "example.com" not in html.split("<main>", 1)[1]
-        assert any("External image blocked" in w for w in warnings(result))
+        assert any("外部の画像は、既定では読み込みません" in w for w in warnings(result))
 
     def test_unreadable_size_is_skipped(self, tmp_path):
         result, html = convert(tmp_path, f"::: layers\n![](a.bmp)\n\n{self.SVG_FENCE}\n:::\n", {"a.bmp": b"BM" + b"\x00" * 30})

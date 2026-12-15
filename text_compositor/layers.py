@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from .renderer_layout import LayoutMixin
+from text_compositor import i18n
 
 # 画像は、単独行の`![alt|x=40|y=20](src)`。フェンスは、図の種類の後ろに`{x=240 y=140}`を書く。
 # どちらも、layout-*が使う正規表現を再利用する。図の種類を足したとき、layersにも自動で効く。
@@ -44,7 +45,7 @@ def _read_offset(key: str, value: str, warnings: List[str]) -> int:
     """`x=`・`y=`の値を整数（ピクセル）にする。数値でなければ警告して0にする。"""
     if _INT_RE.match(value):
         return int(value)
-    warnings.append(f"Ignoring invalid {key} {value!r} in layers; expected an integer number of pixels.")
+    warnings.append(i18n.t("layers.bad_offset", name=key, value=value))
     return 0
 
 
@@ -66,7 +67,7 @@ def _parse_image(alt_text: str, src: str, warnings: List[str]) -> LayerPart:
         if key in ('x', 'y'):
             setattr(part, key, _read_offset(key, value, warnings))
         elif key in _IGNORED_KEYS:
-            warnings.append(f"Ignoring {key} of an image in layers; parts are placed at their natural size.")
+            warnings.append(i18n.t("layers.image_key_ignored", name=key))
     return part
 
 
@@ -78,7 +79,7 @@ def _parse_fence(lang: str, attrs: Optional[str], code: str, warnings: List[str]
         if key in ('x', 'y'):
             setattr(part, key, _read_offset(key, value, warnings))
         elif key in _IGNORED_KEYS:
-            warnings.append(f"Ignoring {key} of a {lang} fence in layers; parts are placed at their natural size.")
+            warnings.append(i18n.t("layers.fence_key_ignored", name=key, lang=lang))
         else:
             kept.append(f'{key}={value}')
     part.attrs = '{' + ' '.join(kept) + '}' if kept else ''
@@ -104,5 +105,5 @@ def parse_layers_block(header: str, body: str) -> LayersBlock:
     if body[pos:].strip():
         stray = True
     if stray:
-        block.warnings.append("Ignoring text in layers outside images and diagram fences.")
+        block.warnings.append(i18n.t("layers.stray_text"))
     return block
