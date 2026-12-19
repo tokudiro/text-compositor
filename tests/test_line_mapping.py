@@ -87,7 +87,7 @@ class TestAnnotateTypstError:
         src_map = [(5, "a.md", 10), (20, "b.md", 3)]
         annotated = _annotate_typst_error(error_text, src_map)
         assert error_text in annotated
-        assert "[Hint] temp_build.typ:20 corresponds to around b.md:3" in annotated
+        assert "[Hint] temp_build.typ:20は、b.md:3のあたりです" in annotated
 
     def test_duplicate_locations_produce_one_hint(self):
         error_text = "temp_build.typ:20:5 ... temp_build.typ:20:9"

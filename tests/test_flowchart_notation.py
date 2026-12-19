@@ -173,7 +173,7 @@ class TestLoop:
         assert e.value.line == 2
 
     def test_an_endloop_without_a_loop_is_an_error(self):
-        with pytest.raises(FlowchartError, match="no matching loop") as e:
+        with pytest.raises(FlowchartError, match="対応するloopがありません") as e:
             fn.parse("処理\nendloop")
         assert e.value.line == 2
 

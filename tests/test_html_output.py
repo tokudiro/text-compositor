@@ -222,7 +222,7 @@ class TestMarkdown:
     def test_an_unclosed_html_span_is_closed_with_a_warning(self, tmp_path):
         result, html = convert(tmp_path, 'x <span style="color:red">open\n')
         assert body(html).count("<span") == body(html).count("</span>") == 1
-        assert any("Unclosed" in m for m in messages(result, "warning"))
+        assert any("閉じていない" in m for m in messages(result, "warning"))
 
     def test_task_lists_become_disabled_checkboxes(self, tmp_path):
         result, html = convert(tmp_path, "- [x] done\n- [ ] todo\n")
@@ -239,7 +239,7 @@ class TestMarkdown:
 
     def test_bg_outside_a_whole_cell_warns(self, tmp_path):
         result, _ = convert(tmp_path, "text [x]{bg=red} text\n")
-        assert any("bg/border" in m for m in messages(result, "warning"))
+        assert any("bg・border" in m for m in messages(result, "warning"))
 
     def test_the_line_of_a_warning_counts_from_the_top_of_the_file(self, tmp_path):
         text = "# a\n\n::: align {align=right}\nx\n:::\n\ntext\n\n<div>raw</div>\n"
@@ -267,7 +267,7 @@ class TestImages:
         assert result.ok
         assert '<img src="../missing.png"' in html
         warning = result.warnings[0]
-        assert "Image not found" in warning.message and warning.line == 3
+        assert "画像が見つかりません" in warning.message and warning.line == 3
 
     def test_external_urls_are_blocked_by_default(self, tmp_path):
         """方針2章「ローカルに閉じる」: 既定では、外部の画像は読み込まず、プレースホルダと警告にする（#238）。"""
@@ -277,7 +277,7 @@ class TestImages:
         assert 'class="blocked-image"' in html and "https://example.com/a.png" in html
         assert "外部の画像は、既定で読み込みません" in html
         warning = result.warnings[0]
-        assert "External image blocked" in warning.message and "https://example.com/a.png" in warning.message
+        assert "外部の画像は、既定では読み込みません" in warning.message and "https://example.com/a.png" in warning.message
         assert warning.line == 1
 
     def test_external_urls_are_loaded_when_explicitly_allowed(self, tmp_path):
@@ -301,7 +301,7 @@ class TestImages:
         assert result.ok
         assert "<img" not in html
         assert 'class="blocked-image"' in html
-        assert result.warnings and "External image blocked" in result.warnings[0].message
+        assert result.warnings and "外部の画像は、既定では読み込みません" in result.warnings[0].message
 
         result, html = convert(tmp_path, "![x](C:/Windows/win.ini)\n", allow_external_images=True)
         assert 'src="C:/Windows/win.ini"' in html and not result.warnings

@@ -8,6 +8,7 @@ import sys
 from collections import namedtuple
 
 from text_compositor.log import _error
+from text_compositor import i18n
 
 Lint = namedtuple("Lint", ["name", "default", "label", "description"])
 
@@ -29,12 +30,12 @@ def check_lint_overrides(value):
     """lintの指定（{名前: 真偽値}）の誤りを、文字列で返す（誤りが無ければNone）。
     config.yamlの`lint:`・`Session`の引数・ワーカーの`params.lint`で、同じ検証を使う。"""
     if not isinstance(value, dict):
-        return "must be a mapping of lint names to true/false."
+        return i18n.t("lint.not_mapping")
     for name, enabled in value.items():
         if name not in LINTS:
-            return f"unknown lint {name!r}. Available: {', '.join(sorted(LINTS))}."
+            return i18n.t("lint.unknown", name=name, names=', '.join(sorted(LINTS)))
         if not isinstance(enabled, bool):
-            return f"{name}: must be true or false (got {enabled!r})."
+            return i18n.t("lint.not_bool", name=name, value=enabled)
     return None
 
 

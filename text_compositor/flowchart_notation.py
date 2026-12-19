@@ -237,5 +237,6 @@ def parse(code: str) -> Flowchart:
     parser.block(0, [])
     if parser.pos < len(lines):
         stray = lines[parser.pos]
-        raise FlowchartError("'endloop' has no matching loop." if _is_endloop(stray.text) else "Unexpected indentation.", stray.number)
+        raise FlowchartError(i18n.t("flowchart.endloop_no_loop") if _is_endloop(stray.text) else i18n.t("flowchart.unexpected_indent"),
+                             stray.number)
     return parser.chart

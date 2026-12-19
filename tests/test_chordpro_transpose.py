@@ -122,7 +122,7 @@ class TestParseTranspose:
     def test_an_unreadable_chord_is_kept_with_one_warning(self):
         song = cp.parse("{transpose: 2}\n[Intro]a\n[Intro]b[C]c\n")
         assert chords(song) == ["Intro", "Intro", "D"]
-        assert [w for w in song.warnings if "Intro" in w[1]] == [(2, "Cannot transpose the chord 'Intro'; shown as written.")]
+        assert [w for w in song.warnings if "Intro" in w[1]] == [(2, "コード'Intro'を移調できないため、書いたとおりに表示します。")]
 
     def test_tab_sections_are_not_transposed(self):
         song = cp.parse("{transpose: 2}\n{sot}\ne|--[0]--|\n{eot}\n")
@@ -149,7 +149,7 @@ class TestParseKeyAndCapo:
     def test_an_unreadable_key_warns_and_is_kept_as_written(self):
         song = cp.parse("{key: sharp}\n{transpose: 1}\n[C]x\n")
         assert song.key == "sharp" and song.play_key == ""
-        assert any("Unreadable key" in w[1] for w in song.warnings)
+        assert any("を読めないため" in w[1] for w in song.warnings)
 
     def test_a_minor_key(self):
         song = cp.parse("{key: F#m}\n{transpose: 1}\n[F#m]x\n")

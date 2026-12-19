@@ -57,7 +57,7 @@ class TestParse:
 
     def test_unsupported_directives_are_reported_not_swallowed(self):
         song = cp.parse("{define: C base-fret 1}\n[C]x\n")
-        assert song.warnings == [(1, "Unsupported directive 'define'; ignored.")]
+        assert song.warnings == [(1, "ディレクティブ'define'には対応していないため、無視します。")]
         assert len(song.items) == 1
 
     def test_an_unclosed_section_warns_and_does_not_raise(self):

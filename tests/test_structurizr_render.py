@@ -124,7 +124,7 @@ class TestMultipleViewsFailFast:
             with diagnostics.collect() as c:
                 renderer.render('```structurizr\nworkspace {}\n```\n', filepath="doc.md")
         errors = [d for d in c.items if d.severity == "error"]
-        assert errors and "2 views" in errors[0].detail
+        assert errors and "ビューが2個" in errors[0].detail
 
     def test_zero_views_is_also_a_fail_fast_error(self, monkeypatch, stub_tools, tmp_path):
         monkeypatch.setattr(diagrams_mod.subprocess, "run", _fake_run_factory([]))
@@ -133,7 +133,7 @@ class TestMultipleViewsFailFast:
             with diagnostics.collect() as c:
                 renderer.render('```structurizr\nworkspace {}\n```\n', filepath="doc.md")
         errors = [d for d in c.items if d.severity == "error"]
-        assert errors and "0 views" in errors[0].detail
+        assert errors and "ビューが0個" in errors[0].detail
 
 
 class TestStructurizrCliFailure:

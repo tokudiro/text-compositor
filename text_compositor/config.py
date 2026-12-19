@@ -46,9 +46,12 @@ def _collect_unknown_keys(mapping, allowed, prefix, errors):
     allowed_strs = sorted(str(a) for a in allowed)
     for key in sorted(str(k) for k in mapping if k not in allowed):
         suggestion = difflib.get_close_matches(key, allowed_strs, n=1)
-        hint = f" Did you mean {suggestion[0]!r}? " if suggestion else " "
         label = f"{prefix}.{key}" if prefix else key
-        errors.append(f"{label}: unknown key.{hint}Allowed keys: {', '.join(allowed_strs)}.")
+        allowed_text = ", ".join(allowed_strs)
+        if suggestion:
+            errors.append(i18n.t("config.unknown_key_hint", label=label, suggestion=suggestion[0], allowed=allowed_text))
+        else:
+            errors.append(i18n.t("config.unknown_key", label=label, allowed=allowed_text))
 
 def _validate_config_keys(loaded):
     """読み込んだ生のYAML/JSON（loaded、既定値マージ前）に対し、トップレベル・document・output・
@@ -68,7 +71,7 @@ def _validate_config_keys(loaded):
     _collect_unknown_keys(loaded.get("lint"), set(LINTS), "lint", errors)   # lintの名前は、lints.pyの一覧と同じ（#271）
     fonts_dir = (loaded.get("fonts") or {}).get("dir") if isinstance(loaded.get("fonts"), dict) else None
     if fonts_dir is not None and not (isinstance(fonts_dir, str) or (isinstance(fonts_dir, list) and all(isinstance(d, str) for d in fonts_dir))):
-        errors.append("fonts.dir: must be a folder name, or a list of folder names.")
+        errors.append(i18n.t("config.fonts_dir_type"))
     if errors:
         for message in errors:
             _error(message)

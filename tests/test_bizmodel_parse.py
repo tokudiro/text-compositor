@@ -214,4 +214,4 @@ bundle {
         assert parse_error('company A "x"\nperson B "y"\n').code == "E08"
 
     def test_the_message_includes_the_position(self):
-        assert "line 4" in str(parse_error(BASIC.replace("-> User", "-> Nobody")))
+        assert "4行目" in str(parse_error(BASIC.replace("-> User", "-> Nobody")))

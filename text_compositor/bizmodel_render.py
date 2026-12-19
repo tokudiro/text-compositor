@@ -10,6 +10,7 @@
 import re
 from dataclasses import dataclass, field
 from xml.sax.saxutils import escape
+from text_compositor import i18n
 
 # 描画の見た目や、図の形を変えたとき、SVGのキャッシュを無効にするための版（呼び出し側が、キャッシュのキーに使う）。
 # 描画の結果が変わる修正では、必ず上げる（上げ忘れて、古い図が残った実例がある）。
@@ -49,7 +50,8 @@ class BizModelError(Exception):
         self.column = column
         where = ""
         if line is not None:
-            where = f" (line {line}" + (f", column {column})" if column is not None else ")")
+            where = (i18n.t("bizmodel.at_line_column", line=line, column=column) if column is not None
+                     else i18n.t("bizmodel.at_line", line=line))
         super().__init__(f"{code}: {message}{where}")
 
 
@@ -89,9 +91,8 @@ def _tokenize(line, lineno):
         if not m:
             ch = line[pos]
             if ch == '"':
-                raise BizModelError("E06", "unterminated string", lineno, pos + 1)
-            raise BizModelError("E06", f"unexpected character {ch!r} "
-                                       "(identifiers use A-Z, a-z, 0-9 and _; put Japanese text in a quoted label)",
+                raise BizModelError("E06", i18n.t("bizmodel.unterminated_string"), lineno, pos + 1)
+            raise BizModelError("E06", i18n.t("bizmodel.unexpected_char", ch=ch),
                                 lineno, pos + 1)
         kind = m.lastgroup
         if kind not in ("ws", "comment"):
@@ -139,23 +140,23 @@ def parse(text):
         if first.kind == "rbrace":
             _expect_end(toks, 1, lineno)
             if block is None:
-                raise BizModelError("E06", "unexpected '}' (no open bundle/timeline block)", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.unexpected_rbrace"), lineno, first.col)
             _check_block(block, lineno)
             groups.append({"kind": block["kind"], "trades": block["trades"], "line": block["line"]})
             block = None
             continue
 
         if first.kind != "ident":
-            raise BizModelError("E06", f"unexpected {first.value!r} at the start of a statement", lineno, first.col)
+            raise BizModelError("E06", i18n.t("bizmodel.unexpected_at_start", token=first.value), lineno, first.col)
 
         word = first.value
         if word == "type":
             if seen_statement:
-                raise BizModelError("E06", "'type' must come before any other statement", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.type_first"), lineno, first.col)
             if len(toks) < 2 or toks[1].kind != "ident":
-                raise BizModelError("E06", "'type' needs a name (type flow)", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.type_needs_name"), lineno, first.col)
             if toks[1].value not in _SUPPORTED_TYPES:
-                raise BizModelError("E06", f"unsupported type {toks[1].value!r} (supported: {', '.join(_SUPPORTED_TYPES)})",
+                raise BizModelError("E06", i18n.t("bizmodel.unsupported_type", name=toks[1].value, supported=', '.join(_SUPPORTED_TYPES)),
                                     lineno, toks[1].col)
             _expect_end(toks, 2, lineno)
             seen_statement = True
@@ -164,46 +165,46 @@ def parse(text):
 
         if word == "title":
             if title is not None:
-                raise BizModelError("E06", "'title' can be written only once", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.title_once"), lineno, first.col)
             if len(toks) < 2 or toks[1].kind != "string":
-                raise BizModelError("E06", "'title' needs a quoted text (title \"...\")", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.title_needs_text"), lineno, first.col)
             _expect_end(toks, 2, lineno)
             title = toks[1].value
         elif word == "currency":
             if block is not None:
-                raise BizModelError("E06", "'currency' cannot be declared inside a block", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.currency_in_block"), lineno, first.col)
             if currency is not None:
-                raise BizModelError("E06", "'currency' can be written only once", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.currency_once"), lineno, first.col)
             if len(toks) < 2 or toks[1].kind != "string" or not toks[1].value.strip():
-                raise BizModelError("E06", "'currency' needs a non-empty quoted symbol (currency \"$\")", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.currency_needs_symbol"), lineno, first.col)
             _expect_end(toks, 2, lineno)
             currency = toks[1].value.strip()
         elif word == "highlight":
             if block is not None:
-                raise BizModelError("E06", "'highlight' cannot be declared inside a block", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.highlight_in_block"), lineno, first.col)
             if len(toks) < 2 or toks[1].kind != "ident":
-                raise BizModelError("E06", "'highlight' needs an id (highlight ID)", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.highlight_needs_id"), lineno, first.col)
             if any(t.value == toks[1].value for t, _ in highlighted):
-                raise BizModelError("E06", f"{toks[1].value!r} is highlighted twice", lineno, toks[1].col)
+                raise BizModelError("E06", i18n.t("bizmodel.highlighted_twice", id=toks[1].value), lineno, toks[1].col)
             _expect_end(toks, 2, lineno)
             highlighted.append((toks[1], lineno))
         elif word in ("company", "person"):
             if block is not None:
-                raise BizModelError("E06", f"'{word}' cannot be declared inside a block", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.declare_in_block", word=word), lineno, first.col)
             if len(toks) < 3 or toks[1].kind != "ident" or toks[2].kind != "string":
-                raise BizModelError("E06", f"'{word}' needs an id and a quoted label ({word} ID \"label\")", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.needs_id_and_label", word=word), lineno, first.col)
             if toks[1].value in _RESERVED:
-                raise BizModelError("E06", f"{toks[1].value!r} is a reserved word and cannot be used as an id", lineno, toks[1].col)
+                raise BizModelError("E06", i18n.t("bizmodel.reserved_word", id=toks[1].value), lineno, toks[1].col)
             if any(a["id"] == toks[1].value for a in actors):
-                raise BizModelError("E07", f"id {toks[1].value!r} is declared twice", lineno, toks[1].col)
+                raise BizModelError("E07", i18n.t("bizmodel.declared_twice", id=toks[1].value), lineno, toks[1].col)
             _expect_end(toks, 3, lineno)
             actors.append({"id": toks[1].value, "kind": word, "label": toks[2].value,
                            "highlight": False, "line": lineno})
         elif word in ("bundle", "timeline"):
             if block is not None:
-                raise BizModelError("E06", "blocks cannot be nested", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.nested_blocks"), lineno, first.col)
             if len(toks) != 2 or toks[1].kind != "lbrace":
-                raise BizModelError("E06", f"'{word}' must be followed by '{{' ({word} {{ ... }})", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.needs_brace", word=word), lineno, first.col)
             block = {"kind": word, "line": lineno, "trades": []}
         elif toks[1:2] and toks[1].kind == "arrow":
             trade = _parse_trade(toks, lineno)
@@ -212,26 +213,26 @@ def parse(text):
             else:
                 groups.append({"kind": "single", "trades": [trade], "line": lineno})
         else:
-            raise BizModelError("E06", f"unknown statement {word!r}", lineno, first.col)
+            raise BizModelError("E06", i18n.t("bizmodel.unknown_statement", word=word), lineno, first.col)
 
     if block is not None:
-        raise BizModelError("E06", f"'{block['kind']} {{' is not closed", block["line"])
+        raise BizModelError("E06", i18n.t("bizmodel.block_not_closed", kind=block['kind']), block["line"])
 
     ids = {a["id"] for a in actors}
     for tok, hl_line in highlighted:
         if tok.value not in ids:
-            raise BizModelError("E03", f"{tok.value!r} is not declared (use company/person)", hl_line, tok.col)
+            raise BizModelError("E03", i18n.t("bizmodel.not_declared", id=tok.value), hl_line, tok.col)
     for a in actors:
         a["highlight"] = any(tok.value == a["id"] for tok, _ in highlighted)
     for g in groups:
         for t in g["trades"]:
             for role in ("seller", "buyer"):
                 if t[role] not in ids:
-                    raise BizModelError("E03", f"{t[role]!r} is not declared (use company/person)", t["line"], t[role + "_col"])
+                    raise BizModelError("E03", i18n.t("bizmodel.not_declared", id=t[role]), t["line"], t[role + "_col"])
             if t["seller"] == t["buyer"]:
-                raise BizModelError("E04", "the seller and the buyer are the same", t["line"], t["seller_col"])
+                raise BizModelError("E04", i18n.t("bizmodel.same_party"), t["line"], t["seller_col"])
     if not groups:
-        raise BizModelError("E08", "the diagram has no trade")
+        raise BizModelError("E08", i18n.t("bizmodel.no_trade"))
 
     for g in groups:
         for t in g["trades"]:
@@ -241,48 +242,48 @@ def parse(text):
 
 def _expect_end(toks, index, lineno):
     if len(toks) > index:
-        raise BizModelError("E06", f"unexpected {toks[index].value!r}", lineno, toks[index].col)
+        raise BizModelError("E06", i18n.t("bizmodel.unexpected_token", token=toks[index].value), lineno, toks[index].col)
 
 
 def _parse_trade(toks, lineno):
     # ID -> ID : goods "..." / money "..."
     if toks[0].kind != "ident" or len(toks) < 3 or toks[2].kind != "ident":
-        raise BizModelError("E06", "a trade is written as: SELLER -> BUYER : goods \"...\" / money \"...\"", lineno, toks[0].col)
+        raise BizModelError("E06", i18n.t("bizmodel.trade_form"), lineno, toks[0].col)
     seller, buyer = toks[0], toks[2]
     if len(toks) < 4 or toks[3].kind != "colon":
-        raise BizModelError("E01", "a trade needs both goods and money (SELLER -> BUYER : goods \"...\" / money \"...\")",
+        raise BizModelError("E01", i18n.t("bizmodel.trade_needs_both"),
                             lineno, seller.col)
     values = {}
     money_highlight = False
     i = 4
     while i < len(toks):
         if toks[i].kind != "ident" or toks[i].value not in ("goods", "money"):
-            raise BizModelError("E06", f"expected 'goods' or 'money', found {toks[i].value!r}", lineno, toks[i].col)
+            raise BizModelError("E06", i18n.t("bizmodel.expected_goods_money", found=toks[i].value), lineno, toks[i].col)
         key = toks[i].value
         if key in values:
-            raise BizModelError("E06", f"'{key}' is written twice", lineno, toks[i].col)
+            raise BizModelError("E06", i18n.t("bizmodel.written_twice", word=key), lineno, toks[i].col)
         if i + 1 >= len(toks) or toks[i + 1].kind != "string":
-            raise BizModelError("E06", f"'{key}' needs a quoted text ({key} \"...\")", lineno, toks[i].col)
+            raise BizModelError("E06", i18n.t("bizmodel.needs_quoted_text", word=key), lineno, toks[i].col)
         if toks[i + 1].value.strip() == "":
-            raise BizModelError("E02", f"'{key}' is empty (write \"？\" if it is unknown, \"0円\" if it is free)",
+            raise BizModelError("E02", i18n.t("bizmodel.empty_value", word=key),
                                 lineno, toks[i + 1].col)
         values[key] = toks[i + 1].value
         i += 2
         if i < len(toks) and toks[i].kind == "ident" and toks[i].value == "highlight":
             # 強調は、金額（money）の直後にだけ書ける（#459）
             if key != "money":
-                raise BizModelError("E06", "'highlight' can follow only money (money \"...\" highlight)", lineno, toks[i].col)
+                raise BizModelError("E06", i18n.t("bizmodel.highlight_after_money"), lineno, toks[i].col)
             money_highlight = True
             i += 1
         if i < len(toks):
             if toks[i].kind != "slash":
-                raise BizModelError("E06", f"expected '/', found {toks[i].value!r}", lineno, toks[i].col)
+                raise BizModelError("E06", i18n.t("bizmodel.expected_slash", found=toks[i].value), lineno, toks[i].col)
             i += 1
             if i >= len(toks):
-                raise BizModelError("E06", "'/' must be followed by goods or money", lineno, toks[i - 1].col)
+                raise BizModelError("E06", i18n.t("bizmodel.slash_needs"), lineno, toks[i - 1].col)
     for key in ("goods", "money"):
         if key not in values:
-            raise BizModelError("E01", f"a trade needs both goods and money ('{key}' is missing)", lineno, seller.col)
+            raise BizModelError("E01", i18n.t("bizmodel.trade_missing", word=key), lineno, seller.col)
     return {"seller": seller.value, "buyer": buyer.value, "goods": values["goods"], "money": values["money"],
             "highlight": money_highlight, "line": lineno, "seller_col": seller.col, "buyer_col": buyer.col}
 
@@ -291,10 +292,10 @@ def _check_block(block, lineno):
     trades = block["trades"]
     kind = block["kind"]
     if len(trades) < 2:
-        raise BizModelError("E05", f"a {kind} block needs two or more trades", block["line"])
+        raise BizModelError("E05", i18n.t("bizmodel.block_needs_two", kind=kind), block["line"])
     pairs = {(t["seller"], t["buyer"]) for t in trades}
     if len(pairs) > 1:
-        raise BizModelError("E05", f"all trades in a {kind} block must have the same seller and buyer", block["line"])
+        raise BizModelError("E05", i18n.t("bizmodel.block_same_parties", kind=kind), block["line"])
 
 
 # ---------------------------------------------------------------------------
@@ -331,8 +332,7 @@ def _group_pairs(ast):
         else:
             p = pairs[key]
             if g["kind"] != "single" or p["kind"] != "single":
-                raise BizModelError("E09", f"the trades from {key[0]!r} to {key[1]!r} appear in several groups with "
-                                           "bundle/timeline (not supported yet)", g["line"])
+                raise BizModelError("E09", i18n.t("bizmodel.several_groups", seller=key[0], buyer=key[1]), g["line"])
             p["trades"].extend(g["trades"])
     return list(pairs.values())
 
@@ -351,7 +351,7 @@ def _assign_columns(pairs):
         if a in col:
             return col[a]
         if a in path:
-            raise BizModelError("E09", f"the trades go around in a circle through {a!r} (not supported yet)",
+            raise BizModelError("E09", i18n.t("bizmodel.circle", id=a),
                                 next(p["line"] for p in pairs if p["buyer"] == a))
         sellers = [p["seller"] for p in pairs if p["buyer"] == a]
         col[a] = 0 if not sellers else 1 + max(depth(s, path | {a}) for s in sellers)
@@ -389,7 +389,7 @@ def _order_columns(pairs, ids, col):
         for p in ps:
             if p["buyer"] != last:
                 if p["buyer"] in done:
-                    raise BizModelError("E09", f"the arrows to {p['buyer']!r} would cross (not supported yet)", p["line"])
+                    raise BizModelError("E09", i18n.t("bizmodel.arrows_cross", buyer=p['buyer']), p["line"])
                 done.add(last)
                 last = p["buyer"]
         gaps.append(ps)
@@ -410,22 +410,19 @@ def layout(ast):
         forward = next((q for q in pairs[:i] if q["seller"] == p["buyer"] and q["buyer"] == p["seller"]), None)
         if forward is not None:
             if p["kind"] != "single" or forward["kind"] != "single":
-                raise BizModelError("E09", f"the trades between {p['seller']!r} and {p['buyer']!r} go both ways, "
-                                           "which is supported only for single trades (not bundle/timeline)", p["line"])
+                raise BizModelError("E09", i18n.t("bizmodel.both_ways", seller=p['seller'], buyer=p['buyer']), p["line"])
             reverse_pairs.append(p)
     forward_pairs = [p for p in pairs if p not in reverse_pairs]
     for p in pairs:
         if p["kind"] == "timeline" and (any(q["seller"] == p["buyer"] for q in pairs)
                                         or sum(1 for q in pairs if q["buyer"] == p["buyer"]) > 1):
-            raise BizModelError("E09", f"{p['buyer']!r} receives a timeline but also sells or buys elsewhere "
-                                       "(not supported yet)", p["line"])
+            raise BizModelError("E09", i18n.t("bizmodel.timeline_elsewhere", buyer=p['buyer']), p["line"])
     ids, col = _assign_columns(forward_pairs)
     # 列を飛ばす取引は、隣り合う列の間の取引とは別に扱う（中間の企業の下の行を、横に渡す。#524）
     long_pairs = [p for p in forward_pairs if col[p["buyer"]] != col[p["seller"]] + 1]
     for p in long_pairs:
         if p["kind"] != "single":
-            raise BizModelError("E09", f"the {p['kind']} from {p['seller']!r} to {p['buyer']!r} skips a column "
-                                       "(only single trades can skip a column)", p["line"])
+            raise BizModelError("E09", i18n.t("bizmodel.skips_column", kind=p['kind'], seller=p['seller'], buyer=p['buyer']), p["line"])
     normal = [p for p in forward_pairs if p not in long_pairs]
     columns, gaps = _order_columns(normal, ids, col)
     extra_pairs = long_pairs + reverse_pairs   # 通常の行の下に、1取引1行で積む取引
@@ -477,8 +474,7 @@ def layout(ast):
         for c in range(min(col[p["seller"]], col[p["buyer"]]) + 1, max(col[p["seller"]], col[p["buyer"]])):
             for aid in columns[c]:
                 if ranges[aid][0] < p["bottom"] and ranges[aid][1] > p["top"]:
-                    raise BizModelError("E09", f"the trade from {p['seller']!r} to {p['buyer']!r} would pass through "
-                                               f"{aid!r} (no free row for it)", p["line"])
+                    raise BizModelError("E09", i18n.t("bizmodel.passes_through", seller=p['seller'], buyer=p['buyer'], id=aid), p["line"])
 
     for g, ps in enumerate(gaps):
         x1, x2, brace_x = spans[g]

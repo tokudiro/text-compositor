@@ -11,6 +11,7 @@ from xml.sax.saxutils import escape
 
 from text_compositor import bizmodel_render as core
 from text_compositor.bizmodel_render import BizModelError
+from text_compositor import i18n
 
 # 枠: (キー, 略号, 見出し)。表示と、ASTのキーの順は、この並びに従う
 BLOCKS = (
@@ -65,39 +66,39 @@ def parse(text):
             continue
         first = toks[0]
         if first.kind != "ident":
-            raise BizModelError("E06", f"unexpected {first.value!r} at the start of a statement"
-                                       + (" (flow notation statements do not belong to 'type canvas')"
+            raise BizModelError("E06", i18n.t("bizmodel.unexpected_at_start", token=first.value)
+                                       + (i18n.t("bizmodel.flow_statement_in_canvas")
                                           if first.kind in ("arrow", "lbrace", "rbrace") else ""),
                                 lineno, first.col)
         word = first.value
         if word == "type":
             if seen_statement:
-                raise BizModelError("E06", "'type' must come before any other statement", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.type_first"), lineno, first.col)
             seen_statement = True
             if len(toks) != 2 or toks[1].kind != "ident" or toks[1].value != "canvas":
-                raise BizModelError("E06", "expected 'type canvas'", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.expected_type_canvas"), lineno, first.col)
             continue
         seen_statement = True
         if word == "title":
             if title is not None:
-                raise BizModelError("E06", "'title' can be written only once", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.title_once"), lineno, first.col)
             if len(toks) != 2 or toks[1].kind != "string":
-                raise BizModelError("E06", "'title' needs a quoted text (title \"...\")", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.title_needs_text"), lineno, first.col)
             title = toks[1].value
         elif word in KEYS:
             if len(toks) < 2 or toks[1].kind != "string":
-                raise BizModelError("E06", f"'{word}' needs a quoted text ({word} \"...\")", lineno, first.col)
+                raise BizModelError("E06", i18n.t("bizmodel.needs_quoted_text", word=word), lineno, first.col)
             if len(toks) > 2:
-                raise BizModelError("E06", f"unexpected {toks[2].value!r} (one item per line)", lineno, toks[2].col)
+                raise BizModelError("E06", i18n.t("bizmodel.one_item_per_line", token=toks[2].value), lineno, toks[2].col)
             if toks[1].value.strip() == "":
-                raise BizModelError("E02", f"'{word}' is empty", lineno, toks[1].col)
+                raise BizModelError("E02", i18n.t("bizmodel.empty", word=word), lineno, toks[1].col)
             blocks[word].append({"text": toks[1].value, "line": lineno})
         elif word in _FLOW_WORDS or (len(toks) > 1 and toks[1].kind == "arrow"):
-            raise BizModelError("E06", f"{word!r} belongs to the flow notation, not to 'type canvas'", lineno, first.col)
+            raise BizModelError("E06", i18n.t("bizmodel.flow_word_in_canvas", word=word), lineno, first.col)
         else:
-            raise BizModelError("E06", f"unknown key {word!r} (keys: {', '.join(KEYS)})", lineno, first.col)
+            raise BizModelError("E06", i18n.t("bizmodel.unknown_key", word=word, keys=', '.join(KEYS)), lineno, first.col)
     if not any(blocks.values()):
-        raise BizModelError("E08", "the canvas has no item")
+        raise BizModelError("E08", i18n.t("bizmodel.canvas_no_item"))
     return {"type": "canvas", "title": title, "blocks": blocks}
 
 

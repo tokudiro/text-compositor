@@ -146,7 +146,7 @@ class TestConfigValidation:
         with pytest.raises(SystemExit):
             with diagnostics.collect() as sink:
                 load_config_file(self._write(tmp_path, "fonts:\n  dirs: fonts\nchapters:\n  - a.md\n"))
-        assert any("fonts.dirs" in d.message and "unknown key" in d.message for d in sink.errors)
+        assert any("fonts.dirs" in d.message and "知らないキー" in d.message for d in sink.errors)
 
     def test_a_wrong_type_is_fail_fast(self, tmp_path):
         with pytest.raises(SystemExit):

@@ -48,7 +48,7 @@ ALERT_TITLES = {'note': 'Note', 'tip': 'Tip', 'important': 'Important', 'warning
 # 図として表示するフェンスの言語。dot・graphvizは、Typstのdiagraphで描く（#264。PDFと同じ経路）。
 _DIAGRAM_LANGS = ('mermaid', 'plantuml', 'd2', 'structurizr', 'svg', 'dot', 'graphviz', 'pikchr', 'flowchart', 'cetz', 'fletcher', 'timeliney', 'finite', 'vega-lite', 'vega', 'wavedrom', 'bytefield', 'bizmodel', 'sysml')
 _UNSUPPORTED_FENCES = {
-    'typst-exec': "'typst-exec' is not supported in HTML output yet (#182)",
+    'typst-exec': "html.typst_exec_unsupported",   # 文の一覧表（messages.py）の名前
 }
 
 # Markdown・図のほかに、開けるファイル（#196）: `.txt`（等幅の素のテキスト）・`.csv`（表）・`.svg`（画像）・
@@ -218,7 +218,7 @@ class _TokenRenderer(RendererHTML):
         result = super().renderInline(tokens, options, env)
         unclosed = sum(1 for emitted in env["html_span_stack"] if emitted)
         if env["html_span_stack"]:
-            self.owner._warn_here(f"Unclosed <span style=\"color:...\"> in {self.owner.current_file}; closing it automatically.")
+            self.owner._warn_here(i18n.t("render.unclosed_span", file=self.owner.current_file))
             result += "</span>" * unclosed
         return result
 
@@ -644,7 +644,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
             spec = parse_table_fence(content, attrs)
         except TableFenceError as e:
             at = line + e.line if line and e.line else line
-            self._warn_line(f"{str(e).rstrip('.')}; showing the source as a code block.", at)
+            self._warn_line(i18n.t("html.source_as_code_block", reason=str(e).rstrip('.。')), at)
             return self._code_block(content, 'table')
 
         tokens = []
@@ -700,7 +700,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         elif lang in chordpro_render.LANGS and self.chordpro_enabled:
             return self._chordpro_html(code, code_line=code_line or line)
         elif lang in _UNSUPPORTED_FENCES:
-            self._warn_line(f"{_UNSUPPORTED_FENCES[lang]}; showing the source as a code block.", line)
+            self._warn_line(i18n.t("html.source_as_code_block", reason=i18n.t(_UNSUPPORTED_FENCES[lang])), line)
         return self._code_block(code, lang)
 
     def _math_inline_html(self, token) -> str:
@@ -781,15 +781,14 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
             return src
         if src.startswith('//') or _URL_SCHEME_RE.match(src):
             if not self.allow_external_images:
-                self._warn_line(f"External image blocked by default (referenced from {self.current_file}): {src}. "
-                                f"Set allow_external_images to load it (see doc/spec.md, #238).")
+                self._warn_line(i18n.t("html.external_image_blocked", file=self.current_file, src=src))
                 return None
             return src
         abs_path = self._local_asset_path(src)
         self.dependencies.add(abs_path)
         if not os.path.exists(abs_path):
             # PDFは、画像が無いとFail-fastで止める。HTMLは、確認用の表示なので、警告にとどめ、他の部分は表示する。
-            self._warn_line(f"Image not found: {abs_path} (referenced from {self.current_file})")
+            self._warn_line(i18n.t("render.image_not_found", path=abs_path, file=self.current_file))
         return self._url_for(abs_path)
 
     def _size_attr(self, width, height) -> str:
@@ -827,7 +826,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
         elif align == 'left':
             styles.append('display:block;margin-right:auto')
         elif align:
-            self._warn_line(f"Ignoring invalid align {align!r} in {self.current_file}; expected left, center or right.")
+            self._warn_line(i18n.t("layout.bad_align", align=align, file=self.current_file))
         src = attrs.get("src", "")
         url = self._asset_url(src)
         if url is None:
@@ -855,21 +854,20 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
             return ''  # セル全体を包むspanは、セルの装飾（_style_cell）になっている
         attrs = dict(span.attrs)
         if 'bg' in attrs or 'border' in attrs:
-            self._warn_line(f"Ignoring bg/border in {self.current_file}: they apply only to a span that wraps the "
-                            f"entire table cell, e.g. | [text]{{bg=\"#eeeeee\"}} |.")
+            self._warn_line(i18n.t("render.bg_border_ignored", file=self.current_file))
         styles = []
         color = attrs.get('color')
         if color:
             if _CSS_COLOR_RE.match(str(color).strip()):
                 styles.append(f'color:{str(color).strip()}')
             else:
-                self._warn_line(f"Ignoring invalid color {color!r} in {self.current_file}.")
+                self._warn_line(i18n.t("html.bad_color", color=color, file=self.current_file))
         size = attrs.get('size')
         if size is not None:
             if self.FONT_SIZE_RE.match(str(size)):
                 styles.append(f'font-size:{size}')
             else:
-                self._warn_line(f"Ignoring invalid size {size!r} in {self.current_file}; expected e.g. '10pt'.")
+                self._warn_line(i18n.t("html.bad_size", size=size, file=self.current_file))
         return ';'.join(styles)
 
     # セル単位のborderの値（#89）と、CSSの`border`。太さと色は、PDFの表の既定（1pt・黒）に揃えた。
@@ -891,13 +889,12 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
             if _CSS_COLOR_RE.match(str(bg).strip()):
                 styles.append(f'background:{str(bg).strip()}')
             else:
-                self._warn_line(f"Ignoring invalid bg {bg!r} in {self.current_file}.")
+                self._warn_line(i18n.t("html.bad_bg", bg=bg, file=self.current_file))
         border = attrs.get('border')
         if border:
             css = self._CELL_BORDERS.get(str(border).lower())
             if css is None:
-                self._warn_line(f"Ignoring invalid border {border!r} in {self.current_file}; "
-                                f"expected one of {', '.join(self._CELL_BORDERS)}.")
+                self._warn_line(i18n.t("render.bad_border", border=border, file=self.current_file, choices=', '.join(self._CELL_BORDERS)))
             else:
                 styles.append(f'border:{css}')
         if styles:
@@ -930,7 +927,7 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
             if _CSS_COLOR_RE.match(color):
                 stack.append(True)
                 return f'<span style="color:{color}">'
-            self._warn_line(f"Ignoring invalid color {color!r} in {self.current_file}.")
+            self._warn_line(i18n.t("html.bad_color", color=color, file=self.current_file))
             stack.append(False)
             return ''
         if self.HTML_SPAN_CLOSE_RE.match(content) and stack:

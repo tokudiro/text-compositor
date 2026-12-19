@@ -9,6 +9,7 @@ import re
 from markdown_it import MarkdownIt
 
 from text_compositor import sysml_render
+from text_compositor import i18n
 
 FORM_MERMAID = "mermaid"
 OUTPUT_SUFFIX = ".github.md"
@@ -98,7 +99,7 @@ def convert_model(path, text, sysml_bin):
         files = sysml_render.folder_files(path, text)
         views = sysml_render.list_views(sysml_bin(), files, name)
         if not views:
-            raise ExportError([(1, f"{name} declares no view, so there is no diagram to export.")])
+            raise ExportError([(1, i18n.t("export.no_view", name=name))])
         parts = [f"# {os.path.splitext(name)[0]}", ""]
         for view in views:
             diagram = sysml_render.render_text(sysml_bin(), files, form=FORM_MERMAID, view=view, entry=name)

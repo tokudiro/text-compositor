@@ -297,6 +297,55 @@ def test_a_vega_external_resource_hint_follows_the_language():
     assert str(en.value).endswith('Write the data inline with "data": {"values": [...]}.')
 
 
+@pytest.mark.parametrize("name", ("bizmodel_render.py", "bizmodel_canvas.py"))
+def test_bizmodel_errors_have_no_message_outside_the_catalog(name):
+    """ビジネスモデル図のエラー（BizModelError(番号, 文, ...)）の文を、コードに直接書いていない。"""
+    import ast
+    import pathlib
+    import re
+    import text_compositor
+    path = pathlib.Path(text_compositor.__file__).parent / name
+    found = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "BizModelError" and len(node.args) > 1:
+            text = _literal_text(node.args[1])
+            if text is not None and re.search(r"[A-Za-z぀-ヿ一-鿿]", text):
+                found.append(f"{name}:{node.lineno}: {text!r}")
+    assert found == []
+
+
+def test_a_bizmodel_error_follows_the_language():
+    from text_compositor import bizmodel_render
+    text = 'company A "A"\nA -> Nobody : goods "x" / money "1円"\n'
+    with pytest.raises(bizmodel_render.BizModelError) as ja:
+        bizmodel_render.parse(text)
+    with i18n.use("en"), pytest.raises(bizmodel_render.BizModelError) as en:
+        bizmodel_render.parse(text)
+    assert ja.value.code == en.value.code
+    assert "宣言されていません" in ja.value.message and "2行目" in str(ja.value)
+    assert en.value.message == "'Nobody' is not declared (use company/person)" and "(line 2" in str(en.value)
+
+
+def test_a_chordpro_warning_follows_the_language():
+    from text_compositor import chordpro_render
+    with i18n.use("en"):
+        song = chordpro_render.parse("{define: G}\n")
+    assert song.warnings == [(1, "Unsupported directive 'define'; ignored.")]
+    assert chordpro_render.parse("{define: G}\n").warnings == [(1, "ディレクティブ'define'には対応していないため、無視します。")]
+
+
+def test_an_unknown_config_key_suggests_the_nearest_key_in_both_languages():
+    from text_compositor import config
+    errors = []
+    config._collect_unknown_keys({"titel": 1}, {"title", "author"}, "document", errors)
+    with i18n.use("en"):
+        config._collect_unknown_keys({"titel": 1}, {"title", "author"}, "document", errors)
+        config._collect_unknown_keys({"zzz": 1}, {"title", "author"}, "document", errors)
+    assert errors == ["document.titel: 知らないキーです。'title'のことですか？ 使えるキー: author, title。",
+                      "document.titel: unknown key. Did you mean 'title'? Allowed keys: author, title.",
+                      "document.zzz: unknown key. Allowed keys: author, title."]
+
+
 def test_the_api_reports_a_missing_file_in_the_requested_language(tmp_path):
     missing = str(tmp_path / "nope.md")
     ja = render_html(missing, plugins=PLAIN).errors[0]
