@@ -98,8 +98,8 @@ class TestMermaidBrowserLifecycle:
             with pytest.raises(SystemExit):
                 b.ensure_page(True, False)
         assert browser.closed
-        assert any("no longer available" in d.message for d in c.items if d.severity == "info")
-        assert any("No system Chrome/Edge found" in d.message for d in c.errors)
+        assert any("使えなくなった" in d.message for d in c.items if d.severity == "info")
+        assert any("Chrome・Edgeが見つかりません" in d.message for d in c.errors)
 
 
 class TestSessionCleanup:

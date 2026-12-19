@@ -102,11 +102,11 @@ class TestSourceFiles:
         assert result.ok and not result.warnings
         assert '<pre class="plain-text">{&quot;a&quot;: 1}' in html or '<pre class="plain-text">{"a": 1}' in html
         assert "highlighted" not in html and "code.highlighted" not in html
-        assert any("Pygments is not installed" in d.message for d in result.diagnostics)
+        assert any("Pygmentsが入っていない" in d.message for d in result.diagnostics)
 
     def test_a_non_utf8_file_is_still_an_error(self, tmp_path):
         result, _ = convert(tmp_path, "a.yaml", "日本語".encode("cp932"))
-        assert not result.ok and "not UTF-8" in result.errors[0].message
+        assert not result.ok and "UTF-8（BOMなし）ではない" in result.errors[0].message
 
 
 class TestFencedCode:

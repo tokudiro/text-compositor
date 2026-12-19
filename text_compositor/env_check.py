@@ -7,6 +7,7 @@ from collections import namedtuple
 from text_compositor.config import _load_project_config, yaml
 from text_compositor.deps import D2_ASSETS, font_file_names, TEMURIN_JRE_ASSETS, temurin_jre_release, _d2_bin_path, _d2_cache_root, _jre_cache_root, _structurizr_cli_cache_root, _structurizr_cli_lib_dir, _temurin_platform_key, _user_cache_dir, find_system_browser, find_system_d2, find_system_java, find_system_sysml, bundled_sysml_bin, SYSML_ASSETS, SYSML_RELEASE
 from text_compositor.log import _warn
+from text_compositor import i18n
 
 def _typst_version_info(repo_root):
     """typstのインストール済みバージョンと、requirements.txtでピン留めされたバージョンを返す
@@ -37,10 +38,7 @@ def check_typst_version(repo_root):
     無い場合は何もしない（将来pipインストール化された場合等を想定）。"""
     installed_version, pinned_version = _typst_version_info(repo_root)
     if installed_version and pinned_version and installed_version != pinned_version:
-        _warn(f"Installed typst version ({installed_version}) does not match "
-              f"the version pinned in requirements.txt ({pinned_version}). Output may differ "
-              f"from what's expected (see spec ch.9, deterministic output). "
-              f"Run: pip install typst=={pinned_version}")
+        _warn(i18n.t("env.typst_version_mismatch", installed=installed_version, pinned=pinned_version))
 
 # 実行環境の前提を事前確認する`--check-env`（#37）。status: "OK"/"WARN"/"NG"。
 # NGはこのままではビルドが失敗する状態、WARNは動作はするが何か（自動ダウンロード等）が

@@ -63,7 +63,7 @@ class TestPdf:
     def test_other_tags_still_warn_and_are_ignored(self, tag):
         out, warnings = _typst(f"x{tag}y\n")
         assert "#linebreak()" not in out
-        assert len(warnings) == 1 and "HTML tag detected" in warnings[0]
+        assert len(warnings) == 1 and "HTMLのタグがあります" in warnings[0]
 
     def test_two_brs_make_two_breaks(self):
         out, _ = _typst("a<br><br>b\n")

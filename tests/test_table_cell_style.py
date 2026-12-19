@@ -66,17 +66,17 @@ class TestIgnored:
     def test_partial_span_is_ignored_with_warning(self, capsys):
         out = render(table("前の[背景]{bg=red}後ろ", "plain"))
         assert "table.cell" not in out and "fill:" not in out
-        assert "Ignoring bg/border" in capsys.readouterr().out
+        assert "bg・borderを無視します" in capsys.readouterr().out
 
     def test_span_outside_a_table_is_ignored_with_warning(self, capsys):
         out = render("本文の[一部]{bg=red}です。\n")
         assert "fill:" not in out
-        assert "Ignoring bg/border" in capsys.readouterr().out
+        assert "bg・borderを無視します" in capsys.readouterr().out
 
     def test_invalid_border_is_ignored_but_bg_is_kept(self, capsys):
         out = render(table('[x]{bg=red border=wavy}', "plain"))
         assert "table.cell(fill: red)[x]" in out and "stroke" not in out
-        assert "invalid border 'wavy'" in capsys.readouterr().out
+        assert "border 'wavy'は正しくない" in capsys.readouterr().out
 
     def test_invalid_border_only_falls_back_to_plain_cell(self, capsys):
         out = render(table("[x]{border=wavy}", "plain"))

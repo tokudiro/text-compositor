@@ -4,6 +4,7 @@
 """
 import re
 from text_compositor.typst_literal import escape_string_literal, insert_soft_break_hints, _typst_multiline_literal
+from text_compositor import i18n
 
 
 class InlineMixin:
@@ -161,14 +162,13 @@ class InlineMixin:
                 attrs = dict(t.attrs)
                 if ('bg' in attrs or 'border' in attrs) and not t.meta.get('cell_style'):
                     # セル全体を包むspanは、_table_cell_openが既にtable.cell()へ変換して印を付けている
-                    self._warn_here(f"Ignoring bg/border in {self.current_file}: they apply only to a span that "
-                                    f"wraps the entire table cell, e.g. | [text]{{bg=\"#eeeeee\"}} |.",
+                    self._warn_here(i18n.t("render.bg_border_ignored", file=self.current_file),
                                     line=self._line_of(t))
                 color = attrs.get('color')
                 size = attrs.get('size')
                 if size is not None and not self.FONT_SIZE_RE.match(str(size)):
                     line_no = self._line_of(t)
-                    self._warn_here(f"Ignoring invalid size {size!r} in {self.current_file}:{line_no if line_no else '?'}; expected e.g. '10pt'.",
+                    self._warn_here(i18n.t("render.bad_size", size=size, file=self.current_file, line=line_no if line_no else '?'),
                                     line=line_no)
                     size = None
                 text_args = []
@@ -209,13 +209,13 @@ class InlineMixin:
                 res.append(f'#mi({_typst_multiline_literal(t.content.strip())})')
             else:
                 line_no = self._line_of(t)
-                self._warn_here(f"Unhandled inline token '{t.type}' at {self.current_file}:{line_no if line_no else '?'}", line=line_no)
+                self._warn_here(i18n.t("render.unhandled_inline", token=t.type, file=self.current_file, line=line_no if line_no else '?'), line=line_no)
             # 改行直後のテキストのみ行頭エスケープの対象にする
             at_line_start = t.type in ['softbreak', 'hardbreak'] or (
                 t.type == 'html_inline' and bool(self.HTML_BR_RE.match(t.content.strip())))
         if html_span_depth > 0:
             # 壊れたTypstコード（閉じ角括弧の不足）を生成しないよう自動で閉じ、書き忘れに気付けるよう警告する
-            self._warn_here(f"Unclosed <span style=\"color:...\"> in {self.current_file}; closing it automatically.")
+            self._warn_here(i18n.t("render.unclosed_span", file=self.current_file))
             res.append(']' * html_span_depth)
         return "".join(res)
 

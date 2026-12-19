@@ -1,7 +1,7 @@
 """診断の受け皿（diagnostics）と、既存のCLI出力が変わらないことのテスト（#167）。"""
 import pytest
 
-from text_compositor import diagnostics
+from text_compositor import diagnostics, i18n
 from text_compositor.log import _error, _log_info, _log_success, _log_verbose
 from text_compositor.renderer import TypstRenderer
 import text_compositor.log as log_mod
@@ -176,25 +176,26 @@ class TestRendererLocations:
 
     def test_html_warning_has_file_and_the_block_line(self):
         c = self.render("# T\n\ntext\n\nbefore <span>x</span> after\n")
-        html = [d for d in c.warnings if "HTML tag" in d.message]
+        html = [d for d in c.warnings if "HTMLのタグ" in d.message]
         assert html and all(d.file == "doc.md" and d.line == 5 for d in html)
 
     def test_invalid_span_size_warning_has_a_location(self):
         c = self.render("a\n\n[x]{size=oops}\n")
-        w = [d for d in c.warnings if "invalid size" in d.message]
+        w = [d for d in c.warnings if "のsize 'oops'は正しくない" in d.message]
         assert w and w[0].file == "doc.md" and w[0].line == 3
 
     def test_unknown_front_matter_key_is_attributed_to_the_file(self):
         c = self.render("---\nbogus: 1\n---\n# T\n")
-        w = [d for d in c.warnings if "Unknown front-matter key" in d.message]
+        w = [d for d in c.warnings if "使えないキー" in d.message]
         assert w and w[0].file == "doc.md"
 
     def test_no_file_when_rendering_a_bare_string(self):
         c = self.render("a\n\n[x]{size=oops}\n", filepath="")
-        w = [d for d in c.warnings if "invalid size" in d.message]
+        w = [d for d in c.warnings if "のsize 'oops'は正しくない" in d.message]
         assert w and w[0].file is None
 
     def test_cli_message_is_unchanged_when_the_line_is_known(self, capsys):
         renderer = TypstRenderer(line_mapping="off")
-        renderer.render("a\n\n[x]{size=oops}\n", filepath="doc.md")
+        with i18n.use("en"):
+            renderer.render("a\n\n[x]{size=oops}\n", filepath="doc.md")
         assert "[Warning] Ignoring invalid size 'oops' in doc.md:3; expected e.g. '10pt'." in capsys.readouterr().out

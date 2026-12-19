@@ -7,6 +7,7 @@ import sys
 
 from text_compositor import sysml_render
 from text_compositor.layout_blocks import LayersMatch
+from text_compositor import i18n
 
 
 class LayoutMixin:
@@ -74,8 +75,7 @@ class LayoutMixin:
         block_name = 'layout-left' if flip else 'layout-right'
         match = next(iter(self._diagram_matches(inner_text)), None)
         if not match:
-            self._error_here(f"'{block_name}' block in {self.current_file} must contain exactly one "
-                  "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fence or a standalone image.")
+            self._error_here(i18n.t("layout.needs_one", name=block_name, file=self.current_file))
             sys.exit(1)
         surrounding_md = (inner_text[:match.start()] + inner_text[match.end():]).strip()
         text_typst = self._render_markdown_segment(surrounding_md, False).strip()
@@ -99,8 +99,7 @@ class LayoutMixin:
         各図の直前にあるテキスト（キャプション）は、その図と同じ列にまとめて配置する。"""
         matches = self._diagram_matches(inner_text)
         if len(matches) != 2:
-            self._error_here(f"'layout-compare' block in {self.current_file} must contain exactly two "
-                  f"```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fences or images (found {len(matches)}).")
+            self._error_here(i18n.t("layout.compare_needs_two", file=self.current_file, count=len(matches)))
             sys.exit(1)
         cells = []
         prev_end = 0
@@ -150,8 +149,7 @@ class LayoutMixin:
         図/画像の抽出はlayout-right/layout-compareと同じDIAGRAM_OR_IMAGE_REを再利用する（#77）。"""
         match = next(iter(self._diagram_matches(inner_text)), None)
         if not match:
-            self._error_here(f"'layout-feature' block in {self.current_file} must contain exactly one "
-                  "```mermaid/```plantuml/```d2/```structurizr/```dot/```graphviz/```pikchr/```cetz/```fletcher/```timeliney/```finite/```vega-lite/```vega/```wavedrom/```bytefield/```bizmodel/```sysml/```svg fence or a standalone image.")
+            self._error_here(i18n.t("layout.needs_one", name="layout-feature", file=self.current_file))
             sys.exit(1)
         catchcopy_md = (inner_text[:match.start()] + inner_text[match.end():]).strip()
         catchcopy_typst = self._render_markdown_segment(catchcopy_md, False).strip()

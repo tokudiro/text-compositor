@@ -29,33 +29,33 @@ class TestCoverNoneNotice:
         typst_code, infos = _render_first_chapter(tmp_path, DESIGN_DOC, "none")
         assert "1 はじめに と 目標" not in typst_code   # 既定の挙動は変えない
         assert "本文の段落" in typst_code
-        notices = [m for m in infos if m.startswith("Cover:")]
+        notices = [m for m in infos if m.startswith("表紙:")]
         assert len(notices) == 1
-        assert "'none' (the default)" in notices[0]
+        assert "'none'（既定）" in notices[0]
         assert "1 はじめに と 目標" in notices[0]
         assert "'markdown'" in notices[0] and "'template'" in notices[0]
 
     def test_replace_keeps_the_existing_message(self, tmp_path):
         _, infos = _render_first_chapter(tmp_path, DESIGN_DOC, "replace")
-        notices = [m for m in infos if m.startswith("Cover:")]
+        notices = [m for m in infos if m.startswith("表紙:")]
         assert len(notices) == 1
-        assert notices[0].startswith("Cover: replaced the leading title slide of")
-        assert "(the default)" not in notices[0]
+        assert notices[0].startswith("表紙: ") and "先頭のタイトルのスライドを、置き換えました" in notices[0]
+        assert "（既定）" not in notices[0]
 
     def test_markdown_and_template_keep_the_heading_without_notice(self, tmp_path):
         for mode in ("markdown", "template"):
             typst_code, infos = _render_first_chapter(tmp_path, DESIGN_DOC, mode)
             assert "1 はじめに と 目標" in typst_code
-            assert not [m for m in infos if m.startswith("Cover:")]
+            assert not [m for m in infos if m.startswith("表紙:")]
 
     def test_later_chapters_keep_their_heading(self, tmp_path):
         typst_code, infos = _render_first_chapter(tmp_path, DESIGN_DOC, "none", is_first_chapter=False)
         assert "1 はじめに と 目標" in typst_code
-        assert not [m for m in infos if m.startswith("Cover:")]
+        assert not [m for m in infos if m.startswith("表紙:")]
 
     def test_heading_after_a_layout_block_is_not_dropped(self, tmp_path):
         """先頭の断片だけが対象。2つめ以降の断片の見出しは、noneでも外さない。"""
         md = "本文が先。\n\n::: align {align=right}\n右寄せ\n:::\n\n# 後の見出し\n"
         typst_code, infos = _render_first_chapter(tmp_path, md, "none")
         assert "後の見出し" in typst_code
-        assert not [m for m in infos if m.startswith("Cover:")]
+        assert not [m for m in infos if m.startswith("表紙:")]

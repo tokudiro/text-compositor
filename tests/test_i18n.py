@@ -133,7 +133,8 @@ def test_the_api_writes_errors_in_the_requested_language(tmp_path):
     en = render_html(str(path), plugins=PLAIN, lang="en").errors[0]
     assert "BOMつきのUTF-8" in ja.detail and "文字コードは" in ja.detail
     assert "UTF-8 with a BOM" in en.detail and "Save the file again" in en.detail
-    assert en.message == ja.message   # 要約（もともと英語）は、変えない
+    assert ja.message == "'bom.txt'は、UTF-8（BOMなし）ではないため、表示できません。"   # 要約も、言語に合わせる（#722）
+    assert en.message == "'bom.txt' is not UTF-8 (without BOM), so it cannot be shown."
 
 
 def _html(path, tmp_path, **options):
@@ -208,7 +209,10 @@ def test_cli_without_lang_keeps_the_default(capsys):
 
 # 文を、すべて`i18n.t`で出すようにしたモジュール。段階的に増やす（#722）
 TRANSLATED_MODULES = ("api.py", "build.py", "compiler.py", "renderer_diagrams.py", "deps.py", "aggregate_join.py",
-                      "chapter_list.py", "chapters.py", "config.py", "document.py", "table_fence.py", "fonts.py", "project.py")
+                      "chapter_list.py", "chapters.py", "config.py", "document.py", "table_fence.py", "fonts.py", "project.py",
+                      "html_output.py", "mermaid.py", "renderer.py", "renderer_inline.py", "renderer_tokens.py",
+                      "renderer_layout.py", "renderer_tables.py", "diagram_svg.py", "layers_html.py", "layers_pdf.py",
+                      "layers_stack.py", "env_check.py")
 _DIAGNOSTIC_CALLS = {"_error", "_warn", "_hint", "_log_info", "_log_verbose", "_log_success", "_error_here", "_warn_here",
                      "error", "warning", "hint", "info", "emit",
                      "ChapterListError", "TableFenceError"}
@@ -291,6 +295,20 @@ def test_no_message_takes_an_argument_named_key():
     assert "key" not in names
 
 
+def test_no_message_name_is_written_twice():
+    """辞書に同じ名前を2回書くと、後の文が前の文を黙って上書きする。`problems()`では見つからないため、ソースを読んで調べる。"""
+    import ast
+    import collections
+    import inspect
+    from text_compositor import messages
+    tree = ast.parse(inspect.getsource(messages))
+    catalog = next(node.value for node in tree.body
+                   if isinstance(node, ast.Assign) and isinstance(node.value, ast.Dict)
+                   and any(getattr(target, "id", None) == "MESSAGES" for target in node.targets))
+    counts = collections.Counter(key.value for key in catalog.keys)
+    assert [name for name, count in counts.items() if count > 1] == []
+
+
 def test_a_download_retry_follows_the_language(tmp_path, capsys, monkeypatch):
     import urllib.request
     from text_compositor import deps
@@ -349,3 +367,27 @@ def test_a_missing_glyph_warning_follows_the_language(monkeypatch):
             fonts.warn_missing_glyphs("한", "a.md", font_dir="unused")
     ja, en = [d.message for d in sink.of("warning")]
     assert ja.startswith("ハングルの1文字が") and en.startswith("1 Hangul character(s)")
+
+
+def test_an_unsupported_file_names_a_missing_extension_in_the_language(tmp_path):
+    path = tmp_path / "noext"
+    path.write_text("x", encoding="utf-8")
+    ja = render_html(str(path), plugins=PLAIN).errors[0]
+    en = render_html(str(path), plugins=PLAIN, lang="en").errors[0]
+    assert ja.message == "'noext'は開けません: ファイルの種類'（拡張子なし）'には、対応していません。"
+    assert en.message == "'noext' cannot be opened: the file type '(no extension)' is not supported."
+
+
+def test_a_csv_row_with_the_wrong_number_of_columns_follows_the_language(capsys):
+    from text_compositor.renderer import TypstRenderer
+    renderer = TypstRenderer.__new__(TypstRenderer)
+    renderer.current_file = "data.csv"
+    for lang, header in (("ja", True), ("en", True), ("ja", False), ("en", False)):
+        renderer.csv_header = header
+        with i18n.use(lang), pytest.raises(SystemExit):
+            renderer._render_csv_table("a,b\n1\n")
+    out = capsys.readouterr().out
+    assert "data.csv:2: 列は2個のはずですが（見出しの行から）、1個あります。" in out
+    assert "data.csv:2: expected 2 columns (from the header row), got 1." in out
+    assert "data.csv:2: 列は2個のはずですが（1行目から）、1個あります。" in out
+    assert "data.csv:2: expected 2 columns (from the first row), got 1." in out

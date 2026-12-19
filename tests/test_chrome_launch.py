@@ -62,7 +62,7 @@ def test_a_slow_start_reports_how_long_it_waited(fast, monkeypatch, tmp_path, ca
         launch(monkeypatch, tmp_path, proc)
     captured = capsys.readouterr()
     message = captured.out + captured.err
-    assert "did not become ready in time" in message and "still starting" in message and "seconds" in message
+    assert "時間内に準備できませんでした" in message and "まだ起動の途中" in message and "秒待って" in message
     assert proc.terminated
 
 
@@ -70,7 +70,7 @@ def test_an_exited_browser_reports_its_exit_code(fast, monkeypatch, tmp_path, ca
     with pytest.raises(SystemExit):
         launch(monkeypatch, tmp_path, FakeProc(exit_code=139))
     captured = capsys.readouterr()
-    assert "exited with code 139" in captured.out + captured.err
+    assert "終了コード139" in captured.out + captured.err
 
 
 def test_the_wait_limit_is_long_enough_for_a_cold_start_on_ci():

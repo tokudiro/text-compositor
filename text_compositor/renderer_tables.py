@@ -7,6 +7,7 @@ import csv
 import io
 
 from text_compositor.table_fence import TableFenceError, parse_table_fence
+from text_compositor import i18n
 
 
 class TableMixin:
@@ -26,7 +27,7 @@ class TableMixin:
         # csv.readerに任せる。
         rows = list(csv.reader(io.StringIO(text)))
         if not rows:
-            self._error_here(f"{self.current_file} is an empty CSV file.")
+            self._error_here(i18n.t("csv.empty", file=self.current_file))
             sys.exit(1)
 
         # csv_header（#220）: trueなら1行目をヘッダー行にする（既定）。falseなら、すべての行がデータ行で、
@@ -38,8 +39,7 @@ class TableMixin:
         cols = len(rows[0])
         for row_no, row in enumerate(rows[1:], start=2):
             if len(row) != cols:
-                self._error_here(f"{self.current_file}:{row_no}: expected {cols} columns (from the "
-                                 f"{'header' if self.csv_header else 'first'} row), got {len(row)}.", line=row_no)
+                self._error_here(i18n.t("csv.column_count", file=self.current_file, row=row_no, cols=cols, which=i18n.t("csv.header_row") if self.csv_header else i18n.t("csv.first_row"), count=len(row)), line=row_no)
                 sys.exit(1)
 
         if header is None:
@@ -126,8 +126,7 @@ class TableMixin:
         if border:
             stroke = self.CELL_BORDER_STROKES.get(str(border).lower())
             if stroke is None:
-                self._warn_here(f"Ignoring invalid border {border!r} in {self.current_file}; "
-                      f"expected one of {', '.join(self.CELL_BORDER_STROKES)}.")
+                self._warn_here(i18n.t("render.bad_border", border=border, file=self.current_file, choices=', '.join(self.CELL_BORDER_STROKES)))
             else:
                 args.append(f'stroke: {stroke}')
         return f'table.cell({", ".join(args)})[' if args else '['

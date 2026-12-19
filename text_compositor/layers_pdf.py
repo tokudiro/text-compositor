@@ -11,6 +11,7 @@ from typing import Optional
 from text_compositor.asset_path import resolve_local_asset
 from text_compositor.layers import LayerPart
 from text_compositor.typst_literal import escape_string_literal
+from text_compositor import i18n
 
 # 縦に長い重ねが、ページからはみ出さないための高さの上限。Typstは、箱をページをまたいで割れない。
 # templates/_common.typ の MAX_IMG_HEIGHT（通常の画像の上限）と同じ値。独自のテンプレートが、
@@ -56,7 +57,7 @@ class LayersPdfMixin:
         if src.startswith('data:'):
             return self._resolve_data_uri_asset(src)
         if _URL_SCHEME_RE.match(src):
-            self._warn_here(f"External image in a layers block is not loaded: {src}; skipped.", line=self._block_line)
+            self._warn_here(i18n.t("layers.external_image", src=src), line=self._block_line)
             return None
         # `%20`などの書き方も探す（#586）
         if src.startswith('/'):
@@ -65,6 +66,6 @@ class LayersPdfMixin:
             path = resolve_local_asset(self.current_dir, src)
         # 仕様9章: 画像パス欠損はフォールバックせず即エラー (Fail-fast)
         if not os.path.exists(path):
-            self._error_here(f"Image not found: {path} (referenced from {self.current_file})")
+            self._error_here(i18n.t("render.image_not_found", path=path, file=self.current_file))
             sys.exit(1)
         return path
