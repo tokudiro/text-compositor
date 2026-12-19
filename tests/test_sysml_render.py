@@ -31,10 +31,10 @@ def test_renders_the_only_view_as_d2(monkeypatch):
 
 
 @pytest.mark.parametrize("listing, message", [
-    ("", "no view"),
-    ("[]", "no view"),
-    ('[{"category":"view","name":"a"},{"category":"view","name":"b"}]', "exactly one view"),
-    ("not json", "view list"),
+    ("", "ビューがありません"),
+    ("[]", "ビューがありません"),
+    ('[{"category":"view","name":"a"},{"category":"view","name":"b"}]', "ビューを1つだけ描きます"),
+    ("not json", "ビューの一覧"),
 ])
 def test_needs_exactly_one_view(monkeypatch, listing, message):
     _fake(monkeypatch, listing=listing)
@@ -69,8 +69,8 @@ def test_fence_attributes():
     assert options("package P {}", '{direction=TB alt="view=x"}') == (None, "TB")
     assert options("package P {}", "") == (None, None)
     assert type(sysml_render.fence_code("d2", "a", "{view=x}")) is str
-    for code, attrs, message in (("package P {}", "{view=a}", "must be empty"), ("p", "{direction=UP}", "Unknown"),
-                                 ("", "", "Empty sysml fence")):
+    for code, attrs, message in (("package P {}", "{view=a}", "中を空にしてください"), ("p", "{direction=UP}", "使えません"),
+                                 ("", "", "sysmlのフェンスが空です")):
         with pytest.raises(sysml_render.SysmlError, match=message):
             options(code, attrs)
 
@@ -93,7 +93,7 @@ def test_selects_a_view_by_name(monkeypatch):
     calls = _fake(monkeypatch, listing=listing)
     sysml_render.render_text("sysml", {"core.sysml": "", "sub/v.sysml": ""}, view="b")
     assert calls[1][1:] == ["core.sysml", "sub/v.sysml", "-render", "b", "-render-form", "d2"]
-    with pytest.raises(sysml_render.SysmlError, match="no view named c"):
+    with pytest.raises(sysml_render.SysmlError, match="cという名前のビューはありません"):
         sysml_render.render_text("sysml", {"core.sysml": ""}, view="c")
 
 
@@ -107,9 +107,9 @@ def test_model_files_are_sorted_and_confined_to_the_project(tmp_path):
     files = sysml_render.model_files("model", str(project))
     assert list(files) == ["model/b.sysml", "model/sub/a.sysml"]
     for bad in ("../out.sysml", str(tmp_path / "out.sysml")):
-        with pytest.raises(sysml_render.SysmlError, match="outside"):
+        with pytest.raises(sysml_render.SysmlError, match="外にあります"):
             sysml_render.model_files([bad], str(project))
-    with pytest.raises(sysml_render.SysmlError, match="not a .sysml"):
+    with pytest.raises(sysml_render.SysmlError, match="ファイルでもフォルダでもありません"):
         sysml_render.model_files("missing.sysml", str(project))
     assert sysml_render.files_digest(files) != sysml_render.files_digest({**files, "model/b.sysml": "c"})
 
@@ -187,7 +187,7 @@ def test_one_view_of_several_is_rendered_by_name(monkeypatch):
     calls = _fake(monkeypatch, listing=TWO_VIEWS)
     sysml_render.render_text("sysml", {"model.sysml": TWO_VIEWS_MODEL}, view="P::second", direction="LR")
     assert calls[-1][-6:] == ["-render", "P::second", "-render-form", "d2", "-render-direction", "LR"]
-    with pytest.raises(sysml_render.SysmlError, match="no view named"):
+    with pytest.raises(sysml_render.SysmlError, match="という名前のビューはありません"):
         sysml_render.render_text("sysml", {"model.sysml": TWO_VIEWS_MODEL}, view="P::missing")
 
 

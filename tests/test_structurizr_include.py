@@ -43,12 +43,12 @@ class TestCollectIncludes:
         assert len(si.collect_includes("!include a.dsl\n", str(tmp_path), str(tmp_path))) == 2
 
     @pytest.mark.parametrize("path,message", [
-        ("../outside.dsl", "outside the project"),
-        ("/etc/passwd", "Absolute paths"),
-        ("C:\\x.dsl", "Absolute paths"),
-        ("https://example.com/a.dsl", "External URLs"),
-        ("model.txt", "Only .dsl files"),
-        ("missing.dsl", "was not found"),
+        ("../outside.dsl", "プロジェクトの外"),
+        ("/etc/passwd", "絶対パスは使えません"),
+        ("C:\\x.dsl", "絶対パスは使えません"),
+        ("https://example.com/a.dsl", "外部のURL"),
+        ("model.txt", r"\.dslのファイルだけ"),
+        ("missing.dsl", "見つかりません"),
     ])
     def test_rejects_what_it_cannot_safely_include(self, tmp_path, path, message):
         root = tmp_path / "proj"
@@ -65,7 +65,7 @@ class TestCollectIncludes:
             os.symlink(str(tmp_path / "secret.dsl"), str(root / "link.dsl"))
         except (OSError, NotImplementedError):
             pytest.skip("symlinks are not available")
-        with pytest.raises(si.IncludeError, match="outside the project"):
+        with pytest.raises(si.IncludeError, match="プロジェクトの外"):
             si.collect_includes("!include link.dsl\n", str(root), str(root))
 
 

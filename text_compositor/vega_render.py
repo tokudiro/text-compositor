@@ -3,6 +3,7 @@
 描画は、Mermaidと同じヘッドレスブラウザで行う（mermaid.pyのensure_vega_page）。ここには、ブラウザに依存しない部分を置く。
 """
 import json
+from text_compositor import i18n
 
 LANGS = ('vega-lite', 'vega')
 LABELS = {'vega-lite': 'Vega-Lite', 'vega': 'Vega'}
@@ -75,16 +76,16 @@ def inline_data_files(spec, load, path='$'):
 def _inline_one(definition, load, where):
     url = definition['url']
     if not isinstance(url, str) or not url:
-        raise SpecError(f"'url' at {where} must be a file path (a string).")
+        raise SpecError(i18n.t("vega.url_not_string", where=where))
     if 'values' in definition:
-        raise SpecError(f"{where} has both 'url' and 'values'. Use only one of them.")
+        raise SpecError(i18n.t("vega.url_and_values", where=where))
     fmt = definition.get('format')
     if fmt is not None and not isinstance(fmt, dict):
-        raise SpecError(f"'format' at {where} must be an object.")
+        raise SpecError(i18n.t("vega.format_not_object", where=where))
     try:
         text, detected = load(url)
     except OSError as e:
-        raise SpecError(f"Cannot read '{url}' (at {where}): {e.strerror or e}") from None
+        raise SpecError(i18n.t("vega.cannot_read", url=url, where=where, error=e.strerror or e)) from None
     del definition['url']
     definition['values'] = text
     # 仕様が`format.type`を、明示していれば、それを優先する（例: 拡張子が`.txt`ではなく、拡張子で決まる形式と違うとき）
@@ -98,17 +99,15 @@ def parse_spec(code, load=None):
     try:
         spec = json.loads(code)
     except json.JSONDecodeError as e:
-        raise SpecError(f"Invalid JSON: {e.msg} (line {e.lineno}, column {e.colno})") from None
+        raise SpecError(i18n.t("spec.invalid_json", error=e.msg, line=e.lineno, column=e.colno)) from None
     if not isinstance(spec, dict):
-        raise SpecError("The spec must be a JSON object.")
+        raise SpecError(i18n.t("spec.not_object"))
     if load is not None:
         inline_data_files(spec, load)
     external = find_external_reference(spec)
     if external:
-        hint = ("Only data files inside the project can be referenced, by 'data.url' with a relative path. "
-                "Image URLs and other external resources are not allowed." if load is not None else
-                "Write the data inline with \"data\": {\"values\": [...]}.")
-        raise SpecError(f"External resources are not supported ('url' at {external}). {hint}")
+        hint = i18n.t("vega.hint_project_data") if load is not None else i18n.t("vega.hint_inline")
+        raise SpecError(i18n.t("vega.external_resource", where=external, hint=hint))
     return spec
 
 

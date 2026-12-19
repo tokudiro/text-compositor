@@ -19,6 +19,7 @@ from text_compositor.fonts import fonts_signature
 from text_compositor.graphviz_render import compiler_for, wrapper_digest
 from text_compositor.typst_literal import _typst_multiline_literal
 from text_compositor.typst_runtime import typst_lib
+from text_compositor import i18n
 
 # 使う版。`viewer/scripts/build-dist.js`と、同じ値にする（tests/test_cetz_render.pyが、一致を確かめる）。
 # fletcherは、内部で、cetz 0.3.4とoxifmtに依存する（推移的な依存も、同梱する。build-dist.js）。
@@ -181,8 +182,7 @@ def check_code(code: str) -> None:
 
     def fail(word: str, at: int) -> None:
         raise FigureCodeError(
-            f"'{word}' cannot be used in a cetz/fletcher/timeliney/finite figure: the drawing functions are already available, "
-            "and files and packages cannot be loaded.", at)
+            i18n.t("cetz.word_forbidden", word=word), at)
 
     while i < n:
         c = code[i]

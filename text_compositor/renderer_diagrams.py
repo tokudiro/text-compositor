@@ -18,6 +18,7 @@ from text_compositor.log import _error, _hint, _log_info, _log_verbose
 from text_compositor.plugins import registry as plugin_registry
 from text_compositor.plugins.registry import OUTPUT_SVG, BackendSelectionError
 from text_compositor.typst_literal import _typst_multiline_literal, escape_string_literal
+from text_compositor import i18n
 
 def _diagram_cache_key(kind, tool_version, code):
     """図のキャッシュキー（#26）。入力テキストだけでなく、種別とレンダラのバージョンも
@@ -647,31 +648,31 @@ class DiagramMixin:
 
         def load(url):
             if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]+:', url) or url.startswith('//'):
-                raise vega_render.SpecError(f"External URLs are not supported: '{url}'. Use a data file inside the project.")
+                raise vega_render.SpecError(i18n.t("vega.data_url_external", url=url))
             if os.path.isabs(url) or url.startswith(('/', '\\')) or re.match(r'^[a-zA-Z]:', url):
-                raise vega_render.SpecError(f"Absolute paths are not allowed: '{url}'. Use a path relative to the manuscript.")
+                raise vega_render.SpecError(i18n.t("vega.data_absolute", url=url))
             ext = os.path.splitext(url)[1].lower()
             if ext not in vega_render.DATA_EXTENSIONS:
                 raise vega_render.SpecError(
-                    f"Unsupported data file type: '{url}'. Supported: {', '.join(sorted(vega_render.DATA_EXTENSIONS))}.")
+                    i18n.t("vega.data_type", url=url, types=', '.join(sorted(vega_render.DATA_EXTENSIONS))))
             path = os.path.realpath(os.path.join(origin, url))
             if not within_root(path):
-                raise vega_render.SpecError(f"The data file is outside the project: '{url}'. Only files inside {root} can be used.")
+                raise vega_render.SpecError(i18n.t("vega.data_outside", url=url, root=root))
             dependencies = getattr(self, 'dependencies', None)
             if dependencies is not None:
                 dependencies.add(path)   # 無いファイルも入れる（あとから作られたときに、更新できるように。画像と同じ）
             if not os.path.isfile(path):
-                raise vega_render.SpecError(f"Data file not found: {path}")
+                raise vega_render.SpecError(i18n.t("vega.data_not_found", path=path))
             size = os.path.getsize(path)
             if size > vega_render.MAX_DATA_BYTES:
                 raise vega_render.SpecError(
-                    f"The data file is too large: '{url}' ({size / 1048576:.1f} MB; the limit is {vega_render.MAX_DATA_BYTES // 1048576} MB).")
+                    i18n.t("vega.data_too_large", url=url, size=size / 1048576, limit=vega_render.MAX_DATA_BYTES // 1048576))
             with open(path, 'rb') as f:
                 raw = f.read()
             try:
                 text = raw.decode('utf-8-sig')
             except UnicodeDecodeError:
-                raise vega_render.SpecError(f"The data file is not UTF-8: '{url}'.") from None
+                raise vega_render.SpecError(i18n.t("vega.data_not_utf8", url=url)) from None
             used_files.append((path, hashlib.sha256(raw).hexdigest()))
             return text, vega_render.DATA_EXTENSIONS[ext]
 

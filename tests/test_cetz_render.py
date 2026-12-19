@@ -157,7 +157,7 @@ class TestHtmlOutput:
         # フェンスは3行目。`import`は、コードの3行目で、原稿の6行目
         result, _ = _html(tmp_path, 'a\n\n```cetz\ncircle((0, 0))\nline((0, 0), (1, 1))\nimport "/secret.typ"\n```\n')
         assert not result.ok
-        assert result.errors[0].line == 6 and "'import' cannot be used" in result.errors[0].detail
+        assert result.errors[0].line == 6 and "'import'は使えません" in result.errors[0].detail
 
     def test_a_denied_function_is_an_error_not_a_file_read(self, tmp_path):
         (tmp_path / "secret.txt").write_text("TOP-SECRET", encoding="utf-8")
@@ -242,7 +242,7 @@ class TestPdfCode:
             with pytest.raises(SystemExit):
                 renderer.render('a\n\n```cetz\ncircle((0, 0))\nimport "x"\n```\n', filepath="doc.md")
         errors = sink.errors
-        assert errors and errors[0].line == 5 and "'import' cannot be used" in errors[0].detail
+        assert errors and errors[0].line == 5 and "'import'は使えません" in errors[0].detail
 
 
 def test_a_pdf_with_both_figures_is_built(tmp_path):

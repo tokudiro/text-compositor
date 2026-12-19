@@ -23,6 +23,7 @@ from text_compositor.deps import ensure_fonts
 from text_compositor.flowchart_ortho import route_edges, straighten_chains
 from text_compositor.fonts import font_paths, fonts_signature
 from text_compositor.typst_runtime import typst_lib, typst_package_options
+from text_compositor import i18n
 
 DIAGRAPH_LAYOUT_VERSION = "0.0.1"
 FLOWCHART_VERSION = "3"   # 2: 独自記法の線を、水平・垂直だけにした（#540）。3: 一本道の記号の中心をそろえた。図のSVGのキャッシュキーに入る
@@ -133,7 +134,7 @@ def _clean_label(text: str) -> str:
         text = text[1:-1]
     text = re.sub(r'<br\s*/?>', '\n', text, flags=re.IGNORECASE)
     if re.search(r'<[A-Za-z/][^>]*>', text) or '&' in text:
-        raise FlowchartUnsupported("HTML in a label is not supported.")
+        raise FlowchartUnsupported(i18n.t("flowchart.html_label"))
     return text.strip()
 
 
@@ -157,24 +158,24 @@ class _Statement:
         self.skip_space()
         m = _ID_RE.match(self.s, self.i)
         if not m:
-            raise FlowchartError(f"Unexpected text: {self.s[self.i:self.i + 20]!r}", self.line)
+            raise FlowchartError(i18n.t("flowchart.unexpected_text", text=self.s[self.i:self.i + 20]), self.line)
         ident = m.group(0)
         # idの末尾の`-`は、矢印の始まり（`A-->B`）。矢印を食べない
         while ident.endswith('-'):
             ident = ident[:-1]
         self.i += len(ident)
         if not ident:
-            raise FlowchartError(f"Unexpected text: {self.s[self.i:self.i + 20]!r}", self.line)
+            raise FlowchartError(i18n.t("flowchart.unexpected_text", text=self.s[self.i:self.i + 20]), self.line)
         if ident in _UNSUPPORTED_WORDS:
-            raise FlowchartUnsupported(f"'{ident}' is not supported.", self.line)
+            raise FlowchartUnsupported(i18n.t("flowchart.unsupported_word", word=ident), self.line)
         rest = self.s[self.i:]
         if rest.startswith(':::'):
-            raise FlowchartUnsupported("Class shorthand (:::) is not supported.", self.line)
+            raise FlowchartUnsupported(i18n.t("flowchart.class_shorthand"), self.line)
         if rest.startswith('@{'):
-            raise FlowchartUnsupported("Node attributes (@{...}) are not supported.", self.line)
+            raise FlowchartUnsupported(i18n.t("flowchart.node_attributes"), self.line)
         for opener in _UNSUPPORTED_SHAPE_OPENERS:
             if rest.startswith(opener):
-                raise FlowchartUnsupported(f"The node shape starting with '{opener}' is not supported.", self.line)
+                raise FlowchartUnsupported(i18n.t("flowchart.shape_unsupported", opener=opener), self.line)
         for opener, closers in _SHAPES:
             if rest.startswith(opener):
                 end, closer = self._find_closer(rest, len(opener), tuple(closers))
@@ -193,7 +194,7 @@ class _Statement:
                 for closer in closers:
                     if rest.startswith(closer, k):
                         return k, closer
-        raise FlowchartError(f"The closing '{' or '.join(closers)}' is missing.", self.line)
+        raise FlowchartError(i18n.t("flowchart.closer_missing", closers=i18n.t("flowchart.or").join(closers)), self.line)
 
     def edge(self) -> Optional[Tuple[str, str, bool, str]]:
         """矢印を読む。なければNone。戻りは (線, 文字, 矢じり)。"""
@@ -213,12 +214,12 @@ class _Statement:
                 if after.startswith('|'):
                     end = after.find('|', 1)
                     if end < 0:
-                        raise FlowchartError("The closing '|' of the edge label is missing.", self.line)
+                        raise FlowchartError(i18n.t("flowchart.edge_label_unclosed"), self.line)
                     label = _clean_label(after[1:end])
                     self.i += end + 1
                 return line, label, arrow
         if rest.startswith(('<-', '<=', '<.', 'o--', 'x--', '--o', '--x', '~~~')):
-            raise FlowchartUnsupported("This arrow form is not supported.", self.line)
+            raise FlowchartUnsupported(i18n.t("flowchart.arrow_form"), self.line)
         return None
 
 
@@ -233,16 +234,16 @@ def parse(code: str) -> Flowchart:
         if not header_seen:
             m = _HEADER_RE.match(text)
             if not m:
-                raise FlowchartUnsupported("Not a flowchart or graph diagram.", number)
+                raise FlowchartUnsupported(i18n.t("flowchart.not_flowchart"), number)
             chart.direction = {'TD': 'TB'}.get(m.group(1), m.group(1)) if m.group(1) else 'TB'
             header_seen = True
             continue
         for part in _split_statements(text):
             _parse_statement(chart, part, number)
     if not header_seen:
-        raise FlowchartError("The diagram is empty.")
+        raise FlowchartError(i18n.t("flowchart.empty"))
     if not chart.nodes:
-        raise FlowchartError("The diagram has no nodes.")
+        raise FlowchartError(i18n.t("flowchart.no_nodes"))
     return chart
 
 
@@ -292,10 +293,10 @@ def _parse_statement(chart: Flowchart, text: str, line: int):
             break
         edge = st.edge()
         if edge is None:
-            raise FlowchartError(f"Unexpected text: {st.s[st.i:st.i + 20]!r}", line)
+            raise FlowchartError(i18n.t("flowchart.unexpected_text", text=st.s[st.i:st.i + 20]), line)
         links.append(edge)
         if st.at_end():
-            raise FlowchartError("The arrow has no target node.", line)
+            raise FlowchartError(i18n.t("flowchart.arrow_no_target"), line)
     for (style, label, arrow), before, after in zip(links, groups, groups[1:]):
         for source in before:
             for target in after:
@@ -352,7 +353,7 @@ def _query(source: str, label: str, inputs: Dict[str, str]):
                               **typst_package_options())
         return json.loads(out)
     except typst_lib.TypstError as e:
-        raise FlowchartError(f"Layout failed: {str(e).strip().splitlines()[0] if str(e).strip() else e}") from e
+        raise FlowchartError(i18n.t("flowchart.layout_failed_with", error=str(e).strip().splitlines()[0] if str(e).strip() else e)) from e
     finally:
         for name in os.listdir(directory):
             try:
@@ -588,7 +589,7 @@ def layout(chart: Flowchart) -> dict:
     }
     result = _query(_LAYOUT_WRAPPER, "<layout>", {"spec": json.dumps(spec)})
     if result.get("errored"):
-        raise FlowchartError("Layout failed.")
+        raise FlowchartError(i18n.t("flowchart.layout_failed"))
     height = _length(result["height"])
     for item in result["nodes"]:
         box = boxes[item["name"]]
@@ -611,7 +612,7 @@ def layout(chart: Flowchart) -> dict:
         items = pending.get((e.source, e.target)) or []
         item = items.pop(0) if items else None
         if item is None:
-            raise FlowchartError(f"Layout lost the edge {e.source} -> {e.target}.")
+            raise FlowchartError(i18n.t("flowchart.edge_lost", source=e.source, target=e.target))
         points = [(_length(p["x"]), height - _length(p["y"])) for p in item["points"]]
         if points and _near(points[0], boxes[e.target]) and not _near(points[0], boxes[e.source]):
             points.reverse()   # 始点がtargetの側にあるときは、向きを入れ替える

@@ -18,6 +18,7 @@ import hashlib
 import os
 import re
 from typing import List
+from text_compositor import i18n
 
 # 行頭の`!include`・`!include_once`・`!include_many`・`!includesub`と、そのパス。
 # パスは、引用符で囲んでも、囲まなくてもよい。パスの後ろの`!1`・`!SUB`（番号・部分の指定）は、取り除く。
@@ -64,18 +65,17 @@ def collect_includes(code: str, origin_dir: str) -> List[str]:
 
     def resolve(raw: str, base: str) -> str:
         if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]+:', raw) and not re.match(r'^[a-zA-Z]:[\\/]', raw):
-            raise IncludeError(f"External URLs are not supported in !include: '{raw}'. Use a file inside the manuscript folder.")
+            raise IncludeError(i18n.t("include.plantuml_url", raw=raw))
         if os.path.isabs(raw) or raw.startswith(('/', '\\')) or re.match(r'^[a-zA-Z]:', raw):
-            raise IncludeError(f"Absolute paths are not allowed in !include: '{raw}'. Use a path relative to the manuscript.")
+            raise IncludeError(i18n.t("include.absolute", raw=raw))
         candidates = [base] if base == root else [base, root]
         for folder in candidates:
             path = os.path.realpath(os.path.join(folder, raw))
             if not _within(root, path):
-                raise IncludeError(f"!include '{raw}' points outside the manuscript folder. "
-                                   "Only files inside the manuscript folder can be included.")
+                raise IncludeError(i18n.t("include.outside_manuscript", raw=raw))
             if os.path.isfile(path):
                 return path
-        raise IncludeError(f"!include '{raw}' was not found (looked for {os.path.join(root, raw)}).")
+        raise IncludeError(i18n.t("include.not_found", raw=raw, path=os.path.join(root, raw)))
 
     def visit(text: str, base: str, depth: int) -> None:
         for raw in find_includes(text):
@@ -83,7 +83,7 @@ def collect_includes(code: str, origin_dir: str) -> List[str]:
             if path in seen:
                 continue
             if depth >= _MAX_DEPTH:
-                raise IncludeError(f"!include is nested more than {_MAX_DEPTH} levels deep at '{raw}'.")
+                raise IncludeError(i18n.t("include.too_deep", depth=_MAX_DEPTH, raw=raw))
             seen.add(path)
             found.append(path)
             with open(path, 'r', encoding='utf-8') as f:

@@ -11,6 +11,7 @@ Mermaidは背景が透明（アルファ0）だが、D2は`--pad`の外周まで
 """
 import io
 import re
+from text_compositor import i18n
 
 _ROOT_SVG_RE = re.compile(r'<svg\b[^>]*>')
 _VIEWBOX_RE = re.compile(r'viewBox\s*=\s*"([^"]+)"')
@@ -61,17 +62,17 @@ def trim_svg(svg_text, margin=DEFAULT_MARGIN):
     見分けられない等）はTrimErrorを送出する。"""
     m = _ROOT_SVG_RE.search(svg_text)
     if not m:
-        raise TrimError("no root <svg> tag found")
+        raise TrimError(i18n.t("trim.no_svg_tag"))
     root_tag = m.group(0)
     vb_m = _VIEWBOX_RE.search(root_tag)
     if not vb_m:
-        raise TrimError("no viewBox on the root <svg> tag")
+        raise TrimError(i18n.t("trim.no_viewbox"))
     try:
         minx, miny, vw, vh = (float(x) for x in vb_m.group(1).split())
     except ValueError:
-        raise TrimError(f"unparsable viewBox: {vb_m.group(1)!r}")
+        raise TrimError(i18n.t("trim.unparsable_viewbox", viewbox=vb_m.group(1)))
     if vw <= 0 or vh <= 0:
-        raise TrimError(f"empty viewBox: {vb_m.group(1)!r}")
+        raise TrimError(i18n.t("trim.empty_viewbox", viewbox=vb_m.group(1)))
 
     # ラスタライズが要る（依存が実際に必要になる）のは、ここから先だけ。上のチェックだけで
     # 済むケース（viewBoxが無い等）で、resvg_py・Pillow未導入でもTrimErrorを返せるようにする。
@@ -85,7 +86,7 @@ def trim_svg(svg_text, margin=DEFAULT_MARGIN):
     try:
         png_bytes = resvg_py.svg_to_bytes(svg_string=svg_text, width=raster_w, height=raster_h)
     except ValueError as e:
-        raise TrimError(f"resvg failed to rasterize: {e}")
+        raise TrimError(i18n.t("trim.rasterize_failed", error=e))
 
     img = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
     background = Image.new("RGBA", img.size, img.getpixel((0, 0)))
@@ -93,7 +94,7 @@ def trim_svg(svg_text, margin=DEFAULT_MARGIN):
     # 既定のgetbbox()だとRGBの差を無視して「境界なし」と誤判定するため（実機確認、#315）。
     bbox = ImageChops.difference(img, background).getbbox(alpha_only=False)
     if bbox is None:
-        raise TrimError("no content found (the rendered image is a solid color)")
+        raise TrimError(i18n.t("trim.no_content"))
 
     px0, py0, px1, py1 = bbox
     new_minx = max(minx + px0 / scale - margin, minx)
@@ -103,7 +104,7 @@ def trim_svg(svg_text, margin=DEFAULT_MARGIN):
     new_w = new_maxx - new_minx
     new_h = new_maxy - new_miny
     if new_w <= 0 or new_h <= 0:
-        raise TrimError("computed an empty crop box")
+        raise TrimError(i18n.t("trim.empty_crop"))
 
     new_tag = _VIEWBOX_RE.sub(f'viewBox="{new_minx:g} {new_miny:g} {new_w:g} {new_h:g}"', root_tag, count=1)
     new_tag = _replace_size_attr(new_tag, "width", new_w)

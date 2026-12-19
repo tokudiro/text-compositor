@@ -12,6 +12,7 @@ import hashlib
 import os
 import re
 from typing import List
+from text_compositor import i18n
 
 # 行頭の`!include パス`。パスは、引用符で囲んでも、囲まなくてもよい。
 _INCLUDE_RE = re.compile(r'^[ \t]*!include[ \t]+(?:"([^"\r\n]+)"|(\S+))', re.MULTILINE)
@@ -53,20 +54,20 @@ def collect_includes(code: str, origin_dir: str, root: str) -> List[str]:
     def visit(text: str, base: str, depth: int) -> None:
         for raw in find_includes(text):
             if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]+:', raw) or raw.startswith('//'):
-                raise IncludeError(f"External URLs are not supported in !include: '{raw}'. Use a .dsl file inside the project.")
+                raise IncludeError(i18n.t("include.structurizr_url", raw=raw))
             if os.path.isabs(raw) or raw.startswith(('/', '\\')) or re.match(r'^[a-zA-Z]:', raw):
-                raise IncludeError(f"Absolute paths are not allowed in !include: '{raw}'. Use a path relative to the manuscript.")
+                raise IncludeError(i18n.t("include.absolute", raw=raw))
             if not raw.lower().endswith('.dsl'):
-                raise IncludeError(f"Only .dsl files can be included: '{raw}'. Directories and other file types are not supported.")
+                raise IncludeError(i18n.t("include.dsl_only", raw=raw))
             path = os.path.realpath(os.path.join(base, raw))
             if not _within(root, path):
-                raise IncludeError(f"!include '{raw}' points outside the project. Only files inside the project can be included.")
+                raise IncludeError(i18n.t("include.outside_project", raw=raw))
             if not os.path.isfile(path):
-                raise IncludeError(f"!include '{raw}' was not found (looked for {path}).")
+                raise IncludeError(i18n.t("include.not_found", raw=raw, path=path))
             if path in seen:
                 continue
             if depth >= _MAX_DEPTH:
-                raise IncludeError(f"!include is nested more than {_MAX_DEPTH} levels deep at '{raw}'.")
+                raise IncludeError(i18n.t("include.too_deep", depth=_MAX_DEPTH, raw=raw))
             seen.add(path)
             found.append(path)
             with open(path, 'r', encoding='utf-8') as f:
@@ -99,7 +100,7 @@ def stage(files: List[str], origin_dir: str, root: str, tmp_dir: str) -> str:
     import shutil
     root = os.path.realpath(root)
     if not _within(root, os.path.realpath(origin_dir)):
-        raise IncludeError("The manuscript folder is outside the include root.")
+        raise IncludeError(i18n.t("include.manuscript_outside_root"))
     for path in files:
         dest = os.path.join(tmp_dir, os.path.relpath(path, root))
         os.makedirs(os.path.dirname(dest), exist_ok=True)

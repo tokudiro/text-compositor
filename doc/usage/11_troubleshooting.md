@@ -29,7 +29,7 @@ text-compositor --lang en --help
 
 Python APIでは`lang="en"`、ワーカーでは`params.lang`で指定します（[Python API](13_python_api.md)）。
 
-図のツールの細かいエラー（フローチャート・SysML・Vega-Liteなどの描画ツールの中のエラー）、ChordProの警告、プラグインのメッセージなど、一部のメッセージは、まだ英語だけです。順に、日本語でも出せるようにしています（[#722](https://github.com/tokudiro/text-compositor/issues/722)）。
+Graphviz（diagraph）やPikchrなど、図のツール自身が出すエラー、ChordProの警告、プラグインのメッセージなど、一部のメッセージは、まだ英語だけです。順に、日本語でも出せるようにしています（[#722](https://github.com/tokudiro/text-compositor/issues/722)）。
 
 ## 詳しい状況を見たい場合
 

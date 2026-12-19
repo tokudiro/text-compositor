@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import List, Tuple
 
 from text_compositor.flowchart_render import Edge, Flowchart, FlowchartError, Node, draw_svg
+from text_compositor import i18n
 
 # キーワード → 図記号の形。キーワードのない行は、処理（rect）。
 _SHAPES = {
@@ -42,12 +43,12 @@ def _scan(code: str) -> List[_Line]:
             continue
         lead = raw[:len(raw) - len(raw.lstrip(' \t'))]
         if '\t' in lead:
-            raise FlowchartError("Tabs are not allowed in indentation; use spaces.", number)
+            raise FlowchartError(i18n.t("flowchart.tab_indent"), number)
         indent = len(lead)
         if indent and not unit:
             unit = indent
         if unit and indent % unit:
-            raise FlowchartError(f"Indentation must be a multiple of {unit} spaces.", number)
+            raise FlowchartError(i18n.t("flowchart.indent_unit", unit=unit), number)
         lines.append(_Line(number, indent, text))
     return lines
 
@@ -66,7 +67,7 @@ def _quoted(raw: str, line: int) -> Tuple[str, str]:
             return ''.join(out), raw[i + 1:].strip()
         out.append(ch)
         i += 1
-    raise FlowchartError("Unclosed quote.", line)
+    raise FlowchartError(i18n.t("flowchart.unclosed_quote"), line)
 
 
 def _text(raw: str, line: int) -> str:
@@ -75,7 +76,7 @@ def _text(raw: str, line: int) -> str:
     if raw.startswith('"'):
         text, rest = _quoted(raw, line)
         if rest:
-            raise FlowchartError("Unexpected text after the closing quote.", line)
+            raise FlowchartError(i18n.t("flowchart.text_after_quote"), line)
         return text
     return raw.replace('\\n', '\n')
 
@@ -116,7 +117,7 @@ class _Parser:
             if line.indent < indent or _is_endloop(line.text):
                 break
             if line.indent > indent:
-                raise FlowchartError("Unexpected indentation.", line.number)
+                raise FlowchartError(i18n.t("flowchart.unexpected_indent"), line.number)
             self.pos += 1
             tails = self.statement(line, tails)
         return tails
@@ -136,7 +137,7 @@ class _Parser:
     def symbol(self, keyword: str, rest: str, line: _Line, tails: Tails) -> Tails:
         label = _text(rest, line.number) if rest.strip() else _DEFAULT_TEXT.get(keyword, '')
         if not label:
-            raise FlowchartError(f"'{keyword}' needs text.", line.number)
+            raise FlowchartError(i18n.t("flowchart.needs_text", keyword=keyword), line.number)
         node = self._new(label, _SHAPES[keyword])
         self._connect(tails, node)
         return [] if keyword == 'end' else [(node.id, '')]   # `end`の後ろへは、つながらない
@@ -144,42 +145,42 @@ class _Parser:
     def judge(self, line: _Line, rest: str, tails: Tails) -> Tails:
         label = _text(rest, line.number) if rest.strip() else ''
         if not label:
-            raise FlowchartError("'judge' needs text.", line.number)
+            raise FlowchartError(i18n.t("flowchart.judge_needs_text"), line.number)
         node = self._new(label, 'diamond')
         self._connect(tails, node)
         if self._peek_indent() <= line.indent:
-            raise FlowchartError("A judge needs at least two branches ('label:' lines).", line.number)
+            raise FlowchartError(i18n.t("flowchart.judge_needs_label_branches"), line.number)
         branch_indent = self._peek_indent()
         merged: Tails = []
         count = 0
         while self._peek_indent() >= branch_indent:
             branch = self.lines[self.pos]
             if branch.indent > branch_indent:
-                raise FlowchartError("Unexpected indentation.", branch.number)
+                raise FlowchartError(i18n.t("flowchart.unexpected_indent"), branch.number)
             match = _BRANCH_RE.match(branch.text)
             if not match or not match.group(1).strip():
-                raise FlowchartError("A branch must start with 'label:'.", branch.number)
+                raise FlowchartError(i18n.t("flowchart.branch_needs_label"), branch.number)
             self.pos += 1
             count += 1
             branch_tails: Tails = [(node.id, match.group(1).strip())]
             inline = match.group(2).strip()
             if inline:
                 if _is_endloop(inline) or re.match(r'^loop(?=\s|$)', inline):
-                    raise FlowchartError("'loop' and 'endloop' must be on their own lines.", branch.number)
+                    raise FlowchartError(i18n.t("flowchart.loop_own_line"), branch.number)
                 branch_tails = self.statement(_Line(branch.number, branch_indent, inline), branch_tails)
             if self._peek_indent() > branch_indent:
                 branch_tails = self.block(self._peek_indent(), branch_tails)
             merged += branch_tails      # 全部の分岐が、次の行で合流する。`end`で終わる分岐は、空
         if count < 2:
-            raise FlowchartError("A judge needs at least two branches.", line.number)
+            raise FlowchartError(i18n.t("flowchart.judge_needs_branches"), line.number)
         return merged
 
     def loop(self, line: _Line, rest: str, tails: Tails) -> Tails:
         name, condition = self._loop_parts(rest, line.number)
         if not name:
-            raise FlowchartError("'loop' needs a name.", line.number)
+            raise FlowchartError(i18n.t("flowchart.loop_needs_name"), line.number)
         if name in self.loop_names:
-            raise FlowchartError(f"The loop name '{name}' is already used by an enclosing loop.", line.number)
+            raise FlowchartError(i18n.t("flowchart.loop_name_used", name=name), line.number)
         start = self._new(name, 'loop_start', condition)
         self._connect(tails, start)
         self.loop_names.append(name)
@@ -188,16 +189,16 @@ class _Parser:
             body = self.block(self._peek_indent(), body)
         closing = self.lines[self.pos] if self.pos < len(self.lines) else None
         if closing is None or closing.indent != line.indent or not _is_endloop(closing.text):
-            raise FlowchartError(f"The loop '{name}' has no matching endloop.", line.number)
+            raise FlowchartError(i18n.t("flowchart.loop_no_endloop", name=name), line.number)
         self.pos += 1
         after = closing.text[len('endloop'):].strip()
         end_condition = ''
         if after.startswith(':'):
             end_condition = _text(after[1:], closing.number) if after[1:].strip() else ''
         elif after:
-            raise FlowchartError("'endloop' takes no name; write 'endloop: condition' for a test at the end.", closing.number)
+            raise FlowchartError(i18n.t("flowchart.endloop_no_name"), closing.number)
         if condition and end_condition:
-            raise FlowchartError("A loop condition goes at either the start or the end, not both.", closing.number)
+            raise FlowchartError(i18n.t("flowchart.loop_condition_twice"), closing.number)
         end = self._new(name, 'loop_end', end_condition)
         self._connect(body, end)
         self.loop_names.pop()
@@ -210,7 +211,7 @@ class _Parser:
         if rest.startswith('"'):
             name, tail = _quoted(rest, line)
             if tail and not tail.startswith(':'):
-                raise FlowchartError("Unexpected text after the closing quote.", line)
+                raise FlowchartError(i18n.t("flowchart.text_after_quote"), line)
             condition = tail[1:]
         elif ':' in rest:
             name, condition = rest.split(':', 1)
@@ -229,9 +230,9 @@ def parse(code: str) -> Flowchart:
     """`flowchart`フェンスの中身を読む。誤りは`FlowchartError`（行つき）。"""
     lines = _scan(code)
     if not lines:
-        raise FlowchartError("The diagram is empty.")
+        raise FlowchartError(i18n.t("flowchart.empty"))
     if lines[0].indent:
-        raise FlowchartError("The first line must not be indented.", lines[0].number)
+        raise FlowchartError(i18n.t("flowchart.first_line_indented"), lines[0].number)
     parser = _Parser(lines)
     parser.block(0, [])
     if parser.pos < len(lines):

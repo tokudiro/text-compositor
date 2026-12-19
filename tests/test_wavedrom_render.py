@@ -27,22 +27,22 @@ class TestParseSpec:
         assert wavedrom_render.parse_spec(json.dumps(spec)) == spec
 
     def test_broken_json_reports_the_position_and_the_strict_json_rule(self):
-        with pytest.raises(wavedrom_render.SpecError, match=r"Invalid JSON: .*line 1, column 3.*strict JSON"):
+        with pytest.raises(wavedrom_render.SpecError, match=r"JSONが正しくありません: .*1行目、3文字目.*厳密なJSON"):
             wavedrom_render.parse_spec('{ signal: [] }')   # WaveDrom本家が許す、キーに引用符のない記法は、受け付けない
 
     def test_a_non_object_is_rejected(self):
-        with pytest.raises(wavedrom_render.SpecError, match="JSON object"):
+        with pytest.raises(wavedrom_render.SpecError, match="JSONのオブジェクト"):
             wavedrom_render.parse_spec("[1, 2]")
 
     @pytest.mark.parametrize("spec", [{}, {"head": {"text": "t"}}, {"assign": []}])
     def test_a_spec_without_a_drawable_key_is_rejected(self, spec):
         # WaveDromは、描けない入力でも、例外にせず、空の図を返す。そのため、描く前に、止める。
-        with pytest.raises(wavedrom_render.SpecError, match="'signal' array.*'reg' array"):
+        with pytest.raises(wavedrom_render.SpecError, match="'signal'の配列.*'reg'の配列"):
             wavedrom_render.parse_spec(json.dumps(spec))
 
     @pytest.mark.parametrize("spec", [{"signal": "x"}, {"signal": []}, {"reg": {}}])
     def test_a_drawable_key_that_is_not_a_non_empty_array_is_rejected(self, spec):
-        with pytest.raises(wavedrom_render.SpecError, match="non-empty array"):
+        with pytest.raises(wavedrom_render.SpecError, match="空でない配列"):
             wavedrom_render.parse_spec(json.dumps(spec))
 
 
@@ -99,13 +99,13 @@ class TestRenderWithFakePage:
         assert not result.ok
         error = [d for d in result.diagnostics if d.severity == "error"][0]
         assert error.message == "WaveDromの図を描画できませんでした" and error.line == 3
-        assert "'signal' array" in error.detail
+        assert "'signal'の配列" in error.detail
         assert fake_page.calls == []
 
     def test_broken_json_is_an_error_with_the_fence_line(self, tmp_path, fake_page):
         result, _ = convert_html(tmp_path, "# T\n\n```wavedrom\n{oops\n```\n")
         error = [d for d in result.diagnostics if d.severity == "error"][0]
-        assert error.message == "WaveDromの図を描画できませんでした" and "Invalid JSON" in error.detail
+        assert error.message == "WaveDromの図を描画できませんでした" and "JSONが正しくありません" in error.detail
 
     def test_a_rendering_failure_drops_the_internal_prefix_and_stack(self, tmp_path, monkeypatch):
         page = FakeWaveDromPage(error=RuntimeError("Page.evaluate: Error: WaveDrom could not draw this spec.\n    at eval (<anonymous>:1:1)"))
