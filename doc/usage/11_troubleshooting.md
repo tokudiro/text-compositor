@@ -29,7 +29,7 @@ text-compositor --lang en --help
 
 Python APIでは`lang="en"`、ワーカーでは`params.lang`で指定します（[Python API](13_python_api.md)）。
 
-Graphviz（diagraph）やPikchrなど、図のツール自身が出すエラーと、プラグインのメッセージは、英語のままです。環境の確認（`--check-env`）の結果と、ワーカーへの依頼の誤りの文は、まだ英語だけです。順に、日本語でも出せるようにしています（[#722](https://github.com/tokudiro/text-compositor/issues/722)）。
+Graphviz（diagraph）やPikchrなど、図のツール自身が出すエラーと、プラグインのメッセージは、英語のままです。ワーカーへの依頼の形の誤り（`bad_request`など、ホストのアプリに返す文）も、英語だけです（[#722](https://github.com/tokudiro/text-compositor/issues/722)）。
 
 ## 詳しい状況を見たい場合
 

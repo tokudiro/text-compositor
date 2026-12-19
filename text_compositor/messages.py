@@ -1870,4 +1870,158 @@ MESSAGES = {
         "ja": "HTMLの出力では、'typst-exec'には、まだ対応していません（#182）",
         "en": "'typst-exec' is not supported in HTML output yet (#182)",
     },
+
+    # -- 環境の確認（--check-env）と、ワーカーが頼んだ図の描画の失敗（#722）。設定のキー・コマンド・パスは、原文のまま ------
+    "env.store_python": {
+        "ja": "元のPython（{base_prefix}）は、Microsoft Store版です。このツールは、Store版では使えません。Store版から作ったvenv・pipxの環境でも、問題は避けられません。その`python.exe`は、実行時に、同じStore版のインストール先を参照するためです（確認済み。issue #138を参照）。https://www.python.org/downloads/ から（または、`winget install Python.Python.3.12`などで）Pythonを入れ、そのPythonで、venv・pipxの環境を作り直してください。",
+        "en": "the underlying Python ({base_prefix}) is the Microsoft Store distribution. This tool cannot be used with it -- a venv/pipx environment created from it does NOT avoid the problem, since its `python.exe` still refers back to this same Store installation at runtime (verified; see issue #138). Install Python from https://www.python.org/downloads/ (or e.g. `winget install Python.Python.3.12`), then recreate your venv/pipx environment using that Python instead.",
+    },
+    "env.isolated": {
+        "ja": "venv・pipxで管理された環境の中で動いています",
+        "en": "running inside a venv/pipx-managed environment",
+    },
+    "env.not_isolated": {
+        "ja": "隔離された環境（venv・pipx）の中で動いていません。おすすめは、`pipx install text-compositor`（利用者）か、venvと`pip install -e .`（開発者）です",
+        "en": "not running inside an isolated environment (venv/pipx). Recommended: `pipx install text-compositor` (end users) or a venv + `pip install -e .` (developers)",
+    },
+    "env.pyyaml_needed": {
+        "ja": "入っていませんが、YAMLの設定ファイルを使っています。次を実行してください: pip install PyYAML==6.0.2",
+        "en": "not installed but a YAML config is used. Run: pip install PyYAML==6.0.2",
+    },
+    "env.pyyaml_not_needed": {
+        "ja": "入っていませんが、JSONの設定ファイルには不要です",
+        "en": "not installed, but not needed for a JSON config",
+    },
+    "env.typst_no_pin": {
+        "ja": "{version}が入っています（requirements.txtに、比べる版の指定がありません）",
+        "en": "{version} installed (no pinned version in requirements.txt to compare)",
+    },
+    "env.typst_matches": {
+        "ja": "{version}（requirements.txtと同じ）",
+        "en": "{version} (matches requirements.txt)",
+    },
+    "env.typst_mismatch": {
+        "ja": "{version}が入っていますが、requirements.txtの指定は{pinned}です",
+        "en": "{version} installed but requirements.txt pins {pinned}",
+    },
+    "env.cached_under": {
+        "ja": "{path}に、保存してあります",
+        "en": "cached under {path}",
+    },
+    "env.font_not_cached": {
+        "ja": "まだ保存していません。最初のビルドで、ダウンロードします（1回だけ）",
+        "en": "not cached yet; will be downloaded (one-time) on first build",
+    },
+    "env.disabled": {
+        "ja": "使いません（{setting}: false）",
+        "en": "disabled ({setting}: false)",
+    },
+    "env.playwright_missing": {
+        "ja": "'playwright'のパッケージが入っていません。次を実行してください: pip install \"text-compositor[mermaid]\"（クローンして使う場合: pip install -e \".[mermaid]\"）",
+        "en": "the 'playwright' package is not installed. Run: pip install \"text-compositor[mermaid]\" (from a clone: pip install -e \".[mermaid]\")",
+    },
+    "env.browser_found": {
+        "ja": "システムのブラウザがあります: {path}",
+        "en": "system browser found: {path}",
+    },
+    "env.chromium_download": {
+        "ja": "システムのChrome・Edgeがありません。最初のmermaidの描画で、Playwrightが、自分のChromiumをダウンロードします（1回だけ。約700MB）",
+        "en": "no system Chrome/Edge found; Playwright will download its own Chromium (one-time; approx. 700MB) on first mermaid render",
+    },
+    "env.browser_missing": {
+        "ja": "システムのChrome・Edgeがなく、plugins.mermaid_auto_downloadがfalseです。Google ChromeかMicrosoft Edgeを入れるか、plugins.mermaid_auto_download: trueにしてください",
+        "en": "no system Chrome/Edge found and plugins.mermaid_auto_download is false. Install Google Chrome or Microsoft Edge, or set plugins.mermaid_auto_download: true",
+    },
+    "env.java_found": {
+        "ja": "システムのJava 11以上があります: {path}",
+        "en": "system Java 11+ found: {path}",
+    },
+    "env.jre_cached": {
+        "ja": "この環境にJava 11以上はありませんが、Eclipse Temurin JREを、{path}に保存してあります",
+        "en": "no local Java 11+, but Eclipse Temurin JRE already cached under {path}",
+    },
+    "env.jre_download": {
+        "ja": "この環境にJava 11以上がありません。最初の{label}の描画で、Eclipse Temurin JREをダウンロードします（1回だけ。約50MB）",
+        "en": "no local Java 11+ found; Eclipse Temurin JRE will be downloaded (one-time; approx. 50MB) on first {label} render",
+    },
+    "env.java_missing": {
+        "ja": "この環境にJava 11以上がなく、{setting}がfalseです。Java 11以上を入れるか、{setting}: trueにしてください",
+        "en": "no local Java 11+ found and {setting} is false. Install Java 11+, or set {setting}: true",
+    },
+    "env.structurizr_cached": {
+        "ja": "structurizr-cliを、{path}に保存してあります",
+        "en": "structurizr-cli already cached under {path}",
+    },
+    "env.structurizr_download": {
+        "ja": "最初のstructurizrの描画で、structurizr-cliをダウンロードします（1回だけ。約99MB）",
+        "en": "structurizr-cli will be downloaded (one-time; approx. 99MB) on first structurizr render",
+    },
+    "env.structurizr_missing": {
+        "ja": "structurizr-cliを保存しておらず、plugins.structurizr_auto_downloadがfalseです。plugins.structurizr_auto_download: trueか、plugins.structurizr: falseにしてください",
+        "en": "structurizr-cli is not cached and plugins.structurizr_auto_download is false. Set plugins.structurizr_auto_download: true, or plugins.structurizr: false",
+    },
+    "env.d2_found": {
+        "ja": "システムのD2があります: {path}",
+        "en": "system D2 found: {path}",
+    },
+    "env.d2_cached": {
+        "ja": "この環境にD2はありませんが、D2のCLIを、{path}に保存してあります",
+        "en": "no local D2, but the D2 CLI is already cached under {path}",
+    },
+    "env.d2_download": {
+        "ja": "この環境にD2がありません。最初のd2の描画で、D2のCLIをダウンロードします（1回だけ。約13MB）",
+        "en": "no local D2 found; the D2 CLI binary will be downloaded (one-time; approx. 13MB) on first d2 render",
+    },
+    "env.d2_missing": {
+        "ja": "この環境にD2がなく、plugins.d2_auto_downloadがfalseです。D2（https://d2lang.com）を入れるか、plugins.d2_auto_download: trueにしてください",
+        "en": "no local D2 found and plugins.d2_auto_download is false. Install D2 (https://d2lang.com), or set plugins.d2_auto_download: true",
+    },
+    "env.sysml_bundled": {
+        "ja": "同梱のsysml: {path}",
+        "en": "bundled sysml: {path}",
+    },
+    "env.sysml_found": {
+        "ja": "システムのsysmlがあります: {path}",
+        "en": "system sysml found: {path}",
+    },
+    "env.sysml_no_build": {
+        "ja": "この環境にsysmlがなく、このプラットフォーム向けの、ダウンロードできるビルドもありません",
+        "en": "no local sysml found, and there is no build to download for this platform",
+    },
+    "env.sysml_cached": {
+        "ja": "sysmlを保存してあります: {path}",
+        "en": "sysml already cached: {path}",
+    },
+    "env.sysml_download": {
+        "ja": "この環境にsysmlがありません。最初のSysMLの描画で、OpenSysMLをダウンロードします（1回だけ。約24MB）",
+        "en": "no local sysml found; OpenSysML will be downloaded (one-time; approx. 24MB) on first SysML render",
+    },
+    "env.sysml_missing": {
+        "ja": "この環境にsysmlがなく、plugins.sysml_auto_downloadがfalseです。OpenSysMLを入れるか、plugins.sysml_auto_download: trueにしてください",
+        "en": "no local sysml found and plugins.sysml_auto_download is false. Install OpenSysML, or set plugins.sysml_auto_download: true",
+    },
+    "env.trim_missing": {
+        "ja": "plugins.diagram_trim: trueには、'resvg_py'と'Pillow'が必要です（{error}）。次で入れてください: pip install resvg_py Pillow",
+        "en": "plugins.diagram_trim: true requires 'resvg_py' and 'Pillow' ({error}). Install them with: pip install resvg_py Pillow",
+    },
+    "env.trim_ok": {
+        "ja": "resvg_pyとPillowが入っています",
+        "en": "resvg_py and Pillow are installed",
+    },
+    "worker.host_closed": {
+        "ja": "{label}の図を描いている途中で、ホストのアプリが、接続を閉じました。",
+        "en": "The host application closed the connection while rendering a {label} diagram.",
+    },
+    "worker.host_failed": {
+        "ja": "ホストのアプリが、{label}の図を描けませんでした。",
+        "en": "The host application could not render the {label} diagram.",
+    },
+    "env.installed": {
+        "ja": "入っています",
+        "en": "installed",
+    },
+    "env.summary": {
+        "ja": "まとめ: OK {ok}件、WARN {warn}件、NG {ng}件",
+        "en": "Summary: {ok} OK, {warn} WARN, {ng} NG",
+    },
 }

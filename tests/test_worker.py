@@ -669,7 +669,7 @@ class TestHostMermaid:
         responses, _ = self._drive(tmp_path, monkeypatch, on_event)
         assert responses[0]["ok"] is False
         error = [d for d in responses[0]["diagnostics"] if d["severity"] == "error"][0]
-        assert "closed the connection" in error["detail"]
+        assert "接続を閉じました" in error["detail"]
 
     def test_without_the_flag_the_host_hooks_are_not_installed(self, tmp_path):
         assert _mermaid_host_renderer is None and host_renderers._vega_host_renderer is None and host_renderers._wavedrom_host_renderer is None and host_renderers._bytefield_host_renderer is None

@@ -304,10 +304,10 @@ class HostRenderer:
         _write(self._out, {"event": event, "callback": number, **fields})
         reply = self._reader.wait_reply(number)   # 待っている番号ではない行は、読み手が預かるだけで、ここへは届かない
         if reply is None:
-            raise RuntimeError(f"The host application closed the connection while rendering a {label} diagram.")
+            raise RuntimeError(i18n.t("worker.host_closed", label=label))
         if reply.get("ok") is True and isinstance(reply.get("svg"), str):
             return reply["svg"]
-        raise RuntimeError(str(reply.get("error") or f"The host application could not render the {label} diagram."))
+        raise RuntimeError(str(reply.get("error") or i18n.t("worker.host_failed", label=label)))
 
 
 class _Documents:
