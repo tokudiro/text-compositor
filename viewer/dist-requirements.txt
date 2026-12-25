@@ -4,10 +4,10 @@
 # CeTZなどの図。#237）のために、同梱する（#263）。Mermaid用の`playwright`（約106 MB。ブラウザを起動して描画する）は、
 # 同梱しない（Mermaidは、ElectronのChromiumで描画する。#207）。
 # 版は、リポジトリ直下のpyproject.tomlの`dependencies`と、そろえる（tests/test_viewer_dist_requirements.pyが確認する）。
-markdown-it-py==4.3.0
-mdit-py-plugins==0.7.0
-PyYAML==6.0.4
-platformdirs==4.14.10
+markdown-it-py==4.4.0
+mdit-py-plugins==0.8.0
+PyYAML==6.0.5
+platformdirs==4.16.0
 typst==0.15.2
 # シンタックスハイライト（#218）。pyproject.tomlの`highlight`エクストラと、そろえる。純粋なPythonで、約8.5 MB（展開後）。
 Pygments==2.21.0
