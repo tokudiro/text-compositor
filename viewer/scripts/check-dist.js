@@ -209,10 +209,16 @@ async function main() {
   const fetchCheck = 'import hashlib, os, tempfile; from text_compositor import deps\n'
     + 'p = os.path.join(tempfile.mkdtemp(), "m.js"); deps._download(deps.MERMAID_JS_URL, p)\n'
     + 'print(hashlib.sha256(open(p, "rb").read()).hexdigest() == deps.MERMAID_JS_SHA256)';
-  const fetched = execFileSync(path.join(appDir, 'python-embed', 'python.exe'), ['-c', fetchCheck], {
-    encoding: 'utf8', env: { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP, USERPROFILE: process.env.USERPROFILE,
-      APPDATA: process.env.APPDATA, LOCALAPPDATA: process.env.LOCALAPPDATA, PATH: `${process.env.SystemRoot}\\System32` } });
-  check('組込版Pythonが、HTTPSで、mermaid.min.jsを取得でき、SHA256が一致する（初回の取得）', fetched.trim() === 'True', fetched.trim());
+  let fetched;
+  try {
+    fetched = execFileSync(path.join(appDir, 'python-embed', 'python.exe'), ['-c', fetchCheck], {
+      encoding: 'utf8', stdio: 'pipe', env: { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP, USERPROFILE: process.env.USERPROFILE,
+        APPDATA: process.env.APPDATA, LOCALAPPDATA: process.env.LOCALAPPDATA, PATH: `${process.env.SystemRoot}\\System32` } }).trim();
+  } catch (error) {
+    // 失敗しても、残りの確認は続ける
+    fetched = String(error.stderr || error.message).split(/\r?\n/).filter(Boolean).slice(-1)[0];
+  }
+  check('組込版Pythonが、HTTPSで、mermaid.min.jsを取得でき、SHA256が一致する（初回の取得）', fetched === 'True', fetched);
   checkWorkerVersion();
   checkOfflineTypst(work);
   await runCase('Mermaidの構文エラー', '# エラー\n\n本文。\n\n```mermaid\ngraph TD\n  A --> \n  B[[[\n```\n', path.join(work, 'error.md'), async (state, _pythons, { chrome }) => {
@@ -249,7 +255,7 @@ async function main() {
   await runCase('CeTZのimport', '# エラー\n\n本文。\n\n```cetz\ncircle((0, 0))\nimport "/secret.typ"\n```\n', path.join(work, 'cetz-error.md'), async (state, _pythons, { chrome }) => {
     const item = JSON.parse(await chrome("JSON.stringify({ head: document.querySelector('#details .item .head')?.textContent ?? '', detail: document.querySelector('#details .item pre')?.textContent ?? '' })"));
     check('CeTZのimportが、原稿の行つきで、一覧に出る', state.banner.includes('変換エラー') && item.head.includes('cetz-error.md:7'), JSON.stringify(item.head));   // フェンスは5行目。importは、コードの2行目で、7行目
-    check('importを使えない理由が、詳細に出る', /cannot be used/.test(item.detail), item.detail.split('\n')[0]);
+    check('importを使えない理由が、詳細に出る', /cannot be used|は使えません/.test(item.detail), item.detail.split('\n')[0]);
   }, 12000);
   await runCase('Graphvizの構文エラー','# エラー\n\n本文。\n\n```dot\ngraph { a -- b -- }\n```\n', path.join(work, 'dot-error.md'), async (state, _pythons, { chrome }) => {
     const item = JSON.parse(await chrome("JSON.stringify({ head: document.querySelector('#details .item .head')?.textContent ?? '', detail: document.querySelector('#details .item pre')?.textContent ?? '' })"));
@@ -305,7 +311,7 @@ async function main() {
   await runCase('Vega-Liteの外部データ', '# エラー\n\n本文。\n\n```vega-lite\n{"data": {"url": "https://example.com/x.csv"}, "mark": "bar"}\n```\n', path.join(work, 'vega-error.md'), async (state, _pythons, { chrome }) => {
     const item = JSON.parse(await chrome("JSON.stringify({ head: document.querySelector('#details .item .head')?.textContent ?? '', detail: document.querySelector('#details .item pre')?.textContent ?? '' })"));
     check('外部データ（url）の参照が、原稿の行つきで、一覧に出る', state.banner.includes('変換エラー') && item.head.includes('vega-error.md:5'), JSON.stringify(item.head));
-    check('エラーの内容が、詳細に出る', /External URLs are not supported/.test(item.detail), item.detail.split('\n')[0]);
+    check('エラーの内容が、詳細に出る', /External URLs are not supported|外部のURLには、対応していません/.test(item.detail), item.detail.split('\n')[0]);
   }, 12000);
 
   // WaveDrom（#392）。Vega・Mermaidと同じく、ElectronのChromiumで描画される。同梱のwavedrom/を使うため、追加の取得はない。
@@ -319,7 +325,7 @@ async function main() {
   await runCase('WaveDromの描けない仕様', '# エラー\n\n本文。\n\n```wavedrom\n{"signal": "x"}\n```\n', path.join(work, 'wavedrom-error.md'), async (state, _pythons, { chrome }) => {
     const item = JSON.parse(await chrome("JSON.stringify({ head: document.querySelector('#details .item .head')?.textContent ?? '', detail: document.querySelector('#details .item pre')?.textContent ?? '' })"));
     check('描けない仕様が、原稿の行つきで、一覧に出る', state.banner.includes('変換エラー') && item.head.includes('wavedrom-error.md:5'), JSON.stringify(item.head));
-    check('エラーの内容が、詳細に出る', /non-empty array/.test(item.detail), item.detail.split('\n')[0]);
+    check('エラーの内容が、詳細に出る', /non-empty array|空でない配列/.test(item.detail), item.detail.split('\n')[0]);
   }, 12000);
 
   // シンタックスハイライト（#218）。同梱のPygmentsで、設定ファイル・ソースコード・Markdownのコードブロックを、色分けする。
