@@ -30,6 +30,7 @@ from text_compositor import diagnostics
 from text_compositor import i18n
 from text_compositor import highlight
 from text_compositor import chordpro_render
+from text_compositor.image_size import percent_width_svg_width
 from text_compositor.layers_html import LayersHtmlMixin
 from text_compositor.layout_blocks import LayersMatch
 from text_compositor.renderer import TypstRenderer
@@ -731,8 +732,15 @@ class HtmlRenderer(LayersHtmlMixin, TypstRenderer):
     def _diagram_html(self, lang: str, svg_path: str, width, height, alt=None) -> str:
         # 代替テキスト（#398）が、書かれていなければ、図の種類だけ（図の内容は、推測しない）
         text = f'{lang} diagram' if alt is None else alt
+        size = self._size_attr(width, height)
+        # 大きさの指定が無ければ、原寸より大きくしない（#743）。本文より広い図は、CSSのmax-widthが縮める。
+        # 指定があるときは付けない（heightだけの指定で、widthも固定すると、縦横比が崩れる）
+        if not size:
+            natural = percent_width_svg_width(svg_path)
+            if natural:
+                size = f' width="{natural:g}"'
         return (f'<div class="diagram diagram-{lang}"><img src="{escapeHtml(self._url_for(svg_path))}" '
-                f'alt="{escapeHtml(text)}"{self._size_attr(width, height)}></div>\n')
+                f'alt="{escapeHtml(text)}"{size}></div>\n')
 
     @staticmethod
     def _code_block(code: str, lang: str = '') -> str:

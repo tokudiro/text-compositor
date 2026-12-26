@@ -33,6 +33,23 @@ def natural_size(path: str) -> Optional[Size]:
     return _svg_size(head.decode('utf-8', errors='ignore'))
 
 
+def percent_width_svg_width(path: str) -> Optional[float]:
+    """pathがwidthを%で書いたSVG（Mermaidの出力）なら、原寸の幅（ピクセル）を返す。それ以外は、None。
+
+    このようなSVGを`<img>`で読むと、ルートの`max-width`は効かず、置き場所の幅まで引き伸ばされる（#743）。
+    """
+    try:
+        with open(path, 'rb') as f:
+            text = f.read(64 * 1024).decode('utf-8', errors='ignore')
+    except OSError:
+        return None
+    m = _SVG_ROOT_RE.search(text)
+    if not m or not (_attr(m.group(0), 'width') or '').strip().endswith('%'):
+        return None
+    size = _svg_size(text)
+    return size[0] if size else None
+
+
 def _jpeg_size(data: bytes) -> Optional[Size]:
     """JPEGのマーカーをたどり、SOF（フレーム開始）から、幅と高さを読む。"""
     pos = 2
