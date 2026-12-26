@@ -150,10 +150,26 @@ npm run build-dist
 
 ### 検証
 
+配布物の起動確認は、毎回は行わない。依存ライブラリや同梱物の変更など、起動して確かめる必要がある時だけ実行する。
+
 ```bash
 cd viewer
 node scripts/check-dist.js
 ```
+
+まっさらな環境で確かめたい時は、同じ確認を、Windows Sandboxの中で実行する（[#552](https://github.com/tokudiro/text-compositor/issues/552)）。
+
+```bash
+cd viewer
+node scripts/check-dist-sandbox.js
+```
+
+- 事前に、Windows Sandboxの機能を有効にする（管理者のPowerShellで`dism.exe /Online /Enable-Feature /FeatureName:Containers-DisposableClientVM /All`。再起動が要る）。
+- 配布物と、手元の`node.exe`を共有し、配布物は、Sandboxの中にコピーしてから起動する。Sandboxは、確認が終わると閉じる（`--keep`で残す）。
+- 結果と所要時間を、手元の画面に表示する。ログは、`viewer/dist/sandbox/out/`に残る。
+- ObunzuのウィンドウはSandboxの中に出る。手元には、Sandboxのウィンドウが1つ開く。
+- 実測（2026-12-26、開発機、0.4.10）: 起動から結果まで約2分（配布物のコピー2秒、確認106秒）。手元では60秒。機能を有効にした直後の初回は、起動に時間がかかった（合計3分。確認は途中で中断）。
+- Sandboxでは、「組込版Pythonが、HTTPSで`mermaid.min.js`を取得できる」が、証明書の検証エラー（`CERTIFICATE_VERIFY_FAILED`）で失敗する。手元では成功する。Obunzuは`mermaid.min.js`を同梱するので、図は表示される。原因は、まっさらなWindowsに、ルート証明書がまだ取り込まれていないためと推測している（未確認）。
 
 展開した配布物を、**Pythonへの手がかり（`PATH`・`TEXT_COMPOSITOR_*`・`PYTHON*`）を、すべて外した環境**で起動して、確認する。
 
@@ -170,7 +186,7 @@ node scripts/check-dist.js
 
 ### クリーンなWindowsでの確認
 
-**開発機とは別のPCで、Pythonをアンインストールした環境でも、起動を確認した**（下の3）。ただし、Pythonが入ったことのないPCではない。Windows Sandboxは、管理者権限と、機能の有効化が要るため、使っていない。次の3つで、確認した。
+**開発機とは別のPCで、Pythonをアンインストールした環境でも、起動を確認した**（下の3）。ただし、Pythonが入ったことのないPCではない。当時は、Windows Sandboxを使っていなかった（いまは、上の`check-dist-sandbox.js`で使える）。次の3つで、確認した。
 
 1. **環境から、Pythonへの手がかりを外して起動した**（上の`check-dist.js`）。開発機には、Pythonがインストールされているが、`PATH`・`TEXT_COMPOSITOR_*`・`PYTHON*`を外しても、ワーカーは、同梱の`python-embed/python.exe`で動く。組込版Pythonは、`python314._pth`で、`sys.path`が固定され、環境変数や、インストール済みのPythonの影響を受けない。
 2. **組込版Pythonが、必要とするDLLを、すべて解析した**（`scripts/check-embed-dependencies.py`。`pefile`が要る）。`python.exe`・`python314.dll`・`*.pyd`が読み込むDLLは、**フォルダに同梱のもの**（`vcruntime140.dll`・`libcrypto-3.dll`など）か、**Windowsに標準で入っているもの**（`kernel32`・`advapi32`・`ws2_32`・`crypt32`など、と、Universal CRTを含むAPIセット）だけだった。Microsoft Visual C++の再頒布可能パッケージを、別にインストールする必要は、ない。
