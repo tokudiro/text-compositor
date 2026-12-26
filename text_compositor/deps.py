@@ -57,6 +57,29 @@ def _is_transient_download_error(error):
         return error.code >= 500 or error.code in (408, 429)
     return isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError))
 
+def _ssl_context():
+    """取得に使うTLSの設定。Windowsでは、証明書の検証をWindowsに任せる（#741）。まっさらなWindowsは、
+    ルート証明書を、必要になった時に取り込む。OpenSSLは、取り込み済みのものしか読めず、取得が失敗する。
+    ライブラリとしても使われるため、プロセス全体を書き換える`truststore.inject_into_ssl()`は、使わない。
+    ほかのOSはNone（Pythonの既定）。"""
+    if sys.platform != "win32":
+        return None
+    import ssl
+    import truststore
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+def _retrieve(url, path):
+    """urlをpathへ書き出す。`urllib.request.urlretrieve`は、TLSの設定を渡せないため、使わない。
+    途中で切れた転送は、urlretrieveと同じく、ContentTooShortErrorにする。"""
+    with urllib.request.urlopen(url, context=_ssl_context()) as response, open(path, "wb") as f:
+        size = 0
+        while chunk := response.read(64 * 1024):
+            f.write(chunk)
+            size += len(chunk)
+        length = response.headers.get("Content-Length")
+    if length is not None and size < int(length):
+        raise urllib.error.ContentTooShortError(f"retrieval incomplete: got only {size} out of {length} bytes", None)
+
 def _download(url, dest, attempts=DOWNLOAD_ATTEMPTS, delays=DOWNLOAD_RETRY_DELAYS, sleep=None):
     """urlをdestへ取得する。一時的な失敗は、間隔を空けて再試行する（合計attempts回）。
     取得中は、`dest.part`へ書き、成功したときだけdestへ置き換える。途中で失敗した書きかけのファイルが、
@@ -65,7 +88,7 @@ def _download(url, dest, attempts=DOWNLOAD_ATTEMPTS, delays=DOWNLOAD_RETRY_DELAY
     last_error = None
     for attempt in range(1, attempts + 1):
         try:
-            urllib.request.urlretrieve(url, part)
+            _retrieve(url, part)
             os.replace(part, dest)
             return
         except http.client.HTTPException as e:   # 切れた応答など。一時的な失敗とみなす。呼び出し側は、OSErrorだけを扱う
@@ -666,8 +689,8 @@ def ensure_d2_binary():
     return d2_bin_path
 
 
-# OpenSysMLの`sysml`コマンド（Apache-2.0。標準ライブラリはEPL-2.0、libavoidはLGPL。#656）。こちらからは再配布せず、
-# 実行時に公式のGitHub Releasesから取得する。SHA256は、リリースの各アセットのdigestの値（#665）。
+# OpenSysMLの`sysml`コマンド（Apache-2.0。標準ライブラリはEPL-2.0、libavoidはLGPL。#656）。pip版は再配布せず、
+# 実行時に公式のGitHub Releasesから取得する（Obunzuは、同梱する。#687）。SHA256は、リリースの各アセットのdigestの値（#665）。
 SYSML_RELEASE = "v0.13.0"
 SYSML_BASE_URL = f"https://github.com/Open-MBEE/OpenSysML/releases/download/{SYSML_RELEASE}/"
 SYSML_ASSETS = {

@@ -40,7 +40,7 @@ Rel(typst, net, "パッケージを取得する", "HTTPS")
 
 | 構成要素 | 責務 | 技術 |
 | --- | --- | --- |
-| 変換エンジン | 原稿を読み、Typstのコードへ変換し、図を描き、PDF（とHTML）を出す。CLI（`text-compositor`）とPython API（`Session`）の入口を持つ | Python 3.12以上。`markdown-it-py`・`mdit-py-plugins`・`PyYAML`・`platformdirs`・`typst`に依存（`requirements.txt`） |
+| 変換エンジン | 原稿を読み、Typstのコードへ変換し、図を描き、PDF（とHTML）を出す。CLI（`text-compositor`）とPython API（`Session`）の入口を持つ | Python 3.12以上。`markdown-it-py`・`mdit-py-plugins`・`PyYAML`・`platformdirs`・`typst`（Windowsは`truststore`も）に依存（`requirements.txt`） |
 | [[常駐ワーカー]] | Viewerのような呼び出し元のために、変換エンジンを常駐させる。文書ごとに、監視と再変換をする | `python -m text_compositor.worker`。コードは、変換エンジンと同じパッケージ |
 | Obunzu | 文書を開き、HTMLで表示する。タブ・フォルダの木・検索・設定・自動更新。ワーカーを子プロセスとして起動する | Electron 45・Node.js（`viewer/`）。画面は、HTML・CSS・JS（`viewer/src/chrome/`） |
 | Typstコンパイラ | Typstのコードを、PDFまたはSVGにする。Typstのパッケージ（`diagraph`など）を使う | PyPIの`typst==0.15.2`。プロセス内で動く。`typst.Compiler`は、常駐中、使い回す |

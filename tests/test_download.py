@@ -1,4 +1,4 @@
-"""取得（ダウンロード）の再試行（_download、#189）のテスト。ネットワークは使わず、urlretrieveを差し替えて、
+"""取得（ダウンロード）の再試行（_download、#189）のテスト。ネットワークは使わず、_retrieveを差し替えて、
 失敗を再現する。"""
 import hashlib
 import http.client
@@ -21,7 +21,7 @@ def http_error(code):
 
 
 class FakeRetrieve:
-    """urlretrieveの代わり。呼ばれるたびに、steps（例外、または、書き込む内容）を1つずつ使う。"""
+    """_retrieveの代わり。呼ばれるたびに、steps（例外、または、書き込む内容）を1つずつ使う。"""
 
     def __init__(self, *steps):
         self.steps = list(steps)
@@ -43,7 +43,7 @@ def sleeps():
 
 
 def download(tmp_path, retrieve, monkeypatch, sleeps, **kwargs):
-    monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+    monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
     dest = str(tmp_path / "file.bin")
     _download("https://example.com/file.bin", dest, sleep=sleeps.append, **kwargs)
     return dest
@@ -131,7 +131,7 @@ class TestEnsureFonts:
     def test_recovers_from_transient_errors(self, cache, monkeypatch):
         archive, tmp_path = cache
         retrieve = FakeRetrieve(http_error(500), urllib.error.URLError("dns"), archive)
-        monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+        monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
 
         font_dir = ensure_fonts()
 
@@ -140,10 +140,10 @@ class TestEnsureFonts:
 
     def test_a_cached_font_is_not_downloaded_again(self, cache, monkeypatch):
         archive, _ = cache
-        monkeypatch.setattr(urllib.request, "urlretrieve", FakeRetrieve(archive))
+        monkeypatch.setattr(deps_mod, "_retrieve", FakeRetrieve(archive))
         ensure_fonts()
         second = FakeRetrieve()
-        monkeypatch.setattr(urllib.request, "urlretrieve", second)
+        monkeypatch.setattr(deps_mod, "_retrieve", second)
         ensure_fonts()
         assert second.calls == 0
 
@@ -154,14 +154,14 @@ class TestEnsureFonts:
             zf.writestr("NotoSansJP-Regular.otf", b"tampered")
             zf.writestr("NotoSansJP-Bold.otf", b"bold")
         retrieve = FakeRetrieve(bad.read_bytes(), b"never used")
-        monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+        monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
         with pytest.raises(SystemExit):
             ensure_fonts()
         assert retrieve.calls == 1
 
     def test_gives_up_with_an_error_after_all_attempts(self, cache, monkeypatch):
         retrieve = FakeRetrieve(http_error(500), http_error(500), http_error(500))
-        monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+        monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
         with pytest.raises(SystemExit):
             ensure_fonts()
         assert retrieve.calls == 3
@@ -192,19 +192,19 @@ class TestEnsureMonoFonts:
     def test_both_zips_are_downloaded_into_one_folder(self, env, monkeypatch):
         sans, mono = env
         retrieve = FakeRetrieve(sans, mono)
-        monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+        monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
         font_dir = ensure_fonts()
         assert retrieve.calls == 2
         assert sorted(os.listdir(font_dir)) == sorted(list(self.SANS) + list(self.MONO))
 
     def test_only_the_missing_set_is_downloaded(self, env, monkeypatch):
         sans, mono = env
-        monkeypatch.setattr(urllib.request, "urlretrieve", FakeRetrieve(sans, mono))
+        monkeypatch.setattr(deps_mod, "_retrieve", FakeRetrieve(sans, mono))
         font_dir = ensure_fonts()
         for name in self.MONO:   # 等幅フォントだけが無い状態（等幅フォントが入る前に取得した人のキャッシュ）
             os.remove(os.path.join(font_dir, name))
         retrieve = FakeRetrieve(mono)
-        monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+        monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
         ensure_fonts()
         assert retrieve.calls == 1
         assert sorted(os.listdir(font_dir)) == sorted(list(self.SANS) + list(self.MONO))
@@ -212,7 +212,7 @@ class TestEnsureMonoFonts:
     def test_a_checksum_mismatch_of_the_mono_font_is_an_error(self, env, monkeypatch, tmp_path):
         sans, _ = env
         bad = self.make_zip(tmp_path / "bad.zip", {"NotoSansMonoCJKjp-Regular.otf": b"tampered", "NotoSansMonoCJKjp-Bold.otf": b"mono-bold"})
-        monkeypatch.setattr(urllib.request, "urlretrieve", FakeRetrieve(sans, bad))
+        monkeypatch.setattr(deps_mod, "_retrieve", FakeRetrieve(sans, bad))
         with pytest.raises(SystemExit):
             ensure_fonts()
 
@@ -234,21 +234,21 @@ class TestBundledMermaidJs:
         bundled.write_bytes(b"bundled-mermaid")
         monkeypatch.setenv(deps_mod.MERMAID_JS_ENV, str(bundled))
         monkeypatch.setattr(deps_mod, "_user_cache_dir", lambda: str(tmp_path / "cache"))
-        monkeypatch.setattr(urllib.request, "urlretrieve", lambda *a, **k: pytest.fail("downloaded"))
+        monkeypatch.setattr(deps_mod, "_retrieve", lambda *a, **k: pytest.fail("downloaded"))
         assert ensure_mermaid_js() == str(bundled)
         assert not (tmp_path / "cache").exists()
 
     def test_a_missing_bundled_path_falls_back_to_the_download(self, tmp_path, monkeypatch):
         monkeypatch.setenv(deps_mod.MERMAID_JS_ENV, str(tmp_path / "nope.js"))
         monkeypatch.setattr(deps_mod, "_user_cache_dir", lambda: str(tmp_path / "cache"))
-        monkeypatch.setattr(urllib.request, "urlretrieve", lambda *a, **k: pytest.fail("downloaded"))
+        monkeypatch.setattr(deps_mod, "_retrieve", lambda *a, **k: pytest.fail("downloaded"))
         with pytest.raises(BaseException, match="downloaded"):
             ensure_mermaid_js()
 
     def test_without_the_variable_the_behavior_is_unchanged(self, tmp_path, monkeypatch):
         monkeypatch.delenv(deps_mod.MERMAID_JS_ENV, raising=False)
         monkeypatch.setattr(deps_mod, "_user_cache_dir", lambda: str(tmp_path / "cache"))
-        monkeypatch.setattr(urllib.request, "urlretrieve", lambda *a, **k: pytest.fail("downloaded"))
+        monkeypatch.setattr(deps_mod, "_retrieve", lambda *a, **k: pytest.fail("downloaded"))
         with pytest.raises(BaseException, match="downloaded"):
             ensure_mermaid_js()
 
@@ -271,7 +271,7 @@ class TestOtherDownloads:
             with open(filename, "wb") as f:
                 f.write(content)
 
-        monkeypatch.setattr(urllib.request, "urlretrieve", flaky)
+        monkeypatch.setattr(deps_mod, "_retrieve", flaky)
         path = ensure_mermaid_js()
         assert open(path, "rb").read() == content
 
@@ -288,7 +288,7 @@ class TestOtherDownloads:
                 f.write(b"new-version")
 
         monkeypatch.setattr(deps_mod, "PLANTUML_JAR_SHA256", hashlib.sha256(b"new-version").hexdigest())
-        monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+        monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
         path = deps_mod.ensure_plantuml_jar()
         assert open(path, "rb").read() == b"new-version"
         assert os.path.basename(path) == os.path.basename(deps_mod.PLANTUML_JAR_URL)

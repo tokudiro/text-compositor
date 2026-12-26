@@ -40,7 +40,7 @@ Obunzu-Markdown-Viewer-0.4.10-win-x64/
 | Viewerのコード（`resources/`） | 同梱 | 0.1 MB |
 | 組込版Python 3.14.10 | 同梱 | 約23.5 MB |
 | Pygments（`site-packages/pygments`。BSD-2-Clause） | **同梱**（[#218](https://github.com/tokudiro/text-compositor/issues/218)）。設定ファイル・ソースコード・Markdownのコードブロックの、シンタックスハイライトに使う。純粋なPython | 展開後に約8.6 MB。ZIPでは、約3.3 MBの増加（実測。294.5 MB → 297.8 MB） |
-| Pythonのパッケージ（`markdown-it-py`・`mdurl`・`mdit-py-plugins`・`PyYAML`・`platformdirs`）と、`text_compositor` | 同梱 | 約2.3 MB（`text_compositor`は0.6 MB、`markdown_it`は0.4 MB、`yaml`は0.7 MB） |
+| Pythonのパッケージ（`markdown-it-py`・`mdurl`・`mdit-py-plugins`・`PyYAML`・`platformdirs`・`truststore`）と、`text_compositor` | 同梱 | 約2.3 MB（`text_compositor`は0.6 MB、`markdown_it`は0.4 MB、`yaml`は0.7 MB） |
 | **`typst`**（Typstのコンパイラ。Pythonのパッケージ） | **同梱**（[#263](https://github.com/tokudiro/text-compositor/issues/263)。[#237](https://github.com/tokudiro/text-compositor/issues/237)で決めた） | 約59.6 MB（ZIPで約27 MB） |
 | Noto Sans JP（`fonts/`。RegularとBold） | **同梱**（#263） | 8.8 MB |
 | Noto Sans Mono CJK JP（`fonts/`。RegularとBold。コードブロック用の等幅フォント。[#511](https://github.com/tokudiro/text-compositor/issues/511)） | **同梱**（OFL-1.1。Noto Sans JPと同じリリース） | 約32 MB（Regular 15.7 MB・Bold 16.2 MB。実測） |
@@ -129,7 +129,7 @@ Obunzu-Markdown-Viewer-0.4.10-win-x64/
 ## ライセンス表記
 
 - 配布物の`licenses/`に、`THIRD-PARTY-NOTICES.md`（一覧）と、各ライセンスの全文を入れる。ビルドが、パッケージのメタデータ（`*.dist-info`）から、自動で作る。
-- 内訳: 本体（MIT）、Python（PSF）、OpenSSL（Apache-2.0。全文を同梱）、`markdown-it-py`・`mdit-py-plugins`・`mdurl`・`platformdirs`・`PyYAML`（MIT）。ElectronとChromiumは、`LICENSE`と`LICENSES.chromium.html`（Electronの配布物に含まれるもの）。
+- 内訳: 本体（MIT）、Python（PSF）、OpenSSL（Apache-2.0。全文を同梱）、`markdown-it-py`・`mdit-py-plugins`・`mdurl`・`platformdirs`・`PyYAML`・`truststore`（MIT）。ElectronとChromiumは、`LICENSE`と`LICENSES.chromium.html`（Electronの配布物に含まれるもの）。
 - **`text_compositor`の`dist-info`**（[#235](https://github.com/tokudiro/text-compositor/issues/235)）: ビルドが、同梱の`text_compositor`に、最小の`text_compositor-<版>.dist-info/METADATA`（`Metadata-Version`・`Name`・`Version`だけ）を書く。版は、`pyproject.toml`から読む。これがないと、`text_compositor.__version__`（`importlib.metadata`で読む）が`0+unknown`になり、ワーカーの`ready`の版も同じになる。`pip install`でリポジトリを入れる方法は、ビルド用のパッケージの取得に依存し、`Scripts/`などの不要なファイルも入るため、採らない。ライセンスの一覧では、この`dist-info`を飛ばし、`Obunzu / text-compositor`の行を、二重にしない。`check-dist.js`が、ワーカーの`ready`の版が`package.json`と一致することを、確認する。
 - **未完の点**: 組込版Pythonに含まれる`libffi`・`expat`・`SQLite`・`LibTomMath`・Zstandardのバインディング（3.14で追加）・Microsoftの実行時ライブラリは、名前・ライセンス・参照先の記載に留め、全文は付けていない（python.orgの配布物と、同じ扱い）。厳密に全文を付ける必要があるかは、未確認。
 
@@ -169,7 +169,7 @@ node scripts/check-dist-sandbox.js
 - 結果と所要時間を、手元の画面に表示する。ログは、`viewer/dist/sandbox/out/`に残る。
 - ObunzuのウィンドウはSandboxの中に出る。手元には、Sandboxのウィンドウが1つ開く。
 - 実測（2026-12-26、開発機、0.4.10）: 起動から結果まで約2分（配布物のコピー2秒、確認106秒）。手元では60秒。機能を有効にした直後の初回は、起動に時間がかかった（合計3分。確認は途中で中断）。
-- Sandboxでは、「組込版Pythonが、HTTPSで`mermaid.min.js`を取得できる」が、証明書の検証エラー（`CERTIFICATE_VERIFY_FAILED`）で失敗する。手元では成功する。Obunzuは`mermaid.min.js`を同梱するので、図は表示される。原因は、まっさらなWindowsに、ルート証明書がまだ取り込まれていないためと推測している（未確認）。
+- 「組込版Pythonが、HTTPSで`mermaid.min.js`を取得できる」の項目は、まっさらな環境で意味を持つ（[#741](https://github.com/tokudiro/text-compositor/issues/741)）。まっさらなWindowsは、ルート証明書を必要になった時に取り込むため、Pythonの既定の検証（OpenSSL）では、`CERTIFICATE_VERIFY_FAILED`で失敗する。取得の処理は、Windowsでは`truststore`で検証をWindowsに任せるので、成功する。Obunzuは`mermaid.min.js`を同梱するので、通常は取得しない。pip版と同じ取得の処理を確かめるために、残している。
 
 展開した配布物を、**Pythonへの手がかり（`PATH`・`TEXT_COMPOSITOR_*`・`PYTHON*`）を、すべて外した環境**で起動して、確認する。
 

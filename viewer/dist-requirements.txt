@@ -9,5 +9,8 @@ mdit-py-plugins==0.8.0
 PyYAML==6.0.5
 platformdirs==4.16.0
 typst==0.15.2
-# シンタックスハイライト（#218）。pyproject.tomlの`highlight`エクストラと、そろえる。純粋なPythonで、約8.5 MB（展開後）。
+# 取得の証明書の検証を、Windowsに任せる（#741）。pyproject.tomlはWindows限定の指定だが、ここでは付けない。pipは、この指定を、
+# 対象（--platform win_amd64）ではなく、実行中のPythonで判定し、配布物はWindows専用のため。
+truststore==0.10.5
+#シンタックスハイライト（#218）。pyproject.tomlの`highlight`エクストラと、そろえる。純粋なPythonで、約8.5 MB（展開後）。
 Pygments==2.21.0
