@@ -395,6 +395,19 @@ class TestFences:
         assert cached.read_text(encoding="utf-8").startswith("<svg")
         assert not result.warnings
 
+    # #743: MermaidのSVG（width="100%"）は、<img>で読むと本文の幅まで広がるため、原寸のwidthを付ける
+    PERCENT_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width: 116px;" '
+                   'viewBox="4 4 116.5 268"><rect width="1" height="1"/></svg>')
+
+    def test_a_percent_width_svg_gets_its_natural_width(self, tmp_path):
+        _, html = convert(tmp_path, f"```svg\n{self.PERCENT_SVG}\n```\n")
+        assert 'alt="svg diagram" width="116.5">' in html, html
+
+    @pytest.mark.parametrize("attrs, style", [("width=50%", "width:50%"), ("height=4cm", "height:4cm")])
+    def test_a_specified_size_wins_over_the_natural_width(self, tmp_path, attrs, style):
+        _, html = convert(tmp_path, f"```svg {{{attrs}}}\n{self.PERCENT_SVG}\n```\n")
+        assert f'alt="svg diagram" style="{style}">' in html, html
+
     def test_graphviz_is_disabled_by_the_plugin_setting_without_a_warning(self, tmp_path, graphviz_host):
         result, html = convert(tmp_path, "```dot\ndigraph { a -> b }\n```\n", plugins={**PLAIN, "graphviz": False})
         assert 'class="language-dot' in html and not result.warnings
@@ -793,7 +806,7 @@ class TestMermaid:
             first = session.render_html(str(md), plugins={"plantuml": False, "d2": False})
             assert first.ok, first.diagnostics
             html = open(first.html_path, encoding="utf-8").read()
-            m = re.search(r'<img src="([^"]+\.svg)" alt="mermaid diagram">', html)
+            m = re.search(r'<img src="([^"]+\.svg)" alt="mermaid diagram" width="[\d.]+">', html)
             assert m
             svg_path = os.path.join(os.path.dirname(first.html_path), m.group(1))
             assert "<svg" in open(svg_path, encoding="utf-8").read()
