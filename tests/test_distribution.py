@@ -61,7 +61,7 @@ def _pins(lines):
     pins = {}
     for line in lines:
         line = line.split("#", 1)[0].strip().strip(",").strip('"')
-        match = re.match(r"^([A-Za-z0-9_.\-]+)==([^\s;]+)$", line)
+        match = re.match(r"^([A-Za-z0-9_.\-]+)==([^\s;]+)(?:\s*;.*)?$", line)   # `; sys_platform == "win32"`などの指定は、版の比較に含めない
         if match:
             pins[match.group(1).lower().replace("_", "-")] = match.group(2)
     return pins

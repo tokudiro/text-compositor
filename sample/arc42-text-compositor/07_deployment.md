@@ -40,7 +40,7 @@ Rel(wf, win, "ReleaseのZIPを置く")
 
 | 項目 | 内容 |
 | --- | --- |
-| 入れるもの | `pip install text-compositor`。Python 3.12以上。依存は、`typst`・`markdown-it-py`・`mdit-py-plugins`・`PyYAML`・`platformdirs`（`requirements.txt`で固定） |
+| 入れるもの | `pip install text-compositor`。Python 3.12以上。依存は、`typst`・`markdown-it-py`・`mdit-py-plugins`・`PyYAML`・`platformdirs`、Windowsは`truststore`も（`requirements.txt`で固定） |
 | 初回に取得するもの | 日本語のフォント（Noto Sans JP 約9.2 MB、等幅のNoto Sans Mono CJK JP 約32 MB）。PlantUMLを使うとき: `plantuml.jar`（約17.6 MB）と、システムにJavaが無ければ、JRE（約49.7 MB）。D2を使うとき: D2のバイナリ（約13 MB）。Structurizrは、既定でオフ（約99 MB）。SysML v2も、既定でオフ（OpenSysML 約24 MBと、D2）。Mermaidは、システムのChrome・Edgeを使う（取得は、`plugins.mermaid_auto_download`が`true`のときだけ。約700 MB） |
 | 置き場所 | OS標準のユーザーキャッシュ領域（`platformdirs`）。Linux `~/.cache/text-compositor`、macOS `~/Library/Caches/text-compositor`、Windows `%LOCALAPPDATA%\text-compositor\Cache`。Typstのパッケージは、`~/.cache/typst` |
 | 確認 | `text-compositor --check-env`で、依存・Typstの版・キャッシュ・Mermaid/PlantUML/D2の前提を、ビルドせずに確認できる |

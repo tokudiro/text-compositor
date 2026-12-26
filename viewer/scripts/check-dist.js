@@ -205,6 +205,8 @@ async function main() {
     console.log(`   初回の変換（Mermaid 2図、準備を含む）: ${state.status}`);
   }, 12000);
   // キャッシュがない環境（初めて使う人）: mermaid.min.js（約5.5 MB）を、組込版Pythonが、HTTPSで取得できること。
+  // 配布物はmermaid.min.jsを同梱するので、通常は取得しない。pip版と同じ取得の処理が、まっさらなWindowsでも
+  // 通ることを、Sandbox（check-dist-sandbox.js）で確かめるために、残している（#741）。
   // （キャッシュの場所は、環境変数ではなく、Windowsのフォルダ設定で決まるため、取得の処理を、直接呼んで確認する）
   const fetchCheck = 'import hashlib, os, tempfile; from text_compositor import deps\n'
     + 'p = os.path.join(tempfile.mkdtemp(), "m.js"); deps._download(deps.MERMAID_JS_URL, p)\n'

@@ -15,6 +15,8 @@ dependencies = [
     "mdit-py-plugins==0.8.0",
     "PyYAML==6.0.5",
     "platformdirs==4.16.0",
+    # Windowsでの取得の、証明書の検証をWindowsに任せる（#741）
+    "truststore==0.10.5; sys_platform == 'win32'",
 ]
 
 # plugins.mermaid: true（既定）を使う場合のみ必要（11章）。

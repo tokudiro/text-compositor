@@ -429,7 +429,6 @@ def test_no_message_name_is_written_twice():
 
 
 def test_a_download_retry_follows_the_language(tmp_path, capsys, monkeypatch):
-    import urllib.request
     from text_compositor import deps
     failed = set()
 
@@ -439,7 +438,7 @@ def test_a_download_retry_follows_the_language(tmp_path, capsys, monkeypatch):
             raise ConnectionError("boom")
         with open(filename, "wb") as f:
             f.write(b"x")
-    monkeypatch.setattr(urllib.request, "urlretrieve", fetch)
+    monkeypatch.setattr(deps, "_retrieve", fetch)
     deps._download("https://example.com/x", str(tmp_path / "ja"), delays=(1,), sleep=lambda s: None)
     with i18n.use("en"):
         deps._download("https://example.com/x", str(tmp_path / "en"), delays=(1,), sleep=lambda s: None)

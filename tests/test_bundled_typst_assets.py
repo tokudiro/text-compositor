@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def no_download(monkeypatch, tmp_path):
     """取得を試みたら、失敗させる。ユーザーのキャッシュも、使い捨てにする。"""
     monkeypatch.setattr(deps_mod, "_user_cache_dir", lambda: str(tmp_path / "cache"))
-    monkeypatch.setattr(urllib.request, "urlretrieve", lambda *a, **k: pytest.fail("downloaded"))
+    monkeypatch.setattr(deps_mod, "_retrieve", lambda *a, **k: pytest.fail("downloaded"))
 
 
 class TestBundledFonts:

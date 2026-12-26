@@ -30,12 +30,12 @@ def fetch(monkeypatch, content=NEW):
         with open(filename, "wb") as f:
             f.write(content)
 
-    monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+    monkeypatch.setattr(deps_mod, "_retrieve", retrieve)
     return calls
 
 
 def forbid_download(monkeypatch):
-    monkeypatch.setattr(urllib.request, "urlretrieve", lambda *a, **k: pytest.fail("downloaded"))
+    monkeypatch.setattr(deps_mod, "_retrieve", lambda *a, **k: pytest.fail("downloaded"))
 
 
 def ensure():
