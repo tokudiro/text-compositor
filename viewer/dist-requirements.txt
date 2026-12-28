@@ -13,4 +13,4 @@ typst==0.15.2
 # 対象（--platform win_amd64）ではなく、実行中のPythonで判定し、配布物はWindows専用のため。
 truststore==0.10.5
 #シンタックスハイライト（#218）。pyproject.tomlの`highlight`エクストラと、そろえる。純粋なPythonで、約8.5 MB（展開後）。
-Pygments==2.21.0
+Pygments==2.21.1
